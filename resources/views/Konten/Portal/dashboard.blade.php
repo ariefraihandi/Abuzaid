@@ -13,31 +13,31 @@
   <div class="row">
     <div class="col-lg-12 mb-4 order-0">
         <div class="card">
-            <div class="d-flex align-items-end row">
-                <div class="col-sm-7">
-                    <div class="card-body">
-                        <h5 class="card-title text-primary">Selamat Datang {{$user->name}}! 🎉</h5>
-                        <p class="mb-4">
-                            Mari Mulai Hari Ini Dengan Semngat Baru
-                        </p>
-                    </div>
-                </div>
-                <div class="col-sm-5 text-center text-sm-left">
-                    <div class="card-body pb-0 px-0 px-md-4">
-                        <img src="{{ asset('assets') }}/img/illustrations/superman-flying-dark.png" height="140" alt="View Badge User"/>
+            <div class="row align-items-end">
+                <div class="col-sm-12 text-center text-sm-left"> <!-- Mengubah lebar kolom menjadi 12 -->
+                    <div class="card-body pb-4 px-4 px-md-4">
+                        <img src="{{ asset('assets/img/illustrations/dashboard.jpg') }}" class="img-fluid" alt="View Badge User"/>
                     </div>
                 </div>
             </div>
         </div>
     </div>
-  </div>
+</div>
+
   <div class="row">
     <div class="col-md-12 col-lg-4 mb-4">
       <div class="card">
         <div class="d-flex align-items-end row">
           <div class="col-8">
             <div class="card-body">
-              <h6 class="card-title mb-1 text-nowrap">Selamat {{$user->name}}</h6>
+              <h6 class="card-title mb-1 text-nowrap">
+                @if ($income > $incomeTotalYes)
+                  Selamat
+                @elseif ($income < $incomeTotalYes)
+                  Semangat
+                @else
+                  Selamat
+                @endif {{$user->name}}</h6>
               <small class="d-block mb-3 text-nowrap">
                   Pendapatan Hari Ini 
                 @if ($income > $incomeTotalYes)
