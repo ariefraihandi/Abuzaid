@@ -374,8 +374,13 @@
               <span class="d-block">Margin {{$bulan}}</span>
               <h6 class="card-title mb-1">Rp. {{ number_format($marginMonthly, 0, ',', '.') }}</h6>   
               @php
-                $marginPercentage = ($incomeThisMonth - $outcomeMountly) / $incomeThisMonth * 100;                
+              if ($incomeThisMonth > 0) {
+                  $marginPercentage = ($incomeThisMonth - $outcomeMountly) / $incomeThisMonth * 100;
+              } else {
+                  $marginPercentage = 0;
+              }
               @endphp
+              
             <div id="marginChart" class="mb-2"></div>
             </div>
           </div>
