@@ -304,7 +304,7 @@ class UserController extends Controller
         $riwayatKeuangan    = FinancialTransaction::where(function ($query) use ($user) {
                             $query->where('reference_number', 'LIKE', 'ab' . $user->id . '_%')
                             ->orWhere('reference_number', 'LIKE', 'bs' . $user->id . '_%')
-                            ->orWhere('reference_number', 'LIKE', 'GJ%_' . $user->id);
+                            ->orWhere('reference_number', 'LIKE', 'BYRGJ%_' . $user->id);
                             })
                             ->orderByDesc('created_at')
                             ->get();

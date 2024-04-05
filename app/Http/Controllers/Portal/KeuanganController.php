@@ -745,9 +745,9 @@ class KeuanganController extends Controller
             foreach ($validatedData['users'] as $userData) {
                 
                 $user                       = User::findOrFail($userData['id']);
-                $salaryFormatted = number_format($userData['salary'], 0);
-                $totalAmbilanFormatted = number_format($userData['totalAmbilan'], 0);
-                $totalBonusFormatted = number_format($userData['totalBonus'], 0);
+                $salaryFormatted            = number_format($userData['salary'], 0);
+                $totalAmbilanFormatted      = number_format($userData['totalAmbilan'], 0);
+                $totalBonusFormatted        = number_format($userData['totalBonus'], 0);
                 
     
                 $transaction = new FinancialTransaction();
@@ -757,7 +757,7 @@ class KeuanganController extends Controller
                 $transaction->description = "Pembayaran Gaji {$user->name} || Gaji Pokok: Rp.{$salaryFormatted},- || Ambilan: Rp.{$totalAmbilanFormatted},- || Bonus: Rp.{$totalBonusFormatted},-";
                 $transaction->transaction_amount = $userData['salary'] - $userData['totalAmbilan'] + $userData['totalBonus'];
                 $transaction->payment_method = 'Transfer';
-                $transaction->reference_number = 'GJ' . sprintf('%02d', date('n')) . date('Y') . '_' . $user->id; // Format nomor bulan dengan dua digit
+                $transaction->reference_number = 'BYRGJ' . sprintf('%02d', date('n')) . date('Y') . '_' . $user->id; // Format nomor bulan dengan dua digit
                 $transaction->status = 4; // Atur status sesuai kebutuhan aplikasi Anda
                 $transaction->lunas = 1; // Atur lunas sesuai kebutuhan aplikasi Anda
     
