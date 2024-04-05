@@ -119,8 +119,13 @@
                         <tr>
                             <td style="border: 1px solid black; text-align: center; font-size: 12px;">{{ $no++ }}</td>
                             <td style="border: 1px solid black; font-size: 12px;">{{ $item->deskripsi }}</td>
-                            <td style="border: 1px solid black; text-align: center; font-size: 12px;">{{ $item->ukurana/100 }} x {{ $item->ukuranb/100 }} m<sup>2</sup></td>
-                            <td style="border: 1px solid black; text-align: center; font-size: 12px;">{{ $item->ukuran }} m<sup>2</sup></td>
+                            <td style="border: 1px solid black; text-align: center; font-size: 12px;">
+                                {{ ($item->ukurana/100 == 0 && $item->ukuranb/100 == 0) ? '-' : ($item->ukurana/100 . ' x ' . $item->ukuranb/100 . ' m<sup>2</sup>') }}
+                            </td>
+                            <td style="border: 1px solid black; text-align: center; font-size: 12px;">
+                                {{ ($item->ukurana/100 == 0 && $item->ukuranb/100 == 0) ? '-' : ($item->ukuran . ' m<sup>2</sup>') }}
+                            </td>
+                            
                             <td style="border: 1px solid black; text-align: center; font-size: 12px;">{{ $item->qty }}</td>
                             <td style="border: 1px solid black; font-size: 12px;">Rp. {{ number_format($item->harga_satuan) }}</td>
                             <td style="border: 1px solid black; font-size: 12px;">Rp. {{ number_format($item->harga_satuan * $item->qty * $item->ukuran) }}</td>
