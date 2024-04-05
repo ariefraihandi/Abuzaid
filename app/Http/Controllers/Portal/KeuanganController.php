@@ -324,7 +324,7 @@ class KeuanganController extends Controller
             $sisaBefore              = $incomeForSisa+$topupForSisa-$outcomeForSisa-$setorKasForSisa;        
         //!Geting Saldo Sisa
         
-        $userActive = User::where('status', '!=', 3)->get(['id', 'name', 'salary']);
+        $userActive = User::where('status', '!=', 1)->get(['id', 'name', 'salary']);
 
         // Menghitung bulan lalu
 
