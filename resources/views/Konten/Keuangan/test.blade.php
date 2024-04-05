@@ -398,19 +398,19 @@
             </thead>
             <tbody>
               @unless($gajiSudahDibayar)
-                @foreach($userActive as $key => $user)
+                @foreach($userActive as $key => $u)
                   <tr>
                     <td>{{ $key + 1 }}</td>
-                    <td>{{ ucfirst($user->name) }}</td>
-                    <td><span class="badge bg-label-primary">Rp. {{ number_format($user->salary),0 }},-</span></td>
-                    <td><span class="badge bg-label-danger">Rp. {{ number_format($user->totalAmbilan),0 }},-</span></td>
-                    <td><span class="badge bg-label-info">Rp. {{ number_format($user->totalBonus),0 }},-</span></td>
-                    <td><span class="badge bg-label-success">Rp. {{ number_format($user->salary - $user->totalAmbilan + $user->totalBonus, 0) }},-</span></td>
+                    <td>{{ ucfirst($u->name) }}</td>
+                    <td><span class="badge bg-label-primary">Rp. {{ number_format($u->salary),0 }},-</span></td>
+                    <td><span class="badge bg-label-danger">Rp. {{ number_format($u->totalAmbilan),0 }},-</span></td>
+                    <td><span class="badge bg-label-info">Rp. {{ number_format($u->totalBonus),0 }},-</span></td>
+                    <td><span class="badge bg-label-success">Rp. {{ number_format($u->salary - $u->totalAmbilan + $u->totalBonus, 0) }},-</span></td>
                   </tr>
-                  <input type="hidden" name="users[{{$key}}][id]" value="{{$user->id}}">
-                  <input type="hidden" name="users[{{$key}}][salary]" value="{{$user->salary}}" placeholder="Salary">
-                  <input type="hidden" name="users[{{$key}}][totalAmbilan]" value="{{$user->totalAmbilan}}" placeholder="Total Ambilan">
-                  <input type="hidden" name="users[{{$key}}][totalBonus]" value="{{$user->totalBonus}}" placeholder="Total Bonus">
+                  <input type="hidden" name="users[{{$key}}][id]" value="{{$u->id}}">
+                  <input type="hidden" name="users[{{$key}}][salary]" value="{{$u->salary}}" placeholder="Salary">
+                  <input type="hidden" name="users[{{$key}}][totalAmbilan]" value="{{$u->totalAmbilan}}" placeholder="Total Ambilan">
+                  <input type="hidden" name="users[{{$key}}][totalBonus]" value="{{$u->totalBonus}}" placeholder="Total Bonus">
                 @endforeach
               @else
                 <tr>
