@@ -172,6 +172,21 @@
             </div>
           </div>
         </form>
+        <div class="row" style="margin-top: 20px;">
+          <div class="col-12 col-md-3" style="display: flex; margin-bottom: 10px;"> <!-- Tambahkan margin-bottom -->              
+              <button type="button" class="btn btn-primary btn-block flex-grow-1" id="addNewTransactionBtn"><i class="bx bx-plus me-md-1"></i><span class="d-md-inline-block d-none">Tambah</span></button>
+          </div>
+          <div class="col-12 col-md-3" style="display: flex; margin-bottom: 10px;"> <!-- Tambahkan margin-bottom -->              
+              <button type="button" class="btn btn-success btn-block flex-grow-1" id="sendReportBtn"><i class="bx bxs-paper-plane bx-fade-right me-md-1"></i><span class="d-md-inline-block d-none">Kirim</span></button>
+          </div>
+          <div class="col-12 col-md-3" style="display: flex; margin-bottom: 10px;"> <!-- Tambahkan margin-bottom -->
+              <button type="button" class="btn btn-info btn-block flex-grow-1" id="lihatLaporan"><i class="bx bx-show bx-tada me-md-1"></i><span class="d-md-inline-block d-none">Lihat Laporan</span></button>
+          </div>
+          <div class="col-12 col-md-3" style="display: flex; margin-bottom: 10px;"> <!-- Tambahkan margin-bottom -->              
+              <button type="button" class="btn btn-secondary btn-block flex-grow-1" id="bayarGaji"><i class="bx bx-money bx-tada me-md-1"></i><span class="d-md-inline-block d-none">Bayar Gaji</span></button>
+          </div>
+      </div>
+      
       </div>
       <hr class="mt-0" />        
       <div class="card-datatable table-responsive">
@@ -194,169 +209,230 @@
   </div>
 
   <!-- Add New Transaction -->
-  <div class="modal fade" id="addNewTransactionModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered1 modal-simple modal-add-new-transaction">
-      <div class="modal-content p-3 p-md-5">
-        <div class="modal-body">
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-          <div class="text-center mb-4">
-            <h3>Add New Transaction</h3>
-            <p>Add new transaction details</p>
-          </div>
-          <form id="addNewTransactionForm" class="row g-3" action="{{ route('addNewTransaction') }}" method="POST">
-            @csrf
-            <div class="col-12">
-              <label class="form-label" for="transactionAmount">Transaction Amount</label>
-              <div class="input-group input-group-merge">
-                  <span class="input-group-text">Rp.</span>
-                  <input type="text" class="form-control" id="transactionAmount" name="transactionAmount" placeholder="Transaction Amount" oninput="formatCurrency(this)" />
-                  <span class="input-group-text">.00</span>
+    <div class="modal fade" id="addNewTransactionModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered1 modal-simple modal-add-new-transaction">
+        <div class="modal-content p-3 p-md-5">
+          <div class="modal-body">
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            <div class="text-center mb-4">
+              <h3>Add New Transaction</h3>
+              <p>Add new transaction details</p>
+            </div>
+            <form id="addNewTransactionForm" class="row g-3" action="{{ route('addNewTransaction') }}" method="POST">
+              @csrf
+              <div class="col-12">
+                <label class="form-label" for="transactionAmount">Transaction Amount</label>
+                <div class="input-group input-group-merge">
+                    <span class="input-group-text">Rp.</span>
+                    <input type="text" class="form-control" id="transactionAmount" name="transactionAmount" placeholder="Transaction Amount" oninput="formatCurrency(this)" />
+                    <span class="input-group-text">.00</span>
+                </div>
+              </div>  
+              <div class="col-12">
+                  <label class="form-label" for="description">Description</label>
+                  <textarea id="description" required name="description" class="form-control" placeholder="Description"></textarea>
               </div>
-            </div>  
-            <div class="col-12">
-                <label class="form-label" for="description">Description</label>
-                <textarea id="description" required name="description" class="form-control" placeholder="Description"></textarea>
-            </div>
-            <div class="col-12">
-                <label class="form-label" for="paymentMethod">Payment Method</label>
-                <select id="paymentMethod" name="paymentMethod" class="form-select">
-                    <option value="Cash">Cash</option>
-                    <option value="Transfer">Transfer</option>
+              <div class="col-12">
+                  <label class="form-label" for="paymentMethod">Payment Method</label>
+                  <select id="paymentMethod" name="paymentMethod" class="form-select">
+                      <option value="Cash">Cash</option>
+                      <option value="Transfer">Transfer</option>
+                  </select>
+              </div>
+              <div class="col-12">
+                <label class="form-label" for="status">Status</label>
+                <select id="status" name="status" class="form-select" onchange="showKaryawanSelect()">
+                    <option value="4">Operational</option>
+                    <option value="5">Ambilan</option>
+                    <option value="8">Bonus</option>
+                    <option value="6">Setoran Kas</option>
+                    <option value="7">Top Up</option>
                 </select>
+              </div>
+              
+              <div id="karyawanSelectDiv" style="display: none;">
+                <label class="form-label" for="karyawan">Karyawan</label>
+                <select id="karyawan" name="karyawan" class="form-select">
+                    <?php foreach ($usersData as $item): ?>
+                        <option value="<?= $item->id ?>"><?= $item->name ?></option>
+                    <?php endforeach; ?>
+                </select>
+              </div>
+          
+              <div class="col-12">
+                  <label class="form-label" for="transactionDate">Transaction Date</label>
+                  <input type="date" id="transactionDate" name="transactionDate" class="form-control" value="<?= date('Y-m-d') ?>" />
+              </div>
+              <div class="col-12">            
+                <input type="checkbox" id="lunas" name="lunas" checked>
+                <label for="lunas"> Lunas</label>
             </div>
-            <div class="col-12">
-              <label class="form-label" for="status">Status</label>
-              <select id="status" name="status" class="form-select" onchange="showKaryawanSelect()">
-                  <option value="4">Operational</option>
-                  <option value="5">Ambilan</option>
-                  <option value="8">Bonus</option>
-                  <option value="6">Setoran Kas</option>
-                  <option value="7">Top Up</option>
-              </select>
-            </div>
-            
-            <div id="karyawanSelectDiv" style="display: none;">
-              <label class="form-label" for="karyawan">Karyawan</label>
-              <select id="karyawan" name="karyawan" class="form-select">
-                  <?php foreach ($usersData as $item): ?>
-                      <option value="<?= $item->id ?>"><?= $item->name ?></option>
-                  <?php endforeach; ?>
-              </select>
-            </div>
-        
-            <div class="col-12">
-                <label class="form-label" for="transactionDate">Transaction Date</label>
-                <input type="date" id="transactionDate" name="transactionDate" class="form-control" value="<?= date('Y-m-d') ?>" />
-            </div>
-            <div class="col-12">            
-              <input type="checkbox" id="lunas" name="lunas" checked>
-              <label for="lunas"> Lunas</label>
+              <div class="col-12 text-center">
+                  <button type="submit" class="btn btn-primary me-sm-3 me-1 mt-3" onclick="submitTransaction()">Submit</button>
+                  <button type="reset" class="btn btn-label-secondary btn-reset mt-3" data-bs-dismiss="modal" aria-label="Close">Cancel</button>
+              </div>
+            </form>
+          
           </div>
-            <div class="col-12 text-center">
-                <button type="submit" class="btn btn-primary me-sm-3 me-1 mt-3" onclick="submitTransaction()">Submit</button>
-                <button type="reset" class="btn btn-label-secondary btn-reset mt-3" data-bs-dismiss="modal" aria-label="Close">Cancel</button>
-            </div>
-          </form>
-        
         </div>
       </div>
     </div>
-  </div>
   <!--/ Add New Transaction -->
 
   <!-- Send Report -->
-  <div class="modal fade" id="sendReportModal" tabindex="-1" aria-labelledby="sendReportModalLabel" aria-hidden="true">
-    <div class="modal-dialog">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title" id="sendReportModalLabel">Send Report</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    <div class="modal fade" id="sendReportModal" tabindex="-1" aria-labelledby="sendReportModalLabel" aria-hidden="true">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="sendReportModalLabel">Send Report</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <form action="{{ route('send.report') }}" method="POST">
+            @csrf <!-- Tambahkan CSRF token untuk keamanan -->
+            <div class="modal-body">
+              <p>Select report type:</p>
+              <select id="reportType" name="reportType" class="form-select mb-3">
+                <option value="daily">Harian</option>
+                <option value="monthly">Bulanan</option>
+                <option value="yearly">Tahunan</option>
+                {{-- <option value="weekly">Mingguan</option> --}}
+              </select>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+              <button type="submit" class="btn btn-primary">Send</button>
+            </div>
+          </form>
         </div>
-        <form action="{{ route('send.report') }}" method="POST">
-          @csrf <!-- Tambahkan CSRF token untuk keamanan -->
-          <div class="modal-body">
-            <p>Select report type:</p>
-            <select id="reportType" name="reportType" class="form-select mb-3">
-              <option value="daily">Harian</option>
-              <option value="monthly">Bulanan</option>
-              <option value="yearly">Tahunan</option>
-              {{-- <option value="weekly">Mingguan</option> --}}
-            </select>
-          </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-            <button type="submit" class="btn btn-primary">Send</button>
-          </div>
-        </form>
       </div>
     </div>
-  </div>
   <!--/ Send Report -->
   
-<!-- Modal Lihat Laporan -->
-<div class="modal fade" id="lihatLaporanModal" tabindex="-1" aria-labelledby="lihatLaporanModalLabel" aria-hidden="true">
-  <div class="modal-dialog">
-      <div class="modal-content">
-          <div class="modal-header">
-              <h5 class="modal-title" id="lihatLaporanModalLabel">Lihat Laporan</h5>
-              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-          </div>
-          <form action="{{ route('cari.report') }}" method="POST">
-              @csrf <!-- Tambahkan CSRF token untuk keamanan -->
-              <div class="modal-body">
-                  <p>Select report type:</p>
-                  <select id="reportType" name="reportType" class="form-select mb-3" required>
-                      <option value="">Pilih jenis laporan</option>
-                      <option value="daily">Harian</option>
-                      <option value="monthly">Bulanan</option>
-                      <option value="yearly">Tahunan</option>
-                  </select>
+  <!-- Modal Lihat Laporan -->
+    <div class="modal fade" id="lihatLaporanModal" tabindex="-1" aria-labelledby="lihatLaporanModalLabel" aria-hidden="true">
+      <div class="modal-dialog">
+          <div class="modal-content">
+              <div class="modal-header">
+                  <h5 class="modal-title" id="lihatLaporanModalLabel">Lihat Laporan</h5>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+              </div>
+              <form action="{{ route('cari.report') }}" method="POST">
+                  @csrf <!-- Tambahkan CSRF token untuk keamanan -->
+                  <div class="modal-body">
+                      <p>Select report type:</p>
+                      <select id="reportType" name="reportType" class="form-select mb-3" required>
+                          <option value="">Pilih jenis laporan</option>
+                          <option value="daily">Harian</option>
+                          <option value="monthly">Bulanan</option>
+                          <option value="yearly">Tahunan</option>
+                      </select>
 
-                  
-              </div>
-              <div class="modal-footer">
-                  <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                  <button type="submit" class="btn btn-info">Lihat Laporan</button>
-              </div>
-          </form>
+                      
+                  </div>
+                  <div class="modal-footer">
+                      <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                      <button type="submit" class="btn btn-info">Lihat Laporan</button>
+                  </div>
+              </form>
+          </div>
       </div>
-  </div>
-</div>
-<!--/ Modal Lihat Laporan -->
+    </div>
+  <!--/ Modal Lihat Laporan -->
 
   <!--Edit Transaction -->
-  <div class="modal fade" id="editTransactionModal" tabindex="-1" role="dialog" aria-labelledby="editTransactionModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered1 modal-simple modal-add-new-transaction">
-      <div class="modal-content p-3 p-md-5">
-        <div class="modal-body">
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-          <div class="text-center mb-4">
-            <h3>Edit Transaction</h3>
-            <p>Transaction ID: <span id="transactionId"></span> | Reference Number: <span id="referenceNumber"></span></p>
-          </div>
-            <form id="addNewTransactionForm" class="row g-3" action="{{ route('editTransaction') }}" method="POST">
-              @csrf
-              <div class="col-12">
-                <label class="form-label" for="tanggalTransaksi">Transaction Date</label>
-                <input type="date" class="form-control" id="tanggalTransaksi" name="tanggalTransaksi">
+    <div class="modal fade" id="editTransactionModal" tabindex="-1" role="dialog" aria-labelledby="editTransactionModalLabel" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered1 modal-simple modal-add-new-transaction">
+        <div class="modal-content p-3 p-md-5">
+          <div class="modal-body">
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            <div class="text-center mb-4">
+              <h3>Edit Transaction</h3>
+              <p>Transaction ID: <span id="transactionId"></span> | Reference Number: <span id="referenceNumber"></span></p>
             </div>
-            
-              <div class="col-12">
-                <label class="form-label" for="amount">Jumlah</label>
-                <input type="text" class="form-control" id="amount" name="amount">
+              <form id="addNewTransactionForm" class="row g-3" action="{{ route('editTransaction') }}" method="POST">
+                @csrf
+                <div class="col-12">
+                  <label class="form-label" for="tanggalTransaksi">Transaction Date</label>
+                  <input type="date" class="form-control" id="tanggalTransaksi" name="tanggalTransaksi">
               </div>
-              <input type="hidden" class="form-control" id="invoice_number" name="invoice_number">
-              <input type="hidden" class="form-control" id="id" name="id">                         
-              <div class="col-12 text-center">
-                <button type="submit" class="btn btn-primary me-sm-3 me-1 mt-3">Submit</button>
-                <button type="reset" class="btn btn-label-secondary btn-reset mt-3" data-bs-dismiss="modal" aria-label="Close">Cancel</button>
-              </div>
-            </form>
+              
+                <div class="col-12">
+                  <label class="form-label" for="amount">Jumlah</label>
+                  <input type="text" class="form-control" id="amount" name="amount">
+                </div>
+                <input type="hidden" class="form-control" id="invoice_number" name="invoice_number">
+                <input type="hidden" class="form-control" id="id" name="id">                         
+                <div class="col-12 text-center">
+                  <button type="submit" class="btn btn-primary me-sm-3 me-1 mt-3">Submit</button>
+                  <button type="reset" class="btn btn-label-secondary btn-reset mt-3" data-bs-dismiss="modal" aria-label="Close">Cancel</button>
+                </div>
+              </form>
+          </div>
         </div>
       </div>
     </div>
-  </div>
   <!--/ Edit Transaction -->
+
+<!-- Modal Bayar Gaji -->
+<div class="modal fade" id="modalBayarGaji" tabindex="-1" aria-labelledby="modalBayarGajiLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="modalBayarGajiLabel">Gaji Periode {{$currentMonth}}</h5>
+       
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <form action="{{ route('submit.bayar.gaji') }}" method="POST">
+          @csrf 
+          <table class="table">
+            <thead>
+              <tr>
+                <th scope="col">#No</th>
+                <th scope="col">Nama</th>
+                <th scope="col">Gaji</th>
+                <th scope="col">Ambilan</th>
+                <th scope="col">Bonus</th>
+                <th scope="col">Gaji Bersih</th>           
+              </tr>
+            </thead>
+            <tbody>
+              @unless($gajiSudahDibayar)
+                @foreach($userActive as $key => $user)
+                  <tr>
+                    <td>{{ $key + 1 }}</td>
+                    <td>{{ ucfirst($user->name) }}</td>
+                    <td><span class="badge bg-label-primary">Rp. {{ number_format($user->salary),0 }},-</span></td>
+                    <td><span class="badge bg-label-danger">Rp. {{ number_format($user->totalAmbilan),0 }},-</span></td>
+                    <td><span class="badge bg-label-info">Rp. {{ number_format($user->totalBonus),0 }},-</span></td>
+                    <td><span class="badge bg-label-success">Rp. {{ number_format($user->salary - $user->totalAmbilan + $user->totalBonus, 0) }},-</span></td>
+                  </tr>
+                  <input type="hidden" name="users[{{$key}}][id]" value="{{$user->id}}">
+                  <input type="hidden" name="users[{{$key}}][salary]" value="{{$user->salary}}" placeholder="Salary">
+                  <input type="hidden" name="users[{{$key}}][totalAmbilan]" value="{{$user->totalAmbilan}}" placeholder="Total Ambilan">
+                  <input type="hidden" name="users[{{$key}}][totalBonus]" value="{{$user->totalBonus}}" placeholder="Total Bonus">
+                @endforeach
+              @else
+                <tr>
+                  <td colspan="6">Gaji Sudah Bayar</td>
+                </tr>
+              @endunless
+            </tbody>
+          </table>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+          @unless($gajiSudahDibayar)
+            <button type="submit" class="btn btn-primary">Bayar</button>
+          @endunless
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+<!--/ Modal Bayar Gaji -->
+
+
 
 @endsection
 

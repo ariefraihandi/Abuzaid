@@ -113,7 +113,7 @@ $(function () {
         lengthMenu: [[10, 25, 50, 100], [10, 25, 50, 100]],
         pageLength: 10,
         initComplete: function () {
-            $('.btn-add-container').html('<button type="button" class="btn btn-primary mx-4 mb-3" id="addNewTransactionBtn"><i class="bx bx-plus me-md-1"></i><span class="d-md-inline-block d-none">Tambah</span></button><button type="button" class="btn btn-success mx-4 mb-3" id="sendReportBtn"><i class="bx bxs-paper-plane bx-fade-right me-md-1"></i><span class="d-md-inline-block d-none">Kirim</span></button><button type="button" class="btn btn-info mx-4 mb-3" id="lihatLaporan"><i class="bx bx-show bx-tada me-md-1"></i><span class="d-md-inline-block d-none">Lihat Laporan</span></button>');
+            // $('.btn-add-container').html('');
             
             $('#addNewTransactionBtn').on('click', function () {
                 $('#addNewTransactionModal').modal('show');
@@ -125,6 +125,10 @@ $(function () {
            
             $('#lihatLaporan').on('click', function () {
                 $('#lihatLaporanModal').modal('show');
+            });          
+            
+            $('#bayarGaji').on('click', function () {
+                $('#modalBayarGaji').modal('show');
             });          
             
         }

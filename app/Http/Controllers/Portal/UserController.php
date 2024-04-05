@@ -822,17 +822,17 @@ class UserController extends Controller
 
             $user = User::create($data);
 
-            Tagihan::create([
-                'id_tagih' => $user->id,
-                'nama_tagihan' => $user->name,
-                'jenis_tagihan' => '1',
-                'jumlah_tagihan' => $user->salary,
-                'start_tagihan' => Carbon::create(2024, 1, 1)->toDateString(),
-                'status' => '0', 
-                'masa_kerja' => '0', 
-                'tagihan_ke' => null,
-                'sampai_ke' => null,
-            ]);
+            // Tagihan::create([
+            //     'id_tagih' => $user->id,
+            //     'nama_tagihan' => $user->name,
+            //     'jenis_tagihan' => '1',
+            //     'jumlah_tagihan' => $user->salary,
+            //     'start_tagihan' => Carbon::create(2024, 1, 1)->toDateString(),
+            //     'status' => '0', 
+            //     'masa_kerja' => '0', 
+            //     'tagihan_ke' => null,
+            //     'sampai_ke' => null,
+            // ]);
 
             if ($request->hasFile('image')) {
                 $image = $request->file('image');
@@ -864,11 +864,10 @@ class UserController extends Controller
                 ],
             ]);
         } catch (\Exception $e) {
-            DB::rollback(); // Lakukan rollback jika terjadi kesalahan
+            DB::rollback();
 
             $errorMessage = $e->getMessage();
 
-            // SweetAlert error message dengan pesan kesalahan dari Exception
             return redirect()->back()->withInput()->with([
                 'response' => [
                     'success' => false,
