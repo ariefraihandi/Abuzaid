@@ -62,47 +62,44 @@ class KeuanganController extends Controller
     }
 
     public function getDataKeuangan(Request $request)
-    {
-        $currentDate = Carbon::now()->format('Y m d');
-        $twoMonthsAgo = Carbon::now()->subMonths(2)->toDateString();
-        
-       $transactions = FinancialTransaction::whereBetween('transaction_date', [$currentDate, $twoMonthsAgo])
-                    ->orderBy('transaction_date', 'desc')
-                    ->get();
+{
+    $currentDate = Carbon::now()->format('Y-m-d');
+    $twoMonthsAgo = Carbon::now()->subMonths(2)->format('Y-m-d');
     
-        $data = [];
-    
-        $formattedTransactions = $transactions->map(function ($transaction) {
-            // Lakukan pemetaan data ke format yang diinginkan
-            $invoice = Invoice::where('invoice_number', $transaction->reference_number)->first();
-            $customer_uuid = null;
-            
-            if ($invoice) {
-                $customer_uuid = $invoice->customer_uuid;
-            }
-    
-            return [
-                "id" => $transaction->id,
-                "description" => $transaction->description,
-                "source_receiver" => $transaction->source_receiver,
-                "customerUuid" => $customer_uuid,
-                "reference_number" => $transaction->reference_number,
-                "amount" => $transaction->transaction_amount,             
-                "start_date" => $transaction->transaction_date,               
-                "status" => $transaction->status,
-            ];
-        });
-    
-        $response = [
-            "draw" => 1,
-            "recordsTotal" => count($formattedTransactions),
-            "recordsFiltered" => count($formattedTransactions),
-            "data" => $formattedTransactions,
-        ];
-    
-        return response()->json($response);
-    } 
+    $transactions = FinancialTransaction::whereBetween('transaction_date', [$twoMonthsAgo, $currentDate])
+                ->orderBy('transaction_date', 'desc')
+                ->get();
 
+    $formattedTransactions = $transactions->map(function ($transaction) {
+        // Lakukan pemetaan data ke format yang diinginkan
+        $invoice = Invoice::where('invoice_number', $transaction->reference_number)->first();
+        $customer_uuid = null;
+        
+        if ($invoice) {
+            $customer_uuid = $invoice->customer_uuid;
+        }
+
+        return [
+            "id" => $transaction->id,
+            "description" => $transaction->description,
+            "source_receiver" => $transaction->source_receiver,
+            "customerUuid" => $customer_uuid,
+            "reference_number" => $transaction->reference_number,
+            "amount" => $transaction->transaction_amount,             
+            "start_date" => $transaction->transaction_date,               
+            "status" => $transaction->status,
+        ];
+    });
+
+    $response = [
+        "draw" => 1,
+        "recordsTotal" => count($formattedTransactions),
+        "recordsFiltered" => count($formattedTransactions),
+        "data" => $formattedTransactions,
+    ];
+
+    return response()->json($response);
+}
     public function getDataKeuanganById($id)
     {
         // Ambil data transaksi berdasarkan ID
@@ -733,107 +730,6 @@ class KeuanganController extends Controller
     }
 //!Tagihan
 
-    // public function bayarGaji(Request $request)
-    // {
-    //     $jumlah_berhasil = 0;
-    //     $jumlah_gagal = 0;
-
-    //     try {
-    //         // Memulai transaksi database
-    //         DB::beginTransaction();
-
-    //         // Mendapatkan data dari permintaan
-    //         $data_pembayaran = $request->input('data_pembayaran');
-
-    //         // Cek apakah $data_pembayaran bukan null dan merupakan array
-    //         if (!is_null($data_pembayaran) && is_array($data_pembayaran)) {
-    //             // Iterasi melalui data_pembayaran
-    //             foreach ($data_pembayaran as $data) {
-    //                 $id_tagih = $data['id_tagih'];
-    //                 $bonus = $data['bonus'];
-    //                 $ambilan = $data['ambilan'];
-    //                 $total = $data['total'];
-
-    //                 // Memeriksa data dengan id_tagih yang diterima
-    //                 $tagihan = Tagihan::where('id_tagih', $id_tagih)->where('status', 0)->first();
-
-    //                 // Jika data tagihan ditemukan
-    //                 if ($tagihan) {
-    //                     // Buat data baru untuk bulan berikutnya
-    //                     $nextMonth = date('Y-m-d', strtotime('+1 month', strtotime($tagihan->start_tagihan)));
-    //                     $newTagihan = new Tagihan();
-    //                     $newTagihan->id_tagih =  $tagihan->id_tagih;
-    //                     $newTagihan->start_tagihan = $nextMonth;
-    //                     $newTagihan->nama_tagihan = $tagihan->nama_tagihan;
-    //                     $newTagihan->jenis_tagihan = $tagihan->jenis_tagihan;
-    //                     $newTagihan->jumlah_tagihan = $tagihan->jumlah_tagihan;
-    //                     $newTagihan->masa_kerja = '0';
-    //                     $newTagihan->tagihan_ke = $tagihan->tagihan_ke;
-    //                     $newTagihan->sampai_ke = $tagihan->sampai_ke;
-    //                     $newTagihan->status = 0;
-
-    //                     $newTagihan->save();
-
-    //                     // Update status tagihan yang lama
-    //                     $tagihan->status = 1;
-    //                     $tagihan->save();
-
-    //                     // Simpan transaksi keuangan
-    //                     $transaction = new FinancialTransaction();
-    //                     $transaction->transaction_date = now(); // Gunakan waktu saat ini
-    //                     $transaction->source_receiver = 'Gaji';
-    //                     $transaction->description = 'Membayar Gaji ' . $tagihan->nama_tagihan . '. Sebesar: Rp.' . number_format($total, 0) . ',- || ' . 'Detil: Gaji Pokok Sebesar: Rp' . number_format($tagihan->jumlah_tagihan, 0) . ',- | ' . ' Bonus Sebesar: Rp.' . number_format($bonus, 0) . ',- | ' . ' Ambilan Sebesar: Rp.'. number_format($ambilan, 0) . ',- .';
-    //                     $transaction->transaction_amount = $total;
-    //                     $transaction->payment_method = 'Transfer';
-    //                     $transaction->reference_number = 'gj' . $id_tagih . '_' . Str::random(3); // Menggunakan Str::random untuk mendapatkan 3 karakter acak
-    //                     $transaction->status = 9;
-    //                     $transaction->lunas = 1;
-    //                     $transaction->save();
-
-    //                     // Catat aktivitas pengguna
-    //                     $userActivity = new UserActivity();
-    //                     $userActivity->user_id = auth()->id(); // ID admin yang melakukan aktivitas
-    //                     $userActivity->activity = 'Membayar Gaji ' . $tagihan->nama_tagihan; // Aktivitas admin
-    //                     $userActivity->ip_address = $request->ip(); // Alamat IP pengguna
-    //                     $userActivity->device_info = 'gj_inputation'; // Informasi perangkat (jika diperlukan)
-    //                     $userActivity->save();
-
-    //                     // Tambahkan jumlah pembayaran yang berhasil
-    //                     $jumlah_berhasil++;
-    //                 }
-    //             }
-
-    //             // Commit transaksi database jika semua data berhasil diproses
-    //             DB::commit();
-
-    //             // Kirim respons JSON jika semua data berhasil diproses
-    //             return response()->json([
-    //                 'success' => true,
-    //                 'message' => 'Semua pembayaran berhasil diproses',
-    //                 'jumlah_berhasil' => $jumlah_berhasil,
-    //                 'jumlah_gagal' => $jumlah_gagal
-    //             ]);
-    //         } else {
-    //             // Jika $data_pembayaran null atau bukan array, kirim pesan yang sesuai
-    //             return response()->json([
-    //                 'success' => false,
-    //                 'message' => 'Data pembayaran tidak valid atau tidak ada',
-    //                 'jumlah_berhasil' => $jumlah_berhasil,
-    //                 'jumlah_gagal' => $jumlah_gagal
-    //             ]);
-    //         }
-    //     } catch (\Exception $e) {
-    //         // Tangani kesalahan jika terjadi
-    //         DB::rollBack();
-
-    //         // Kirim respons JSON dengan pesan kesalahan jika terjadi kesalahan
-    //         return response()->json([
-    //             'success' => false,
-    //             'message' => 'Terjadi kesalahan saat memproses pembayaran: ' . $e->getMessage()
-    //         ], 500); // Kode status 500 untuk kesalahan server
-    //     }
-    // }
-
     public function submitBayarGaji(Request $request)
     {
         try {
@@ -848,13 +744,17 @@ class KeuanganController extends Controller
             // Lakukan iterasi untuk setiap entri yang telah divalidasi
             foreach ($validatedData['users'] as $userData) {
                 
-                $user = User::findOrFail($userData['id']);
+                $user                       = User::findOrFail($userData['id']);
+                $salaryFormatted = number_format($userData['salary'], 0);
+                $totalAmbilanFormatted = number_format($userData['totalAmbilan'], 0);
+                $totalBonusFormatted = number_format($userData['totalBonus'], 0);
+                
     
                 $transaction = new FinancialTransaction();
     
                 $transaction->transaction_date = now(); // Tanggal saat ini
                 $transaction->source_receiver = 'Gaji';
-                $transaction->description = "Pembayaran Gaji {$user->name}, Gaji Pokok: {$userData['salary']}, Ambilan: {$userData['totalAmbilan']}, Bonus: {$userData['totalBonus']}";
+                $transaction->description = "Pembayaran Gaji {$user->name} || Gaji Pokok: Rp.{$salaryFormatted},- || Ambilan: Rp.{$totalAmbilanFormatted},- || Bonus: Rp.{$totalBonusFormatted},-";
                 $transaction->transaction_amount = $userData['salary'] - $userData['totalAmbilan'] + $userData['totalBonus'];
                 $transaction->payment_method = 'Transfer';
                 $transaction->reference_number = 'GJ' . sprintf('%02d', date('n')) . date('Y') . '_' . $user->id; // Format nomor bulan dengan dua digit

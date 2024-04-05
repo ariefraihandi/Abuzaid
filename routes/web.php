@@ -76,7 +76,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('get-tagih',                     [KeuanganController::class, 'getAlltagihans'])->name('dataTagihan');
         Route::get('keuangan/tagihan',              [KeuanganController::class, 'showTagihanIndex'])->name('keuangan.tagihan');
         // Route::post('/bayar-gaji',                  [KeuanganController ::class, 'bayarGaji'])->name('bayarGaji');
-        Route::post('/submit-bayar-gaji',           [KeuanganController::class, 'submitBayarGaji    '])->name('submit.bayar.gaji');
+        Route::post('/submit-bayar-gaji',           [KeuanganController::class, 'submitBayarGaji'])->name('submit.bayar.gaji');
         Route::post('/edit-masa-kerja',             [KeuanganController::class, 'editMasaKerja'])->name('editMasaKerja');
     // !!fix keuangan
 

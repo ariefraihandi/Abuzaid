@@ -140,7 +140,7 @@
                         <div class="timeline-event">
                             <div class="timeline-header mb-1">
                                 <h6 class="mb-0">{{ $transaksi->description }}</h6>
-                                <small class="text-muted">{{ $transaksi->created_at->format('d M Y H:i') }}</small>
+                                <small class="text-muted">{{ $transaksi->transaction_date }}</small>
                             </div>
                             <p class="mb-2">Rp. {{ number_format($transaksi->transaction_amount, 0, ',', '.') }},-</p>
                             <i class='bx bx-money'></i>
