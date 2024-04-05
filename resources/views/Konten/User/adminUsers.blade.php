@@ -285,16 +285,7 @@
                             <option value="stickerman" @if($user->jabatan == 'stickerman') selected @endif>Stickerman</option>
                             <option value="admin" @if($user->jabatan == 'admin') selected @endif>Admin</option>
                         </select>
-                      </div>
-                      <div class="mb-3">
-                        <label for="status" class="form-label">Status</label>
-                        <select class="form-select" id="status" name="status" required>
-                            <option value="">Select Status</option>
-                            <option value="1" @if($user->status == 1) selected @endif>Karyawan Tetap</option>
-                            <option value="2" @if($user->status == 2) selected @endif>Karyawan Harian</option>
-                            <option value="0" @if($user->status == 0) selected @endif>Inactive</option>
-                        </select>
-                      </div>                   
+                      </div>                                        
                       <div class="mb-3">
                         <label for="gaji" class="form-label">Gaji</label>
                         <div class="input-group">

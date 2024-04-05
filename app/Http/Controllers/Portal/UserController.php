@@ -648,9 +648,7 @@ class UserController extends Controller
                 'role'                      => $roleData,
                 'menus'                     => $menus,
                 'subMenus'                  => $subMenus,
-                'childSubMenus'             => $childSubMenus,
-            
-            
+                'childSubMenus'             => $childSubMenus,                       
             ];
             
             return view('Konten/User/adminUsers', $additionalData);
