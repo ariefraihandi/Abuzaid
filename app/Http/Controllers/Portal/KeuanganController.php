@@ -64,7 +64,7 @@ class KeuanganController extends Controller
     public function getDataKeuangan(Request $request)
 {
     $currentDate = Carbon::now()->format('Y-m-d');
-    $twoMonthsAgo = Carbon::now()->subMonths(2)->format('Y-m-d');
+    $twoMonthsAgo = Carbon::now()->subMonths(1)->format('Y-m-d');
     
     $transactions = FinancialTransaction::whereBetween('transaction_date', [$twoMonthsAgo, $currentDate])
                 ->orderBy('transaction_date', 'desc')
