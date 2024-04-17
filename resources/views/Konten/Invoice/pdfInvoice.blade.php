@@ -120,10 +120,10 @@
                             <td style="border: 1px solid black; text-align: center; font-size: 12px;">{{ $no++ }}</td>
                             <td style="border: 1px solid black; font-size: 12px;">{{ $item->deskripsi }}</td>
                             <td style="border: 1px solid black; text-align: center; font-size: 12px;">
-                                {{ ($item->ukurana/100 == 0 && $item->ukuranb/100 == 0) ? '-' : ($item->ukurana/100 . ' x ' . $item->ukuranb/100 . ' m<sup>2</sup>') }}
+                                {{ ($item->ukurana/100 == 0 && $item->ukuranb/100 == 0) ? '-' : ($item->ukurana/100 . ' x ' . $item->ukuranb/100 . ' m2') }}
                             </td>
                             <td style="border: 1px solid black; text-align: center; font-size: 12px;">
-                                {{ ($item->ukurana/100 == 0 && $item->ukuranb/100 == 0) ? '-' : ($item->ukuran . ' m<sup>2</sup>') }}
+                                {{ ($item->ukurana/100 == 0 && $item->ukuranb/100 == 0) ? '-' : ($item->ukuran . ' m2') }}
                             </td>
                             
                             <td style="border: 1px solid black; text-align: center; font-size: 12px;">{{ $item->qty }}</td>
