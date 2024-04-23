@@ -411,6 +411,7 @@
                   <input type="hidden" name="users[{{$key}}][salary]" value="{{$u->salary}}" placeholder="Salary">
                   <input type="hidden" name="users[{{$key}}][totalAmbilan]" value="{{$u->totalAmbilan}}" placeholder="Total Ambilan">
                   <input type="hidden" name="users[{{$key}}][totalBonus]" value="{{$u->totalBonus}}" placeholder="Total Bonus">
+                  <input type="text" name="users[{{$key}}][periode]" value="{{$periode}}" placeholder="bulan">
                 @endforeach
               @else
                 <tr>

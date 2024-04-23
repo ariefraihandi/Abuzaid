@@ -298,19 +298,14 @@ class KeuanganController extends Controller
         //!Sistem        
         $starting                       = Carbon::createFromDate(2023, 12, 1);        
         $today                          = Carbon::now();
-        $yesterday                      = $today->copy()->subDay();
-        $lastMonth                      = Carbon::now()->subMonth()->format('Y-m');
-        $currentMonth                   = Carbon::now()->format('F, Y');       
+        $yesterday                      = $today->copy()->subDay();              
         $usersData                      = User::all();
+        $bulanLalu                      = Carbon::now()->subMonth()->format('n');
         $bulanIni                       = date('n');
         $tahunIni                       = date('Y');
 
-        $referenceNumberToCheck         = 'GJ' . sprintf('%02d', $bulanIni) . $tahunIni;
-        $gajiSudahDibayar               = DB::table('financial_transactions')
-                                        ->whereRaw("SUBSTRING_INDEX(reference_number, '_', 1) = ?", [$referenceNumberToCheck])
-                                        ->exists();
+    
 
-       
         $incomeToday                    = FinancialTransaction::getTransactionAmount($today);
         $incomeYesterday                = FinancialTransaction::getTransactionAmount($yesterday);
         $outcomeToday                   = FinancialTransaction::getOutTransAmount($today);
@@ -326,20 +321,44 @@ class KeuanganController extends Controller
             $sisaBefore              = $incomeForSisa+$topupForSisa-$outcomeForSisa-$setorKasForSisa;        
         //!Geting Saldo Sisa
         
-        $userActive = User::where('status', 1)->get(['id', 'name', 'salary']);
+        $referenceNumberToCheck         = 'BYRGJ' . sprintf('%02d', $bulanLalu) . $tahunIni;
+        $checkGajiBulanLalu             = DB::table('financial_transactions')
+                                        ->whereRaw("SUBSTRING_INDEX(reference_number, '_', 1) = ?", [$referenceNumberToCheck])
+                                        ->exists();
 
-        // Menghitung bulan lalu
+        $userActive                     = User::where('status', 1)->get(['id', 'name', 'salary']);
 
-        // Mengambil total ambilan untuk setiap pengguna pada bulan lalu
+        if (!$checkGajiBulanLalu) {
+            $currentMonth               = Carbon::now()->locale('id')->subMonth()->translatedFormat('F, Y');
+            $month                      = Carbon::now()->subMonth()->format('Y-m');
+            $periode                    = Carbon::now()->subMonth()->format('m');
+            $gajiSudahDibayar           = false;
+        } else {
+            $referenceNumberToCheck     = 'BYRGJ' . sprintf('%02d', $bulanIni) . $tahunIni;
+            $checkGajiBulanIni          = DB::table('financial_transactions')
+                                        ->whereRaw("SUBSTRING_INDEX(reference_number, '_', 1) = ?", [$referenceNumberToCheck])
+                                        ->exists();
+
+            $currentMonth               = Carbon::now()->locale('id')->translatedFormat('F, Y');
+            $month                      = Carbon::now()->format('Y-m');
+            $periode                    = Carbon::now()->format('m');
+
+            if ($checkGajiBulanIni) {
+                $gajiSudahDibayar = true; // Kedua bulan sudah dibayar
+            } else {
+                $gajiSudahDibayar = false; // Bulan lalu sudah dibayar, tetapi bulan ini belum dibayar
+            }
+        }
+
         foreach ($userActive as $u) {
             $totalAmbilan   = FinancialTransaction::where('source_receiver', 'Ambilan')
                             ->where('reference_number', 'LIKE', 'ab' . $u->id . '_%')
-                            ->whereRaw("DATE_FORMAT(transaction_date, '%Y-%m') = ?", [$lastMonth])
+                            ->whereRaw("DATE_FORMAT(transaction_date, '%Y-%m') = ?", [$month])
                             ->sum('transaction_amount');
 
             $totalBonus     = FinancialTransaction::where('source_receiver', 'Bonus')
                             ->where('reference_number', 'LIKE', 'bs' . $u->id . '_%')
-                            ->whereRaw("DATE_FORMAT(transaction_date, '%Y-%m') = ?", [$lastMonth])
+                            ->whereRaw("DATE_FORMAT(transaction_date, '%Y-%m') = ?", [$month])
                             ->sum('transaction_amount');
 
         
@@ -359,6 +378,7 @@ class KeuanganController extends Controller
             'userActive'                => $userActive,
             'childSubMenus'             => $childSubMenus,
             'gajiSudahDibayar'          => $gajiSudahDibayar,
+            'periode'                   => $periode,
             
             //Widget Data
                 'incomeToday'           => $incomeToday,
@@ -734,32 +754,33 @@ class KeuanganController extends Controller
     {
         try {
             // Lakukan validasi data yang diterima dari formulir
-            $validatedData = $request->validate([
-                'users.*.id' => 'required|numeric',
-                'users.*.salary' => 'required|numeric',
-                'users.*.totalAmbilan' => 'required|numeric',
-                'users.*.totalBonus' => 'required|numeric',
+            $validatedData              = $request->validate([
+                'users.*.id'            => 'required|numeric',
+                'users.*.salary'        => 'required|numeric',
+                'users.*.totalAmbilan'  => 'required|numeric',
+                'users.*.totalBonus'    => 'required|numeric',
+                 'users.*.periode'      => 'required', 
             ]);
             
             // Lakukan iterasi untuk setiap entri yang telah divalidasi
             foreach ($validatedData['users'] as $userData) {
                 
-                $user                       = User::findOrFail($userData['id']);
-                $salaryFormatted            = number_format($userData['salary'], 0);
-                $totalAmbilanFormatted      = number_format($userData['totalAmbilan'], 0);
-                $totalBonusFormatted        = number_format($userData['totalBonus'], 0);
-                
+                $user                   = User::findOrFail($userData['id']);
+                $salaryFormatted        = number_format($userData['salary'], 0);
+                $totalAmbilanFormatted  = number_format($userData['totalAmbilan'], 0);
+                $totalBonusFormatted    = number_format($userData['totalBonus'], 0);
+                $periode                = $userData['periode'];
     
                 $transaction = new FinancialTransaction();
     
-                $transaction->transaction_date = now(); // Tanggal saat ini
-                $transaction->source_receiver = 'Gaji';
-                $transaction->description = "Pembayaran Gaji {$user->name} || Gaji Pokok: Rp.{$salaryFormatted},- || Ambilan: Rp.{$totalAmbilanFormatted},- || Bonus: Rp.{$totalBonusFormatted},-";
-                $transaction->transaction_amount = $userData['salary'] - $userData['totalAmbilan'] + $userData['totalBonus'];
-                $transaction->payment_method = 'Transfer';
-                $transaction->reference_number = 'BYRGJ' . sprintf('%02d', date('n')) . date('Y') . '_' . $user->id; // Format nomor bulan dengan dua digit
-                $transaction->status = 4; // Atur status sesuai kebutuhan aplikasi Anda
-                $transaction->lunas = 1; // Atur lunas sesuai kebutuhan aplikasi Anda
+                $transaction->transaction_date      = now(); // Tanggal saat ini
+                $transaction->source_receiver       = 'Gaji';
+                $transaction->description           = "Pembayaran Gaji {$user->name} || Gaji Pokok: Rp.{$salaryFormatted},- || Ambilan: Rp.{$totalAmbilanFormatted},- || Bonus: Rp.{$totalBonusFormatted},-";
+                $transaction->transaction_amount    = $userData['salary'] - $userData['totalAmbilan'] + $userData['totalBonus'];
+                $transaction->payment_method        = 'Transfer';
+                 $transaction->reference_number     = 'BYRGJ' . sprintf('%02d', $periode) . date('Y') . '_' . $user->id;
+                $transaction->status                = 4; // Atur status sesuai kebutuhan aplikasi Anda
+                $transaction->lunas                 = 1; // Atur lunas sesuai kebutuhan aplikasi Anda
     
                 // Simpan transaksi ke dalam database
                 $transaction->save();
