@@ -202,6 +202,10 @@
                           <input type="text" class="form-control" id="address" name="address" Value="Lhokseumawe">
                       </div>
                       <div class="mb-3">
+                        <label for="rekening" class="form-label">Nomor Rekening</label>
+                        <input type="text" class="form-control" id="rekening" name="rekening" placeholder="BSI: xxxxxxxxxx">
+                      </div>
+                      <div class="mb-3">
                           <label for="salary" class="form-label">Gaji</label>
                           <div class="input-group">
                               <span class="input-group-text">Rp.</span>

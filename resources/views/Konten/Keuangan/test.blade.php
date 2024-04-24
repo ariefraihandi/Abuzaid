@@ -411,7 +411,7 @@
                   <input type="hidden" name="users[{{$key}}][salary]" value="{{$u->salary}}" placeholder="Salary">
                   <input type="hidden" name="users[{{$key}}][totalAmbilan]" value="{{$u->totalAmbilan}}" placeholder="Total Ambilan">
                   <input type="hidden" name="users[{{$key}}][totalBonus]" value="{{$u->totalBonus}}" placeholder="Total Bonus">
-                  <input type="text" name="users[{{$key}}][periode]" value="{{$periode}}" placeholder="bulan">
+                  <input type="hidden" name="users[{{$key}}][periode]" value="{{$periode}}" placeholder="bulan">
                 @endforeach
               @else
                 <tr>
@@ -422,11 +422,13 @@
           </table>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+          <a href="{{ url('/keuangan/editGaji') }}" target="_blank" class="btn btn-warning">Edit Daftar Pegawai</a>
+          <hr>
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>          
           @unless($gajiSudahDibayar)
-            <button type="submit" class="btn btn-primary">Bayar</button>
+              <button type="submit" class="btn btn-primary">Bayar</button>
           @endunless
-        </div>
+        </div>    
       </form>
     </div>
   </div>

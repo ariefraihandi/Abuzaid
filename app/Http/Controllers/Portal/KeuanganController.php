@@ -170,39 +170,39 @@ class KeuanganController extends Controller
         }
     }
 
-    public function getAlltagihans()
-    {
-        try {        
-            // Mengambil data pengguna dengan status aktif
-            $userActive = User::where('status', 1)->get(['id', 'name', 'salary']);
+    // public function getAlltagihans()
+    // {
+    //     try {        
+    //         // Mengambil data pengguna dengan status aktif
+    //         $userActive = User::where('status', 1)->get(['id', 'name', 'salary']);
     
-            // Menghitung bulan lalu
-            $lastMonth = Carbon::now()->subMonth()->format('Y-m');
+    //         // Menghitung bulan lalu
+    //         $lastMonth = Carbon::now()->subMonth()->format('Y-m');
     
-            // Mengambil total ambilan untuk setiap pengguna pada bulan lalu
-            foreach ($userActive as $u) {
-                $totalAmbilan   = FinancialTransaction::where('source_receiver', 'Ambilan')
-                                ->where('reference_number', 'LIKE', 'ab' . $u->id . '_%')
-                                ->whereRaw("DATE_FORMAT(transaction_date, '%Y-%m') = ?", [$lastMonth])
-                                ->sum('transaction_amount');
+    //         // Mengambil total ambilan untuk setiap pengguna pada bulan lalu
+    //         foreach ($userActive as $u) {
+    //             $totalAmbilan   = FinancialTransaction::where('source_receiver', 'Ambilan')
+    //                             ->where('reference_number', 'LIKE', 'ab' . $u->id . '_%')
+    //                             ->whereRaw("DATE_FORMAT(transaction_date, '%Y-%m') = ?", [$lastMonth])
+    //                             ->sum('transaction_amount');
 
-                $totalBonus     = FinancialTransaction::where('source_receiver', 'Bonus')
-                                ->where('reference_number', 'LIKE', 'bs' . $u->id . '_%')
-                                ->whereRaw("DATE_FORMAT(transaction_date, '%Y-%m') = ?", [$lastMonth])
-                                ->sum('transaction_amount');
+    //             $totalBonus     = FinancialTransaction::where('source_receiver', 'Bonus')
+    //                             ->where('reference_number', 'LIKE', 'bs' . $u->id . '_%')
+    //                             ->whereRaw("DATE_FORMAT(transaction_date, '%Y-%m') = ?", [$lastMonth])
+    //                             ->sum('transaction_amount');
     
             
-                $u->totalAmbilan = $totalAmbilan;
-                $u->totalBonus = $totalBonus;
-            }
+    //             $u->totalAmbilan = $totalAmbilan;
+    //             $u->totalBonus = $totalBonus;
+    //         }
     
-            // Mengembalikan data pengguna beserta total ambilan
-            return response()->json($userActive, 200);
-        } catch (\Exception $e) {       
-            // Menangani kesalahan jika terjadi
-            return response()->json(['message' => $e->getMessage()], 500);
-        }
-    }
+    //         // Mengembalikan data pengguna beserta total ambilan
+    //         return response()->json($userActive, 200);
+    //     } catch (\Exception $e) {       
+    //         // Menangani kesalahan jika terjadi
+    //         return response()->json(['message' => $e->getMessage()], 500);
+    //     }
+    // }
     
     
 //KeuanganIndex 
@@ -394,8 +394,115 @@ class KeuanganController extends Controller
             ];
         return view('Konten.Keuangan.test', $additionalData);
     }
-
 //KeuanganIndex
+
+    public function showKaryawanEditForGaji(Request $request)
+    {
+        //System
+            //Check Access
+                $requestedUrl = $request->path();      
+                $urlParts = explode('/', $requestedUrl);
+                $urlPart = $urlParts[0]; // Ambil bagian pertama dari URL    
+                $menuSub = MenuSub::where('url', $urlPart)->first();
+                
+                if ($menuSub) {
+                
+                    $menuSubId = $menuSub->id;
+                    $userRole = session('user_role');
+                    $accessSub = AccessSub::where('role_id', $userRole)
+                                        ->where('submenu_id', $menuSubId)
+                                        ->first();
+                    if (!$accessSub) {
+                        return redirect()->route('user.profile')->with([
+                            'response' => [
+                                'success' => false,
+                                'title' => 'Eror',
+                                'message' => 'Anda Tidak Memiliki Akses!',
+                            ],
+                        ]);
+                    }                  
+                } else {
+                    return redirect()->route('user.profile')->with([
+                        'response' => [
+                            'success' => false,
+                            'title' => 'Eror',
+                            'message' => 'URL tidak ditemukan!',
+                        ],
+                    ]);
+                }
+            //!Check Access
+            // Check Subs Child Access
+                $requestedUrl = $request->path();       
+                $routes = Route::getRoutes();
+                $matchedRouteName = null;
+                        
+                foreach ($routes as $route) {
+                    if ($route->uri() == $requestedUrl) {
+                        // Jika cocok, simpan nama rute dan keluar dari loop
+                        $matchedRouteName = $route->getName();
+                        break;
+                    }
+                }
+
+                if ($matchedRouteName) {
+                $url            = $matchedRouteName;
+                $menuChildSub   = MenuSubsChild::where('url', $url)->first();         
+                $userRole       = session('user_role');
+                $accChildSub    = AccessSubChild::where('role_id', $userRole)
+                                ->where('childsubmenu_id', $menuChildSub->id)
+                                ->first();
+
+                if (!$accChildSub) {
+                    return redirect()->route('user.profile')->with([
+                        'response' => [
+                            'success' => false,
+                            'title' => 'Eror',
+                            'message' => 'Anda Tidak Memiliki Akses!',
+                        ],
+                    ]);
+                }       
+                } else {
+                return redirect()->route('user.profile')->with([
+                    'response' => [
+                        'success' => false,
+                        'title' => 'Eror',
+                        'message' => 'Anda Tidak Memiliki Akses!',
+                    ],
+                ]);
+                }
+            //! Check Subs Child Access
+
+            $user = Auth::user();
+            if (!$user) {
+            
+                return redirect('/login');
+            }       
+
+            $accessMenus        = AccessMenu::where('user_id', $user->role)->pluck('menu_id');
+            $accessSubmenus     = AccessSub::where('role_id', $user->role)->pluck('submenu_id');
+            $accessChildren     = AccessSubChild::where('role_id', $user->role)->pluck('childsubmenu_id');
+
+            $menus              = Menu::whereIn('id', $accessMenus)->get();
+            $subMenus           = MenuSub::whereIn('id', $accessSubmenus)->get();
+            $childSubMenus      = MenuSubsChild::whereIn('id', $accessChildren)->get();
+            $roleData           = UserRole::where('id', $user->role)->first();
+            $users              = User::all();
+        //!System
+
+        
+        $additionalData = [
+            'title'                     => 'Bisnis',
+            'subtitle'                  => 'Edit List Gaji',
+            'user'                      => $user,
+            'users'                     => $users,
+            'role'                      => $roleData,
+            'menus'                     => $menus,
+            'subMenus'                  => $subMenus,
+            'childSubMenus'             => $childSubMenus,                       
+        ];
+        
+        return view('Konten/Keuangan/editListGaji', $additionalData);
+    } 
 
     public function addNewTransaction(Request $request)
     {
@@ -613,143 +720,6 @@ class KeuanganController extends Controller
         }
     }
 
-
-//Tagihan
-    public function showTagihanIndex(Request $request)
-    {
-        // System
-            //Check Access
-                $requestedUrl   = $request->path();      
-                $urlParts       = explode('/', $requestedUrl);
-                $urlPart        = $urlParts[0]; // Ambil bagian pertama dari URL    
-                $menuSub        = MenuSub::where('url', $urlPart)->first();
-                
-                if ($menuSub) {
-                
-                    $menuSubId = $menuSub->id;
-                    $userRole = session('user_role');
-                    $accessSub = AccessSub::where('role_id', $userRole)
-                                        ->where('submenu_id', $menuSubId)
-                                        ->first();
-                    if (!$accessSub) {
-                        return redirect()->route('user.profile')->with([
-                            'response' => [
-                                'success' => false,
-                                'title' => 'Eror',
-                                'message' => 'Anda Tidak Memiliki Akses!',
-                            ],
-                        ]);
-                    }                  
-                } else {
-                    return redirect()->route('user.profile')->with([
-                        'response' => [
-                            'success' => false,
-                            'title' => 'Eror',
-                            'message' => 'URL tidak ditemukan!',
-                        ],
-                    ]);
-                }
-            //!Check Access
-            // Check Subs Child Access
-                $requestedUrl = $request->path();       
-                $routes = Route::getRoutes();
-                $matchedRouteName = null;
-                        
-                foreach ($routes as $route) {
-                    if ($route->uri() == $requestedUrl) {
-                        // Jika cocok, simpan nama rute dan keluar dari loop
-                        $matchedRouteName = $route->getName();
-                        break;
-                    }
-                }
-
-                if ($matchedRouteName) {
-                $url            = $matchedRouteName;
-                $menuChildSub   = MenuSubsChild::where('url', $url)->first();         
-                $userRole       = session('user_role');
-                $accChildSub    = AccessSubChild::where('role_id', $userRole)
-                                ->where('childsubmenu_id', $menuChildSub->id)
-                                ->first();
-
-                if (!$accChildSub) {
-                    return redirect()->route('user.profile')->with([
-                        'response' => [
-                            'success' => false,
-                            'title' => 'Eror',
-                            'message' => 'Anda Tidak Memiliki Akses!',
-                        ],
-                    ]);
-                }       
-                } else {
-                return redirect()->route('user.profile')->with([
-                    'response' => [
-                        'success' => false,
-                        'title' => 'Eror',
-                        'message' => 'Anda Tidak Memiliki Akses!',
-                    ],
-                ]);
-                }
-            //! Check Subs Child Access
-            //Sidebar
-                $user = Auth::user();
-                if (!$user) {
-                
-                    return redirect('/login');
-                }
-                $users                  = User::all();
-                $accessMenus            = AccessMenu::where('user_id', $user->role)->pluck('menu_id');
-                $accessSubmenus         = AccessSub::where('role_id', $user->role)->pluck('submenu_id');
-                $accessChildren         = AccessSubChild::where('role_id', $user->role)->pluck('childsubmenu_id');
-            
-                $menus                  = Menu::whereIn('id', $accessMenus)->get();
-                $subMenus               = MenuSub::whereIn('id', $accessSubmenus)->get();
-                $childSubMenus          = MenuSubsChild::whereIn('id', $accessChildren)->get();
-                $roleData               = UserRole::where('id', $user->role)->first();
-            //!Sidebar
-        //! System
-
-        $tagihan = Tagihan::join('users', 'tagihan.id_tagih', '=', 'users.id')
-                  ->where('tagihan.status', 0)
-                  ->where('users.status', '<>', 0)
-                  ->get();
-
-        foreach ($tagihan as $item) {            
-            $bulanIni = Carbon::parse($item->start_tagihan)->format('Y-m');
-            // Mengambil ambilan untuk tagihan ini
-            $ambilan = FinancialTransaction::where('source_receiver', 'Ambilan')
-                ->where('reference_number', 'LIKE', 'ab' . $item->id_tagih . '_%')
-                ->whereRaw("DATE_FORMAT(transaction_date, '%Y-%m') = ?", [$bulanIni])
-                ->sum('transaction_amount');   
-            // Mengambil total bonus untuk tagihan ini
-            $totalBonus = FinancialTransaction::where('source_receiver', 'Bonus')
-                ->where('reference_number', 'LIKE', 'bs' . $item->id_tagih . '_%')
-                ->whereRaw("DATE_FORMAT(transaction_date, '%Y-%m') = ?", [$bulanIni])
-                ->sum('transaction_amount');
-        
-            // Menghitung jumlah tagihan dengan menambahkan bonus dan mengurangkan ambilan
-            $jumlahTagihan = $item->jumlah_tagihan + $totalBonus - $ambilan;
-        
-            // Menetapkan nilai baru untuk jumlah tagihan setelah menambahkan bonus dan mengurangkan ambilan
-            $item->jumlah_tagihan = $jumlahTagihan;
-        }
-
-        $additionalData = [
-            'title'                     => 'Bisnis',
-            'subtitle'                  => 'Tagihan',
-            'user'                      => $user,
-            'users'                     => $users,
-            'role'                      => $roleData,
-            'menus'                     => $menus,
-            'subMenus'                  => $subMenus,
-            'childSubMenus'             => $childSubMenus,
-            'tagihan'                   => $tagihan,
-            
-        ];
-
-        return view('Konten/Keuangan/tagihan', $additionalData);
-    }
-//!Tagihan
-
     public function submitBayarGaji(Request $request)
     {
         try {
@@ -778,7 +748,7 @@ class KeuanganController extends Controller
                 $transaction->description           = "Pembayaran Gaji {$user->name} || Gaji Pokok: Rp.{$salaryFormatted},- || Ambilan: Rp.{$totalAmbilanFormatted},- || Bonus: Rp.{$totalBonusFormatted},-";
                 $transaction->transaction_amount    = $userData['salary'] - $userData['totalAmbilan'] + $userData['totalBonus'];
                 $transaction->payment_method        = 'Transfer';
-                 $transaction->reference_number     = 'BYRGJ' . sprintf('%02d', $periode) . date('Y') . '_' . $user->id;
+                $transaction->reference_number     = 'BYRGJ' . sprintf('%02d', $periode) . date('Y') . '_' . $user->id;
                 $transaction->status                = 4; // Atur status sesuai kebutuhan aplikasi Anda
                 $transaction->lunas                 = 1; // Atur lunas sesuai kebutuhan aplikasi Anda
     
@@ -804,55 +774,6 @@ class KeuanganController extends Controller
         ];
 
         return redirect()->back()->with('response', $response);
-        }
-    }
-
-    
-    public function editMasaKerja(Request $request)
-    {
-        try {
-            // Validasi input jika diperlukan
-            $request->validate([
-                'masa_kerja' => 'required', 
-                'id' => 'required|integer', 
-            ]);
-
-            // Ambil data dari formulir
-            $masa_kerja = $request->masa_kerja;
-            $id = $request->id;
-
-            // Lakukan operasi pengeditan pada model Anda
-            $tagihan = Tagihan::find($id);
-            if ($tagihan) {
-                $tagihan->masa_kerja = $masa_kerja;
-                $tagihan->save();
-
-                $response = [
-                    'success' => true,
-                    'title' => 'Berhasil',
-                    'message' => 'Masa Kerja Berhasil Diupdate'
-                ];
-
-                return redirect()->back()->with('response', $response);
-            } else {
-                // Jika tidak ditemukan, kembalikan dengan pesan error
-                $response = [
-                    'success' => false,
-                    'title' => 'Error',
-                    'message' => 'Data tidak ditemukan',
-                ];
-
-                return redirect()->back()->with('response', $response);
-            }
-        } catch (\Exception $e) {
-            // Tangani error
-            $response = [
-                'success' => false,
-                'title' => 'Error',
-                'message' => $e->getMessage(),
-            ];
-
-            return redirect()->back()->with('response', $response);
         }
     }
 

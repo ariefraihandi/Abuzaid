@@ -774,19 +774,20 @@ class UserController extends Controller
 
         try {
             $validator = Validator::make($request->all(), [
-                'name' => 'required|string|max:255',
-                'email' => 'required|email|max:255',
-                'username' => 'required|string|max:255',
-                'password' => 'required|string|max:255',
-                'role' => 'required|string|max:255',
-                'jabatan' => 'required',
-                'wa' => 'nullable|string|max:255',
-                'address' => 'nullable|string|max:255',
-                'salary' => 'nullable|string',
+                'name'          => 'required|string|max:255',
+                'email'         => 'required|email|max:255',
+                'username'      => 'required|string|max:255',
+                'password'      => 'required|string|max:255',
+                'role'          => 'required|string|max:255',
+                'jabatan'       => 'required',
+                'wa'            => 'nullable|string|max:255',
+                'address'       => 'nullable|string|max:255',
+                'salary'        => 'nullable|string',
                 'date_of_birth' => 'nullable|date',
-                'status' => 'required',
-                'token' => 'required',
-                'image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+                'status'        => 'required',
+                'rekening'      => 'nullable|string',
+                'token'         => 'required',
+                'image'         => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
             ]);
 
             // Jika validasi gagal, kembalikan pesan error
@@ -820,18 +821,6 @@ class UserController extends Controller
             }
 
             $user = User::create($data);
-
-            // Tagihan::create([
-            //     'id_tagih' => $user->id,
-            //     'nama_tagihan' => $user->name,
-            //     'jenis_tagihan' => '1',
-            //     'jumlah_tagihan' => $user->salary,
-            //     'start_tagihan' => Carbon::create(2024, 1, 1)->toDateString(),
-            //     'status' => '0', 
-            //     'masa_kerja' => '0', 
-            //     'tagihan_ke' => null,
-            //     'sampai_ke' => null,
-            // ]);
 
             if ($request->hasFile('image')) {
                 $image = $request->file('image');
@@ -987,6 +976,47 @@ class UserController extends Controller
         return redirect()->back()->with('response', $response);
     }
 
+    public function updateData(Request $request)
+    {
+        try {
+            // Validasi data
+            $request->validate([
+                'name' => 'required|string|max:255',
+                'status' => 'required|boolean',
+                'rekening' => 'required|string|max:255',
+                'gaji' => 'required',
+            ]);
+    
+            // Update data pengguna
+            $user = User::findOrFail($request->id);
+            $user->name = $request->name;
+            $user->status = $request->status;
+            $user->rekening = $request->rekening;
+            $user->salary = str_replace('.', '', $request->gaji);
+            $user->save();
+    
+            $response = [
+                'success' => true,
+                'title' => 'Berhasil',
+                'message' => 'Data '. $request->name . 'Berhasil Diubah', // Mengambil pesan kesalahan
+            ];
+    
+            // Redirect dengan pesan kesalahan
+            return redirect()->back()->with('response', $response);
+        } catch (\Throwable $e) {
+            // Tangani kesalahan yang terjadi
+            $response = [
+                'success' => false,
+                'title' => 'Error',
+                'message' => $e->getMessage(), // Mengambil pesan kesalahan
+            ];
+    
+            // Redirect dengan pesan kesalahan
+            return redirect()->back()->with('response', $response);
+        }
+    }
+    
+
     public function changePassword(Request $request)
     {
         // Validate the request data
@@ -1032,8 +1062,6 @@ class UserController extends Controller
         return redirect()->route('user.security')->with('response', $response);
     }
     
-    
-
     public function deleteUser(Request $request)
     {
         try {

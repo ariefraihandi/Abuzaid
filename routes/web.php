@@ -66,19 +66,18 @@ Route::middleware(['auth'])->group(function () {
         Route::get('get-keua',                      [KeuanganController::class, 'getAllKeuangan'])->name('dataKeuangan');
         Route::get('getDataKeuangan',               [KeuanganController::class, 'getDataKeuangan'])->name('getDataKeuangan');
         Route::get('/getDataKeuanganById/{id}',     [KeuanganController::class, 'getDataKeuanganById'])->name('getDataKeuanganById');
-        
         Route::get('keuangan/test',                 [KeuanganController::class, 'showKeuanganIndex'])->name('keuangan.test');
         Route::get('keuangan',                      [KeuanganController::class, 'keuanganV2'])->name('keuangan');
         Route::post('keuangan',                     [KeuanganController::class, 'addNewTransaction'])->name('addNewTransaction');
         Route::post('/edit-transaction',            [KeuanganController::class, 'editTransaction'])->name('editTransaction');
         Route::get('/delete/trans',                 [KeuanganController::class, 'delTrans'])->name('delTransaction');   
-        
-        Route::get('get-tagih',                     [KeuanganController::class, 'getAlltagihans'])->name('dataTagihan');
+        Route::post('/submit-bayar-gaji',           [KeuanganController::class, 'submitBayarGaji'])->name('submit.bayar.gaji');        
         Route::get('keuangan/tagihan',              [KeuanganController::class, 'showTagihanIndex'])->name('keuangan.tagihan');
-        // Route::post('/bayar-gaji',                  [KeuanganController ::class, 'bayarGaji'])->name('bayarGaji');
-        Route::post('/submit-bayar-gaji',           [KeuanganController::class, 'submitBayarGaji'])->name('submit.bayar.gaji');
-        Route::post('/edit-masa-kerja',             [KeuanganController::class, 'editMasaKerja'])->name('editMasaKerja');
     // !!fix keuangan
+
+    //Karyawan For Gaji
+        Route::get('/keuangan/editGaji',    [KeuanganController::class, 'showKaryawanEditForGaji'])->name('keuangan.editGaji');
+    //!Karyawan For Gaji
 
     //Laporan
         Route::get('laporan',                       [LaporanController::class, 'laporanHarian'])->name('laporan');
@@ -145,6 +144,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('users',                            [UserController::class, 'addUsers'])->name('add.users');
     Route::get('/delete/user',                      [UserController::class, 'deleteUser'])->name('delete.user');
     Route::post('/update/user',                     [UserController::class, 'update'])->name('update.user');
+    Route::post('/update/dataUser',                 [UserController::class, 'updateData'])->name('update.dataUser');
     //!! users Administrator
 
     Route::get('/send-message',                     [kirimWhatsapp::class, 'kirimPesan'])->name('kirim.Pesan');

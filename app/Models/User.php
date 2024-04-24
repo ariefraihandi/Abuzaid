@@ -28,6 +28,7 @@ class User extends Authenticatable
         'address',
         'salary',
         'jabatan',
+        'rekening',
         'status',
         'date_of_birth',
     ];
