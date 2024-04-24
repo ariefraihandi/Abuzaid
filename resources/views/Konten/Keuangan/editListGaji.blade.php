@@ -19,7 +19,7 @@
             <div class="card-header">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
-                        <a href="http://127.0.0.1:8000/keuangan" class="btn btn-secondary me-2">
+                        <a href="{{ url('/keuangan') }}" class="btn btn-secondary me-2">
                             <i class="bx bx-wallet"></i> Keuangan
                         </a>
                         <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addUsers">
