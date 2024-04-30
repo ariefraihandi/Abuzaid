@@ -315,8 +315,8 @@ class LaporanController extends Controller
             $endDate        = $request->input('endDate');
             
             if (!$startDate || !$endDate) {
-                $startDate  = now()->startOfDay();
-                $endDate    = now()->endOfDay();
+                $startDate  = now()->startOfMonth();
+                $endDate    = now()->endOfMonth();
             } else {
                 $startDate  = Carbon::parse($startDate)->startOfDay();
                 $endDate    = Carbon::parse($endDate)->endOfDay();
@@ -506,8 +506,8 @@ class LaporanController extends Controller
             $endDate        = $request->input('endDate');
             
             if (!$startDate || !$endDate) {
-                $startDate  = now()->startOfDay();
-                $endDate    = now()->endOfDay();
+                $startDate = now()->startOfYear();
+                $endDate = now()->endOfYear();                
             } else {
                 $startDate  = Carbon::parse($startDate)->startOfDay();
                 $endDate    = Carbon::parse($endDate)->endOfDay();
@@ -520,7 +520,7 @@ class LaporanController extends Controller
             $startOfMonth   = $today->copy()->startOfMonth();
             $endOfMonth     = $today->copy()->endOfMonth();
         //!Date
-
+        
         $incomeTotal            = FinancialTransaction::getIncomeRangeAmount($startDate, $endDate);
         $outcomeTotal           = FinancialTransaction::getRangeOutTransonAmount($startDate, $endDate);
         $topup                  = FinancialTransaction::getWeeklyTopUpAmount($startDate, $endDate);

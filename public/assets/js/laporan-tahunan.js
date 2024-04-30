@@ -191,7 +191,7 @@ function updateUrl() {
           labels: {
               style: {
                   colors: labelColor,
-                  fontSize: '13px'
+                  fontSize: '1px'
               },
               formatter: function (val) {
                   return `${val}`;
