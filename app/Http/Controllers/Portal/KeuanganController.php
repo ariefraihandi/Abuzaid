@@ -326,7 +326,8 @@ class KeuanganController extends Controller
                                         ->whereRaw("SUBSTRING_INDEX(reference_number, '_', 1) = ?", [$referenceNumberToCheck])
                                         ->exists();
 
-        $userActive                     = User::where('status', 1)->get(['id', 'name', 'salary']);
+         $userActive                    = User::where('status', '!=', 0)->get(['id', 'name', 'salary', 'status', 'masa_kerja']);
+
 
         if (!$checkGajiBulanLalu) {
             $currentMonth               = Carbon::now()->locale('id')->subMonth()->translatedFormat('F, Y');

@@ -38,42 +38,53 @@
                         <tr>
                             <th>Nama</th>
                             <th>Status Pegawai</th>
+                            <th>Masa Kerja</th>
                             <th>Gaji Pokok</th>
                             <th>Rekening</th>
                             <th>Action</th>
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach($users as $user)
+                        @foreach($users as $u)
                             <tr>
                                 <td>
                                     <div class="d-flex justify-content-start align-items-center customer-name">
                                         <div class="avatar-wrapper">
                                             <div class="avatar me-2">
-                                                @if($user->image)
-                                                <img src="{{ asset('assets/img/staff/' . $user->image) }}" alt="Avatar" class="rounded-circle">
+                                                @if($u->image)
+                                                <img src="{{ asset('assets/img/staff/' . $u->image) }}" alt="Avatar" class="rounded-circle">
                                                 @else
-                                                    <span class="avatar-initial rounded-circle bg-primary">{{ strtoupper(substr($user->name, 0, 1)) }}</span>
+                                                    <span class="avatar-initial rounded-circle bg-primary">{{ strtoupper(substr($u->name, 0, 1)) }}</span>
                                                 @endif
                                             </div>
                                         </div>
                                         <div class="d-flex flex-column">
-                                            <span class="fw-medium">{{ $user->name }}</span>
-                                            <span class="text-muted">{{ $user->email }}</span>
+                                            <span class="fw-medium">{{ $u->name }}</span>
+                                            <span class="text-muted">{{ $u->email }}</span>
                                         </div>
                                     </div>
                                 </td>
                                 <td>
-                                    @if($user->status == 1)
-                                        <span class="badge bg-success">Active</span>
+                                    @if($u->status == 1)
+                                        <span class="badge bg-success">Karyawan Tetap</span>
+                                    @elseif($u->status == 2)
+                                        <span class="badge bg-secondary">Karyawan Harian</span>
+                                    @else 
+                                        <span class="badge bg-danger">Inactive</span>
+                                    @endif
+                                </td>   
+                                <td>
+                                    @if($u->status == 2)
+                                        {{ $u->masa_kerja }} Hari
                                     @else
-                                        <span class="badge bg-secondary">Inactive</span>
+                                        Bulanan
                                     @endif
                                 </td>
-                                <td>Rp. {{ number_format($user->salary),0 }},-</td>
-                                <td>{{ $user->rekening }}</td>
+                                                   
+                                <td>Rp. {{ number_format($u->salary),0 }},-</td>
+                                <td>{{ $u->rekening }}</td>
                                 <td>
-                                    <a href="#" class="text-body" data-bs-toggle="modal" data-bs-target="#editUserModal{{ $user->id }}">
+                                    <a href="#" class="text-body" data-bs-toggle="modal" data-bs-target="#editUserModal{{ $u->id }}">
                                         <i class="bx bxs-message-square-edit mx-1"></i>Edit
                                     </a>
                                 </td>
@@ -188,12 +199,12 @@
   <!--/ Add New Users -->
 
   <!-- Edit user -->
-    @foreach($users as $user)
-      <div class="modal fade" id="editUserModal{{ $user->id }}" tabindex="-1" aria-labelledby="editUserModalLabel{{ $user->id }}" aria-hidden="true">
+    @foreach($users as $u)
+      <div class="modal fade" id="editUserModal{{ $u->id }}" tabindex="-1" aria-labelledby="editUserModalLabel{{ $u->id }}" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="editUserModalLabel{{ $user->id }}">Edit Data {{ $user->name }}</h5>
+                    <h5 class="modal-title" id="editUserModalLabel{{ $u->id }}">Edit Data {{ $u->name }}</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <form id="editUserForm" action="{{ route('update.dataUser') }}" method="POST">
@@ -201,31 +212,39 @@
                     <div class="modal-body">
                         <div class="mb-3">
                             <label for="name" class="form-label">Nama Lengkap</label>
-                            <input type="text" class="form-control" id="name" name="name" value="{{ $user->name }}" readonly>
+                            <input type="text" class="form-control" id="name" name="name" value="{{ $u->name }}" readonly>
                         </div>                             
                       <div class="mb-3">
                         <label for="status" class="form-label">Status</label>
                         <select class="form-select" id="status" name="status" required>
-                          <option value="1" {{ $user->status == 1 ? 'selected' : '' }}>Active</option>
-                          <option value="0" {{ $user->status == 0 ? 'selected' : '' }}>Inactive</option>
+                          <option value="0" {{ $u->status == 0 ? 'selected' : '' }}>Inactive</option>
+                          <option value="1" {{ $u->status == 1 ? 'selected' : '' }}>Karywan Tetap</option>
+                          <option value="2" {{ $u->status == 2 ? 'selected' : '' }}>Karywan Harian</option>
                         </select>
                        </div>                                    
                       <div class="mb-3">
                         <label for="name" class="form-label">Rekening</label>
-                        <input type="text" class="form-control" id="rekening" name="rekening" value="{{ $user->rekening }}" required>
+                        <input type="text" class="form-control" id="rekening" name="rekening" value="{{ $u->rekening }}" required>
                       </div>                     
+                      @if($u->status == 2)
+                        <div class="mb-3">
+                            <label for="masa_kerja" class="form-label">Masa Kerja</label>
+                            <input type="text" class="form-control" id="masa_kerja" name="masa_kerja" value="{{ $u->masa_kerja }}">
+                        </div>
+                      @endif
+                                    
                       <div class="mb-3">
                         <label for="gaji" class="form-label">Gaji</label>
                         <div class="input-group">
                             <span class="input-group-text">Rp.</span>
-                            <input type="text" class="form-control" id="gaji" name="gaji" oninput="formatCurrency(this, 'gaji')" value="{{ number_format($user->salary, 0, ',', '.') }}" required>
+                            <input type="text" class="form-control" id="gaji" name="gaji" oninput="formatCurrency(this, 'gaji')" value="{{ number_format($u->salary, 0, ',', '.') }}" required>
                             <span class="input-group-text">.00</span>
                         </div>
                       </div>
 
                      
                     </div>
-                    <input type="hidden" class="form-control" id="id" name="id"  value="{{$user->id}}" required>
+                    <input type="hidden" class="form-control" id="id" name="id"  value="{{$u->id}}" required>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
                         <button type="submit" class="btn btn-primary">Update User</button>

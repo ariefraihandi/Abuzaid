@@ -952,8 +952,11 @@ class UserController extends Controller
         if (!empty($request->jabatan)) {
             $user->jabatan = $request->jabatan;
         }
-        if (!empty($request->status)) {
-            $user->status = $request->status;
+        // if (!empty($request->status)) {
+        //     $user->status = $request->status;
+        // }
+        if (!empty($request->rekening)) {
+            $user->rekening = $request->rekening;
         }
         if (!empty($request->gaji)) {
             $user->salary = $this->cleanNumericInput($request->gaji);
@@ -964,7 +967,7 @@ class UserController extends Controller
         if (!empty($request->created_at)) {
             $user->created_at = $request->created_at;
         }
-
+        $user->status = $request->status;
         $user->save();
 
         $response = [
@@ -982,8 +985,9 @@ class UserController extends Controller
             // Validasi data
             $request->validate([
                 'name' => 'required|string|max:255',
-                'status' => 'required|boolean',
+                'status' => 'required',
                 'rekening' => 'required|string|max:255',
+                'masa_kerja' => 'string',
                 'gaji' => 'required',
             ]);
     
@@ -992,6 +996,7 @@ class UserController extends Controller
             $user->name = $request->name;
             $user->status = $request->status;
             $user->rekening = $request->rekening;
+            $user->masa_kerja = $request->masa_kerja;
             $user->salary = str_replace('.', '', $request->gaji);
             $user->save();
     

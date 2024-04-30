@@ -135,103 +135,103 @@
   </div>
 
   <!-- Add New Users -->
-  <div class="modal fade" id="addUsers" tabindex="-1" aria-labelledby="addUsersLabel" aria-hidden="true">
-      <div class="modal-dialog modal-dialog-centered">
-          <div class="modal-content">
-              <div class="modal-header">
-                  <h5 class="modal-title" id="addUsersLabel">Tambah Karyawan</h5>
-                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-              </div>
-              <form id="addUserForm" action="{{ route('add.users') }}" method="POST" enctype="multipart/form-data">
-                  @csrf
-                  <div class="modal-body">
-                      <div class="mb-3">
-                          <label for="name" class="form-label">Nama Lengkap</label>
-                          <input type="text" class="form-control" id="name" name="name" required>
-                      </div>
-                      <div class="mb-3">
-                          <label for="email" class="form-label">Email</label>
-                          <input type="email" class="form-control" id="email" name="email" required>
-                      </div>
-                      <div class="mb-3">
-                          <label for="username" class="form-label">Username</label>
-                          <input type="text" class="form-control" id="username" name="username" required>
-                      </div>
-                      <div class="mb-3">
-                          <label for="wa" class="form-label">WhatsApp</label>
-                          <div class="input-group">
-                              <span class="input-group-text">+62</span>
-                              <input type="text" class="form-control" id="wa" name="wa">
-                          </div>
-                      </div>
-                      <div class="mb-3">
-                          <label for="role" class="form-label">Role</label>
-                          <select class="form-select" id="role" name="role" required>
-                              <option value="">Select Role</option>
-                              @foreach(App\Models\UserRole::all() as $userRole)
-                                  <option value="{{ $userRole->id }}">{{ ucwords($userRole->role) }}</option>
-                              @endforeach
-                          </select>
-                      </div>
-                      <div class="mb-3">
-                          <label for="jabatan" class="form-label">Jabatan</label>
-                          <select class="form-select" id="jabatan" name="jabatan" required>
-                              <option value="">Select Jabatan</option>
-                              <option value="direktur">Direktur</option>
-                              <option value="supervisor percetakan">SPV Percetakan</option>
-                              <option value="supervisor production">SPV Production</option>
-                              <option value="designer">Design Grafis</option>
-                              <option value="kasir">Admin / Kasir</option>
-                              <option value="welder">Welder</option>
-                              <option value="driver">Driver</option>                            
-                              <option value="office support">Office Support</option>
-                              <option value="stickerman">Stickerman</option>
-                              <option value="welder">Welder</option>
-                          </select>
-                      </div>          
-                      <div class="mb-3">
-                          <label for="status" class="form-label">Status</label>
-                          <select class="form-select" id="status" name="status" required>
-                              <option value="">Select Status</option>
-                              <option value="1">Karyawan Tetap</option>
-                              <option value="2">Karyawan Harian</option>                            
-                          </select>
-                      </div>                                                               
-                      <div class="mb-3">
-                          <label for="address" class="form-label">Address</label>
-                          <input type="text" class="form-control" id="address" name="address" Value="Lhokseumawe">
-                      </div>
-                      <div class="mb-3">
-                        <label for="rekening" class="form-label">Nomor Rekening</label>
-                        <input type="text" class="form-control" id="rekening" name="rekening" placeholder="BSI: xxxxxxxxxx">
-                      </div>
-                      <div class="mb-3">
-                          <label for="salary" class="form-label">Gaji</label>
-                          <div class="input-group">
-                              <span class="input-group-text">Rp.</span>
-                              <input type="text" class="form-control" id="salary" name="salary" oninput="formatCurrency(this, 'salary')" required>
-                              <span class="input-group-text">.00</span>
-                          </div>
-                      </div>
-                      <div class="mb-3">
-                          <label for="date_of_birth" class="form-label">Date of Birth</label>
-                          <input type="date" class="form-control" id="date_of_birth" name="date_of_birth">
-                      </div>                
-                      <div class="mb-3">
-                          <label for="image" class="form-label">Image</label>
-                          <input type="file" class="form-control" id="image" name="image" accept="image/*">
-                      </div>
-                  </div>
-                  <input type="hidden" class="form-control" id="password" name="password"  value="123456" required>
-                  <input type="hidden" class="form-control" id="token" name="token"  value="A6XRWxKqrVQWIf58ogY5j7sVf2M48jHiHyfUpSVED9v7F4JkYo" required>
-                  <div class="modal-footer">
-                      <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                      <button type="submit" class="btn btn-primary">Add User</button>
-                  </div>
-              </form>
-          </div>
-      </div>
-  </div>
+    <div class="modal fade" id="addUsers" tabindex="-1" aria-labelledby="addUsersLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addUsersLabel">Tambah Karyawan</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="addUserForm" action="{{ route('add.users') }}" method="POST" enctype="multipart/form-data">
+                    @csrf
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label for="name" class="form-label">Nama Lengkap</label>
+                            <input type="text" class="form-control" id="name" name="name" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="email" class="form-label">Email</label>
+                            <input type="email" class="form-control" id="email" name="email" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="username" class="form-label">Username</label>
+                            <input type="text" class="form-control" id="username" name="username" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="wa" class="form-label">WhatsApp</label>
+                            <div class="input-group">
+                                <span class="input-group-text">+62</span>
+                                <input type="text" class="form-control" id="wa" name="wa">
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="role" class="form-label">Role</label>
+                            <select class="form-select" id="role" name="role" required>
+                                <option value="">Select Role</option>
+                                @foreach(App\Models\UserRole::all() as $userRole)
+                                    <option value="{{ $userRole->id }}">{{ ucwords($userRole->role) }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="jabatan" class="form-label">Jabatan</label>
+                            <select class="form-select" id="jabatan" name="jabatan" required>
+                                <option value="">Select Jabatan</option>
+                                <option value="direktur">Direktur</option>
+                                <option value="supervisor percetakan">SPV Percetakan</option>
+                                <option value="supervisor production">SPV Production</option>
+                                <option value="designer">Design Grafis</option>
+                                <option value="kasir">Admin / Kasir</option>
+                                <option value="welder">Welder</option>
+                                <option value="driver">Driver</option>                            
+                                <option value="office support">Office Support</option>
+                                <option value="stickerman">Stickerman</option>
+                                <option value="welder">Welder</option>
+                            </select>
+                        </div>          
+                        <div class="mb-3">
+                            <label for="status" class="form-label">Status</label>
+                            <select class="form-select" id="status" name="status" required>
+                                <option value="">Select Status</option>
+                                <option value="1">Karyawan Tetap</option>
+                                <option value="2">Karyawan Harian</option>                            
+                            </select>
+                        </div>                                                               
+                        <div class="mb-3">
+                            <label for="address" class="form-label">Address</label>
+                            <input type="text" class="form-control" id="address" name="address" Value="Lhokseumawe">
+                        </div>
+                        <div class="mb-3">
+                          <label for="rekening" class="form-label">Nomor Rekening</label>
+                          <input type="text" class="form-control" id="rekening" name="rekening" placeholder="BSI: xxxxxxxxxx">
+                        </div>
+                        <div class="mb-3">
+                            <label for="salary" class="form-label">Gaji</label>
+                            <div class="input-group">
+                                <span class="input-group-text">Rp.</span>
+                                <input type="text" class="form-control" id="salary" name="salary" oninput="formatCurrency(this, 'salary')" required>
+                                <span class="input-group-text">.00</span>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="date_of_birth" class="form-label">Date of Birth</label>
+                            <input type="date" class="form-control" id="date_of_birth" name="date_of_birth">
+                        </div>                
+                        <div class="mb-3">
+                            <label for="image" class="form-label">Image</label>
+                            <input type="file" class="form-control" id="image" name="image" accept="image/*">
+                        </div>
+                    </div>
+                    <input type="hidden" class="form-control" id="password" name="password"  value="123456" required>
+                    <input type="hidden" class="form-control" id="token" name="token"  value="A6XRWxKqrVQWIf58ogY5j7sVf2M48jHiHyfUpSVED9v7F4JkYo" required>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-primary">Add User</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
   <!--/ Add New Users -->
 
   <!-- Edit user -->
@@ -266,6 +266,15 @@
                           </div>
                       </div>
                       <div class="mb-3">
+                        <label for="status" class="form-label">Status</label>
+                        <select class="form-select" id="status" name="status" required>
+                            <option value="0" {{ $user->status == 0 ? 'selected' : '' }}>Inactive</option>
+                            <option value="1" {{ $user->status == 1 ? 'selected' : '' }}>Karyawan Tetap</option>
+                            <option value="2" {{ $user->status == 2 ? 'selected' : '' }}>Karyawan Harian</option>
+                        </select>
+                      </div>
+                    
+                      <div class="mb-3">
                         <label for="role" class="form-label">Role</label>
                         <select class="form-select" id="role" name="role" required>
                             <option value="">Select Role</option>
@@ -289,7 +298,13 @@
                             <option value="stickerman" @if($user->jabatan == 'stickerman') selected @endif>Stickerman</option>
                             <option value="admin" @if($user->jabatan == 'admin') selected @endif>Admin</option>
                         </select>
-                      </div>                                        
+                      </div>    
+                      <div class="mb-3">
+                        <label for="rekening" class="form-label">Rekening</label>
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="rekening" name="rekening" value="{{ $user->rekening }}">
+                        </div>
+                    </div>                                    
                       <div class="mb-3">
                         <label for="gaji" class="form-label">Gaji</label>
                         <div class="input-group">

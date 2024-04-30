@@ -76,7 +76,7 @@ Route::middleware(['auth'])->group(function () {
     // !!fix keuangan
 
     //Karyawan For Gaji
-        Route::get('/keuangan/editGaji',    [KeuanganController::class, 'showKaryawanEditForGaji'])->name('keuangan.editGaji');
+        Route::get('/keuangan/editGaji',            [KeuanganController::class, 'showKaryawanEditForGaji'])->name('keuangan.editGaji');
     //!Karyawan For Gaji
 
     //Laporan

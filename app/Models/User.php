@@ -30,6 +30,7 @@ class User extends Authenticatable
         'jabatan',
         'rekening',
         'status',
+        'masa_kerja',
         'date_of_birth',
     ];
 
