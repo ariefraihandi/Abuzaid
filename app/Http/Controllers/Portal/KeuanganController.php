@@ -327,6 +327,7 @@ class KeuanganController extends Controller
                                         ->exists();
 
          $userActive                    = User::where('status', '!=', 0)->get(['id', 'name', 'salary', 'status', 'masa_kerja']);
+         $totalGaji                     = 0;
 
 
         if (!$checkGajiBulanLalu) {
@@ -365,6 +366,12 @@ class KeuanganController extends Controller
         
             $u->totalAmbilan = $totalAmbilan;
             $u->totalBonus = $totalBonus;
+
+            if ($u->status == 2) {
+                $totalGaji += ($u->salary * $u->masa_kerja - $totalAmbilan + $totalBonus);
+            } else {
+                $totalGaji += ($u->salary - $totalAmbilan + $totalBonus);
+            }
         }
 
         $additionalData = [
@@ -375,6 +382,7 @@ class KeuanganController extends Controller
             'role'                      => $roleData,
             'menus'                     => $menus,
             'subMenus'                  => $subMenus,
+            'totalGaji'                  => $totalGaji,
             'currentMonth'              => $currentMonth,
             'userActive'                => $userActive,
             'childSubMenus'             => $childSubMenus,

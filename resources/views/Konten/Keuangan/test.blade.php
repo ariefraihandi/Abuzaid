@@ -422,6 +422,7 @@
                     </td>
                   
                   </tr>
+                 
                   <input type="hidden" name="users[{{$key}}][id]" value="{{$u->id}}">
                   <input type="hidden" name="users[{{$key}}][salary]" value="{{ $u->status == 2 ? $u->salary * $u->masa_kerja : $u->salary }}" placeholder="Salary">
                   <input type="hidden" name="users[{{$key}}][totalAmbilan]" value="{{$u->totalAmbilan}}" placeholder="Total Ambilan">
@@ -434,6 +435,12 @@
                 </tr>
               @endunless
             </tbody>
+            <tfoot>
+              <tr>
+                <td colspan="6" style="text-align: center;"><strong>Total Gaji:</strong></td>
+                <td><strong>Rp. {{ number_format($totalGaji) }},-</strong></td>
+              </tr>
+            </tfoot>
           </table>
         </div>
         <div class="modal-footer">
