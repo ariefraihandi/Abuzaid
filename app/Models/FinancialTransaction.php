@@ -28,27 +28,27 @@ class FinancialTransaction extends Model
         return $this->belongsTo(Invoice::class, 'reference_number', 'invoice_number');
     }
 
-    public static function getIncomeForReport($startDate, $endDate)
-    {
-        return self::join('invoices', 'financial_transactions.reference_number', '=', 'invoices.invoice_number')
-            ->whereBetween('financial_transactions.transaction_date', [$startDate, $endDate])
-            ->whereIn('financial_transactions.status', [1, 2, 3])
-            ->select('financial_transactions.*', 'invoices.customer_uuid', 'invoices.invoice_name', 'invoices.type', 'invoices.status', 'invoices.total_amount', 'invoices.panjar_amount', 'invoices.due_date')
-            ->get();
-    }
+//     public static function getIncomeForReport($startDate, $endDate)
+//     {
+//         return self::join('invoices', 'financial_transactions.reference_number', '=', 'invoices.invoice_number')
+//             ->whereBetween('financial_transactions.transaction_date', [$startDate, $endDate])
+//             ->whereIn('financial_transactions.status', [1, 2, 3])
+//             ->select('financial_transactions.*', 'invoices.customer_uuid', 'invoices.invoice_name', 'invoices.type', 'invoices.status', 'invoices.total_amount', 'invoices.panjar_amount', 'invoices.due_date')
+//             ->get();
+//     }
 
-    public static function getIncomeForReportBulanan($startDate, $endDate)
-    {
-        return self::join('invoices', 'financial_transactions.reference_number', '=', 'invoices.invoice_number')
-            ->whereBetween('invoices.created_at', [$startDate, $endDate])
-            ->whereIn('financial_transactions.status', [1, 2, 3])
-            ->select('financial_transactions.*', 'invoices.customer_uuid', 'invoices.invoice_name', 'invoices.type', 'invoices.status', 'invoices.total_amount', 'invoices.panjar_amount', 'invoices.due_date')
-            ->get();
-    }
+//     public static function getIncomeForReportBulanan($startDate, $endDate)
+//     {
+//         return self::join('invoices', 'financial_transactions.reference_number', '=', 'invoices.invoice_number')
+//             ->whereBetween('invoices.created_at', [$startDate, $endDate])
+//             ->whereIn('financial_transactions.status', [1, 2, 3])
+//             ->select('financial_transactions.*', 'invoices.customer_uuid', 'invoices.invoice_name', 'invoices.type', 'invoices.status', 'invoices.total_amount', 'invoices.panjar_amount', 'invoices.due_date')
+//             ->get();
+//     }
 
     
     
-//Sum
+// //Sum Not Range
     public static function getTransactionAmount($date)
     {
         return self::whereDate('transaction_date', $date)
@@ -56,7 +56,7 @@ class FinancialTransaction extends Model
                    ->sum('transaction_amount');
     }
     
-    public static function getOutTransAmount($date)
+    public static function getOutTransactionAmount($date) //getOutTransAmount
     {
         return self::whereDate('transaction_date', $date)
                    ->whereIn('status', [4, 5])
@@ -76,7 +76,9 @@ class FinancialTransaction extends Model
                    ->whereIn('status', [7])
                    ->sum('transaction_amount');
     }
-    
+//!Sum Not Range
+
+//Sum By Range
     public static function getIncomeRangeAmount($startDate, $endDate)
     {
         return self::whereBetween('transaction_date', [$startDate, $endDate])
@@ -84,21 +86,21 @@ class FinancialTransaction extends Model
                    ->sum('transaction_amount');
     }   
     
-    public static function getWeeklySetorKasAmount($startDate, $endDate)
+    public static function getSetorKasAmountByRange($startDate, $endDate) //getWeeklySetorKasAmount
     {
         return self::whereBetween('transaction_date', [$startDate, $endDate])
                    ->whereIn('status', [6])
                    ->sum('transaction_amount');
     }   
     
-    public static function getWeeklyTopUpAmount($startDate, $endDate)
+    public static function getTopUpAmountByRange($startDate, $endDate) //getWeeklyTopUpAmount
     {
         return self::whereBetween('transaction_date', [$startDate, $endDate])
                    ->whereIn('status', [7])
                    ->sum('transaction_amount');
     }   
     
-    public static function getRangeOutTransonAmount($startDate, $endDate)
+    public static function getOutTransAmountByRange($startDate, $endDate) //getRangeOutTransonAmount
     {
         return self::whereBetween('transaction_date', [$startDate, $endDate])
                    ->whereIn('status', [4, 5])
@@ -122,32 +124,32 @@ class FinancialTransaction extends Model
 
         return $margin;
     }
-//!Sum 
+// //!Sum 
 
-    public static function getIncomeByRange($startDate, $endDate)
-    {
-        return self::whereBetween('transaction_date', [$startDate, $endDate])
-                ->whereIn('status', [1, 2, 3])
-                ->get();
-    }
+//     public static function getIncomeByRange($startDate, $endDate)
+//     {
+//         return self::whereBetween('transaction_date', [$startDate, $endDate])
+//                 ->whereIn('status', [1, 2, 3])
+//                 ->get();
+//     }
   
-    public static function getOutcomeByRange($startDate, $endDate)
-    {
-        return self::whereBetween('transaction_date', [$startDate, $endDate])
-                ->whereIn('status', [4, 5])
-                ->get();
-    }
+//     public static function getOutcomeByRange($startDate, $endDate)
+//     {
+//         return self::whereBetween('transaction_date', [$startDate, $endDate])
+//                 ->whereIn('status', [4, 5])
+//                 ->get();
+//     }
 
-    public static function getSetor($startDate, $endDate)
-    {
-        return self::whereBetween('transaction_date', [$startDate, $endDate])
-                ->whereIn('status', [6])
-                ->get(); 
-    }
-    public static function getTopup($startDate, $endDate)
-    {
-        return self::whereBetween('transaction_date', [$startDate, $endDate])
-                ->whereIn('status', [7])
-                ->get(); 
-    }
+//     public static function getSetor($startDate, $endDate)
+//     {
+//         return self::whereBetween('transaction_date', [$startDate, $endDate])
+//                 ->whereIn('status', [6])
+//                 ->get(); 
+//     }
+//     public static function getTopup($startDate, $endDate)
+//     {
+//         return self::whereBetween('transaction_date', [$startDate, $endDate])
+//                 ->whereIn('status', [7])
+//                 ->get(); 
+//     }
 }

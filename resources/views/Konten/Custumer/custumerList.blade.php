@@ -16,7 +16,7 @@
 
 @section('content')
   <div class="container-xxl flex-grow-1 container-p-y">
-    <h4 class="py-3 mb-4"><span class="text-muted fw-light">{{$title}} /</span> {{$subtitle}}</h4>
+    <h4 class="py-3 mb-4"><span class="text-muted fw-light">{{$title}} / </span> {{$subtitle}}</h4>
     <!-- Custumer Widget -->
     <div class="card mb-4">
       <div class="card-widget-separator-wrapper">
@@ -99,7 +99,12 @@
               <div class="d-flex justify-content-between align-items-start">
                 <div>
                   <h6 class="mb-2">Inactive Custumer</h6>
-                  <h2 class="mb-2" style="color: red;">{{ $inActiveCustumer }}</h2>
+                  <h3 class="mb-2" style="color: red;">{{ $inActiveCustumer }}</h3>
+                  <p class="mb-0">
+                    <span class="text-muted me-2">Total Customer</span>
+                    <span class="text-success">{{$individualCount + $biroCustomerCount + $instansiCount}}</span>
+                    
+                  </p>
                 </div>
                 <div class="avatar">
                   <span class="avatar-initial rounded bg-label-secondary">

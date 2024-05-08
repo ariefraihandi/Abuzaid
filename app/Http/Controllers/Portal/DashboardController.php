@@ -4,13 +4,9 @@ namespace App\Http\Controllers\Portal;
 
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
-use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Date;
 use App\Models\Invoice;
-use App\Models\Customer;
-use App\Models\ItemInvoice;
 use App\Models\FinancialTransaction;
 use App\Models\Menu;
 use App\Models\MenuSub;
@@ -20,9 +16,7 @@ use App\Models\AccessMenu;
 use App\Models\AccessSub;
 use App\Models\AccessSubChild;
 use Carbon\Carbon;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
-use PDF;
+
 
 class DashboardController extends Controller
 {
@@ -132,118 +126,118 @@ class DashboardController extends Controller
             $startTwoMonth      = $startingMonth->copy()->subMonths(2)->startOfMonth();
             $endTwoMonth        = $startTwoMonth->copy()->endOfMonth();           
             $currentYear        = Carbon::now()->year;
-            $lastYear            = Carbon::now()->subYear()->year;
+            $lastYear           = Carbon::now()->subYear()->year;
             
-            $startWeek1     = $startingMonth->copy()->startOfWeek();
-            $endWeek1       = $startingMonth->copy()->startOfWeek()->addDays(6);    
-            $startWeek2     = $startWeek1->copy()->addWeek();
-            $endWeek2       = $startWeek2->copy()->addDays(6);
-            $startWeek3     = $startWeek2->copy()->addWeek();
-            $endWeek3       = $startWeek3->copy()->addDays(6);
-            $startWeek4     = $startWeek3->copy()->addWeek();
-            $endWeek4       = $startWeek4->copy()->addDays(6);            
+            $startWeek1         = $startingMonth->copy()->startOfWeek();
+            $endWeek1           = $startingMonth->copy()->startOfWeek()->addDays(6);    
+            $startWeek2         = $startWeek1->copy()->addWeek();
+            $endWeek2           = $startWeek2->copy()->addDays(6);
+            $startWeek3         = $startWeek2->copy()->addWeek();
+            $endWeek3           = $startWeek3->copy()->addDays(6);
+            $startWeek4         = $startWeek3->copy()->addWeek();
+            $endWeek4           = $startWeek4->copy()->addDays(6);            
             
-            $startPaWeek1   = $startPastMonth->copy()->startOfWeek();
-            $endPaWeek1     = $startPastMonth->copy()->startOfWeek()->addDays(6);    
-            $startPaWeek2   = $startPaWeek1->copy()->addWeek();
-            $endPaWeek2     = $startPaWeek2->copy()->addDays(6);
-            $startPaWeek3   = $startPaWeek2->copy()->addWeek();
-            $endPaWeek3     = $startPaWeek3->copy()->addDays(6);
-            $startPaWeek4   = $startPaWeek3->copy()->addWeek();
-            $endPaWeek4     = $startPaWeek4->copy()->addDays(6);            
+            $startPaWeek1       = $startPastMonth->copy()->startOfWeek();
+            $endPaWeek1         = $startPastMonth->copy()->startOfWeek()->addDays(6);    
+            $startPaWeek2       = $startPaWeek1->copy()->addWeek();
+            $endPaWeek2         = $startPaWeek2->copy()->addDays(6);
+            $startPaWeek3       = $startPaWeek2->copy()->addWeek();
+            $endPaWeek3         = $startPaWeek3->copy()->addDays(6);
+            $startPaWeek4       = $startPaWeek3->copy()->addWeek();
+            $endPaWeek4         = $startPaWeek4->copy()->addDays(6);   
+            
+            
+            //Date Configuration
+                $yearStart          = $startingYear->toDateString();
+                $today              = Carbon::now();
+                $yesterday          = $today->copy()->subDay();
+                
+                //Mingguan
+                    $seninDate      = $today->copy()->startOfWeek();
+                    $selasaDate     = $seninDate->copy()->addDay();
+                    $rabuDate       = $seninDate->copy()->addDays(2);
+                    $kamisDate      = $seninDate->copy()->addDays(3);
+                    $jumatDate      = $seninDate->copy()->addDays(4);
+                    $sabtuDate      = $seninDate->copy()->addDays(5);
+                    $startLast      = $seninDate->copy()->subWeek();
+                    $endLast        = $sabtuDate->copy()->subWeek();
+                //!Mingguan
+    
+                // Bulanan
+                    $janStartDateYear       = Carbon::create($currentYear, 1, 1)->toDateString();
+                    $janEndDateYear         = Carbon::create($currentYear, 1, 1)->endOfMonth()->toDateString();
+    
+                    $janStartDateLastYear   = Carbon::create($lastYear, 1, 1)->toDateString();
+                    $janEndDateLastYear     = Carbon::create($lastYear, 1, 1)->endOfMonth()->toDateString();
+                
+                    $febStartDateYear       = Carbon::create($currentYear, 2, 1)->toDateString();
+                    $febEndDateYear         = Carbon::create($currentYear, 2, 1)->endOfMonth()->toDateString();
+    
+                    $febStartDateLastYear   = Carbon::create($lastYear, 2, 1)->toDateString();
+                    $febEndDateLastYear     = Carbon::create($lastYear, 2, 1)->endOfMonth()->toDateString();
+    
+                    $marStartDateYear       = Carbon::create($currentYear, 3, 1)->toDateString();
+                    $marEndDateYear         = Carbon::create($currentYear, 3, 1)->endOfMonth()->toDateString();
+    
+                    $marStartDateLastYear   = Carbon::create($lastYear, 3, 1)->toDateString();
+                    $marEndDateLastYear     = Carbon::create($lastYear, 3, 1)->endOfMonth()->toDateString();
+    
+                    $aprStartDateYear       = Carbon::create($currentYear, 4, 1)->toDateString();
+                    $aprEndDateYear         = Carbon::create($currentYear, 4, 1)->endOfMonth()->toDateString();
+    
+                    $aprStartDateLastYear   = Carbon::create($lastYear, 4, 1)->toDateString();
+                    $aprEndDateLastYear     = Carbon::create($lastYear, 4, 1)->endOfMonth()->toDateString();
+    
+                    $mayStartDateYear       = Carbon::create($currentYear, 5, 1)->toDateString();
+                    $mayEndDateYear         = Carbon::create($currentYear, 5, 1)->endOfMonth()->toDateString();
+    
+                    $mayStartDateLastYear   = Carbon::create($lastYear, 5, 1)->toDateString();
+                    $mayEndDateLastYear     = Carbon::create($lastYear, 5, 1)->endOfMonth()->toDateString();
+    
+                    $junStartDateYear       = Carbon::create($currentYear, 6, 1)->toDateString();
+                    $junEndDateYear         = Carbon::create($currentYear, 6, 1)->endOfMonth()->toDateString();
+    
+                    $junStartDateLastYear   = Carbon::create($lastYear, 6, 1)->toDateString();
+                    $junEndDateLastYear     = Carbon::create($lastYear, 6, 1)->endOfMonth()->toDateString();
+    
+                    $julStartDateYear       = Carbon::create($currentYear, 7, 1)->toDateString();
+                    $julEndDateYear         = Carbon::create($currentYear, 7, 1)->endOfMonth()->toDateString();
+    
+                    $julStartDateLastYear   = Carbon::create($lastYear, 7, 1)->toDateString();
+                    $julEndDateLastYear     = Carbon::create($lastYear, 7, 1)->endOfMonth()->toDateString();
+    
+                    $augStartDateYear       = Carbon::create($currentYear, 8, 1)->toDateString();
+                    $augEndDateYear         = Carbon::create($currentYear, 8, 1)->endOfMonth()->toDateString();
+    
+                    $augStartDateLastYear   = Carbon::create($lastYear, 8, 1)->toDateString();
+                    $augEndDateLastYear     = Carbon::create($lastYear, 8, 1)->endOfMonth()->toDateString();
+    
+                    $sepStartDateYear       = Carbon::create($currentYear, 9, 1)->toDateString();
+                    $sepEndDateYear         = Carbon::create($currentYear, 9, 1)->endOfMonth()->toDateString();
+    
+                    $sepStartDateLastYear   = Carbon::create($lastYear, 9, 1)->toDateString();
+                    $sepEndDateLastYear     = Carbon::create($lastYear, 9, 1)->endOfMonth()->toDateString();
+    
+                    $octStartDateYear       = Carbon::create($currentYear, 10, 1)->toDateString();
+                    $octEndDateYear         = Carbon::create($currentYear, 10, 1)->endOfMonth()->toDateString();
+    
+                    $octStartDateLastYear   = Carbon::create($lastYear, 10, 1)->toDateString();
+                    $octEndDateLastYear     = Carbon::create($lastYear, 10, 1)->endOfMonth()->toDateString();
+    
+                    $novStartDateYear       = Carbon::create($currentYear, 11, 1)->toDateString();
+                    $novEndDateYear         = Carbon::create($currentYear, 11, 1)->endOfMonth()->toDateString();
+    
+                    $novStartDateLastYear   = Carbon::create($lastYear, 11, 1)->toDateString();
+                    $novEndDateLastYear     = Carbon::create($lastYear, 11, 1)->endOfMonth()->toDateString();
+    
+                    $decStartDateYear       = Carbon::create($currentYear, 12, 1)->toDateString();
+                    $decEndDateYear         = Carbon::create($currentYear, 12, 1)->endOfMonth()->toDateString();
+    
+                    $decStartDateLastYear   = Carbon::create($lastYear, 12, 1)->toDateString();
+                    $decEndDateLastYear     = Carbon::create($lastYear, 12, 1)->endOfMonth()->toDateString();
+                //!Bulanan
+            //!Date Configuration           
         //!Syistem        
-       
-        //Date Configuration
-            $yearStart              = $startingYear->toDateString();
-            $today                  = Carbon::now();
-            $yesterday              = $today->copy()->subDay();
-            
-            //Mingguan
-                $seninDate              = $today->copy()->startOfWeek();
-                $selasaDate             = $seninDate->copy()->addDay();
-                $rabuDate               = $seninDate->copy()->addDays(2);
-                $kamisDate              = $seninDate->copy()->addDays(3);
-                $jumatDate              = $seninDate->copy()->addDays(4);
-                $sabtuDate              = $seninDate->copy()->addDays(5);
-                $startLast              = $seninDate->copy()->subWeek();
-                $endLast                = $sabtuDate->copy()->subWeek();
-            //!Mingguan
-
-            // Bulanan
-                $janStartDateYear       = Carbon::create($currentYear, 1, 1)->toDateString();
-                $janEndDateYear         = Carbon::create($currentYear, 1, 1)->endOfMonth()->toDateString();
-
-                $janStartDateLastYear   = Carbon::create($lastYear, 1, 1)->toDateString();
-                $janEndDateLastYear     = Carbon::create($lastYear, 1, 1)->endOfMonth()->toDateString();
-            
-                $febStartDateYear       = Carbon::create($currentYear, 2, 1)->toDateString();
-                $febEndDateYear         = Carbon::create($currentYear, 2, 1)->endOfMonth()->toDateString();
-
-                $febStartDateLastYear   = Carbon::create($lastYear, 2, 1)->toDateString();
-                $febEndDateLastYear     = Carbon::create($lastYear, 2, 1)->endOfMonth()->toDateString();
-
-                $marStartDateYear       = Carbon::create($currentYear, 3, 1)->toDateString();
-                $marEndDateYear         = Carbon::create($currentYear, 3, 1)->endOfMonth()->toDateString();
-
-                $marStartDateLastYear   = Carbon::create($lastYear, 3, 1)->toDateString();
-                $marEndDateLastYear     = Carbon::create($lastYear, 3, 1)->endOfMonth()->toDateString();
-
-                $aprStartDateYear       = Carbon::create($currentYear, 4, 1)->toDateString();
-                $aprEndDateYear         = Carbon::create($currentYear, 4, 1)->endOfMonth()->toDateString();
-
-                $aprStartDateLastYear   = Carbon::create($lastYear, 4, 1)->toDateString();
-                $aprEndDateLastYear     = Carbon::create($lastYear, 4, 1)->endOfMonth()->toDateString();
-
-                $mayStartDateYear       = Carbon::create($currentYear, 5, 1)->toDateString();
-                $mayEndDateYear         = Carbon::create($currentYear, 5, 1)->endOfMonth()->toDateString();
-
-                $mayStartDateLastYear   = Carbon::create($lastYear, 5, 1)->toDateString();
-                $mayEndDateLastYear     = Carbon::create($lastYear, 5, 1)->endOfMonth()->toDateString();
-
-                $junStartDateYear       = Carbon::create($currentYear, 6, 1)->toDateString();
-                $junEndDateYear         = Carbon::create($currentYear, 6, 1)->endOfMonth()->toDateString();
-
-                $junStartDateLastYear   = Carbon::create($lastYear, 6, 1)->toDateString();
-                $junEndDateLastYear     = Carbon::create($lastYear, 6, 1)->endOfMonth()->toDateString();
-
-                $julStartDateYear       = Carbon::create($currentYear, 7, 1)->toDateString();
-                $julEndDateYear         = Carbon::create($currentYear, 7, 1)->endOfMonth()->toDateString();
-
-                $julStartDateLastYear   = Carbon::create($lastYear, 7, 1)->toDateString();
-                $julEndDateLastYear     = Carbon::create($lastYear, 7, 1)->endOfMonth()->toDateString();
-
-                $augStartDateYear       = Carbon::create($currentYear, 8, 1)->toDateString();
-                $augEndDateYear         = Carbon::create($currentYear, 8, 1)->endOfMonth()->toDateString();
-
-                $augStartDateLastYear   = Carbon::create($lastYear, 8, 1)->toDateString();
-                $augEndDateLastYear     = Carbon::create($lastYear, 8, 1)->endOfMonth()->toDateString();
-
-                $sepStartDateYear       = Carbon::create($currentYear, 9, 1)->toDateString();
-                $sepEndDateYear         = Carbon::create($currentYear, 9, 1)->endOfMonth()->toDateString();
-
-                $sepStartDateLastYear   = Carbon::create($lastYear, 9, 1)->toDateString();
-                $sepEndDateLastYear     = Carbon::create($lastYear, 9, 1)->endOfMonth()->toDateString();
-
-                $octStartDateYear       = Carbon::create($currentYear, 10, 1)->toDateString();
-                $octEndDateYear         = Carbon::create($currentYear, 10, 1)->endOfMonth()->toDateString();
-
-                $octStartDateLastYear   = Carbon::create($lastYear, 10, 1)->toDateString();
-                $octEndDateLastYear     = Carbon::create($lastYear, 10, 1)->endOfMonth()->toDateString();
-
-                $novStartDateYear       = Carbon::create($currentYear, 11, 1)->toDateString();
-                $novEndDateYear         = Carbon::create($currentYear, 11, 1)->endOfMonth()->toDateString();
-
-                $novStartDateLastYear   = Carbon::create($lastYear, 11, 1)->toDateString();
-                $novEndDateLastYear     = Carbon::create($lastYear, 11, 1)->endOfMonth()->toDateString();
-
-                $decStartDateYear       = Carbon::create($currentYear, 12, 1)->toDateString();
-                $decEndDateYear         = Carbon::create($currentYear, 12, 1)->endOfMonth()->toDateString();
-
-                $decStartDateLastYear   = Carbon::create($lastYear, 12, 1)->toDateString();
-                $decEndDateLastYear     = Carbon::create($lastYear, 12, 1)->endOfMonth()->toDateString();
-            //!Bulanan
-        //!Date Configuration        
-        
         
         //Mingguan
             //Income
@@ -261,15 +255,15 @@ class DashboardController extends Controller
                 $incPastWeek4   = FinancialTransaction::getIncomeRangeAmount($startPaWeek4, $endPaWeek4);
             //!Income
             //Outcome
-                $outcomeWeek1   = FinancialTransaction::getRangeOutTransonAmount($startWeek1, $endWeek1);  
-                $outcomeWeek2   = FinancialTransaction::getRangeOutTransonAmount($startWeek2, $endWeek2);  
-                $outcomeWeek3   = FinancialTransaction::getRangeOutTransonAmount($startWeek3, $endWeek3);  
-                $outcomeWeek4   = FinancialTransaction::getRangeOutTransonAmount($startWeek4, $endWeek4);  
+                $outcomeWeek1   = FinancialTransaction::getOutTransAmountByRange($startWeek1, $endWeek1);  
+                $outcomeWeek2   = FinancialTransaction::getOutTransAmountByRange($startWeek2, $endWeek2);  
+                $outcomeWeek3   = FinancialTransaction::getOutTransAmountByRange($startWeek3, $endWeek3);  
+                $outcomeWeek4   = FinancialTransaction::getOutTransAmountByRange($startWeek4, $endWeek4);  
                 
-                $outPastWeek1   = FinancialTransaction::getRangeOutTransonAmount($startPaWeek1, $endPaWeek1);  
-                $outPastWeek2   = FinancialTransaction::getRangeOutTransonAmount($startPaWeek2, $endPaWeek2);  
-                $outPastWeek3   = FinancialTransaction::getRangeOutTransonAmount($startPaWeek3, $endPaWeek3);  
-                $outPastWeek4   = FinancialTransaction::getRangeOutTransonAmount($startPaWeek4, $endPaWeek4);  
+                $outPastWeek1   = FinancialTransaction::getOutTransAmountByRange($startPaWeek1, $endPaWeek1);  
+                $outPastWeek2   = FinancialTransaction::getOutTransAmountByRange($startPaWeek2, $endPaWeek2);  
+                $outPastWeek3   = FinancialTransaction::getOutTransAmountByRange($startPaWeek3, $endPaWeek3);  
+                $outPastWeek4   = FinancialTransaction::getOutTransAmountByRange($startPaWeek4, $endPaWeek4);  
             //!Outcome
             //Margin
                 $marginWeek1    = $incomeWeek1-$outcomeWeek1;
@@ -291,16 +285,16 @@ class DashboardController extends Controller
             $totIncomeJum       = FinancialTransaction::getTransactionAmount($jumatDate);
             $totIncomeSab       = FinancialTransaction::getTransactionAmount($sabtuDate);
 
-            $outcomeTotal       = FinancialTransaction::getOutTransAmount($today);
-            $outcomeTotalYes    = FinancialTransaction::getOutTransAmount($yesterday);
-            $totOutcomeSen      = FinancialTransaction::getOutTransAmount($seninDate);
-            $totOutcomeSel      = FinancialTransaction::getOutTransAmount($selasaDate);
-            $totOutcomeRab      = FinancialTransaction::getOutTransAmount($rabuDate);
-            $totOutcomeKam      = FinancialTransaction::getOutTransAmount($kamisDate);
-            $totOutcomeJum      = FinancialTransaction::getOutTransAmount($jumatDate);
-            $totOutcomeSab      = FinancialTransaction::getOutTransAmount($sabtuDate);
-            $outcomeWeekly      = FinancialTransaction::getRangeOutTransonAmount($seninDate, $sabtuDate);
-            $outcomelastWeek    = FinancialTransaction::getRangeOutTransonAmount($startLast, $endLast);        
+            $outcomeTotal       = FinancialTransaction::getOutTransactionAmount($today);
+            $outcomeTotalYes    = FinancialTransaction::getOutTransactionAmount($yesterday);
+            $totOutcomeSen      = FinancialTransaction::getOutTransactionAmount($seninDate);
+            $totOutcomeSel      = FinancialTransaction::getOutTransactionAmount($selasaDate);
+            $totOutcomeRab      = FinancialTransaction::getOutTransactionAmount($rabuDate);
+            $totOutcomeKam      = FinancialTransaction::getOutTransactionAmount($kamisDate);
+            $totOutcomeJum      = FinancialTransaction::getOutTransactionAmount($jumatDate);
+            $totOutcomeSab      = FinancialTransaction::getOutTransactionAmount($sabtuDate);
+            $outcomeWeekly      = FinancialTransaction::getOutTransAmountByRange($seninDate, $sabtuDate);
+            $outcomelastWeek    = FinancialTransaction::getOutTransAmountByRange($startLast, $endLast);        
         //!Mingguan
         
         //Bulanan
@@ -312,13 +306,13 @@ class DashboardController extends Controller
                 $totalInvMouthly    = Invoice::getInv($startingMonth, $today)->sum('total_amount');
                 $totalInvLastMouth  = Invoice::getInv($startPastMonth, $endPastMonth)->sum('total_amount');
                 $totalBonMonthly    = Invoice::getBon($startingMonth, $today);
-                $setorKasMonthly    = FinancialTransaction::getWeeklySetorKasAmount($startingMonth, $today);        
-                $setorKasLastMonth  = FinancialTransaction::getWeeklySetorKasAmount($startPastMonth, $endPastMonth);     
-                $topUpMonthly       = FinancialTransaction::getWeeklyTopUpAmount($startingMonth, $today);           
-                $topUpLastMonth     = FinancialTransaction::getWeeklyTopUpAmount($startPastMonth, $endPastMonth);  
+                $setorKasMonthly    = FinancialTransaction::getSetorKasAmountByRange($startingMonth, $today);        
+                $setorKasLastMonth  = FinancialTransaction::getSetorKasAmountByRange($startPastMonth, $endPastMonth);     
+                $topUpMonthly       = FinancialTransaction::getTopUpAmountByRange($startingMonth, $today);           
+                $topUpLastMonth     = FinancialTransaction::getTopUpAmountByRange($startPastMonth, $endPastMonth);  
                 
-                $outcomeMountly     = FinancialTransaction::getRangeOutTransonAmount($startingMonth, $today);  
-                $outcomeLastMount   = FinancialTransaction::getRangeOutTransonAmount($startPastMonth, $endPastMonth);  
+                $outcomeMountly     = FinancialTransaction::getOutTransAmountByRange($startingMonth, $today);  
+                $outcomeLastMount   = FinancialTransaction::getOutTransAmountByRange($startPastMonth, $endPastMonth);  
                 $marginMonthly      = $incomeThisMonth-$outcomeMountly;
                 $marginLastMonth    = $incomeLastMonth-$outcomeLastMount;
                 $operationalThisMo  = $outcomeMountly-$topUpMonthly;
@@ -427,7 +421,7 @@ class DashboardController extends Controller
 
         //Tahunan
             $incomeThisYear         = FinancialTransaction::getIncomeRangeAmount($startingYear, $today);
-            $outcomeYear            = FinancialTransaction::getRangeOutTransonAmount($startingYear, $today);  
+            $outcomeYear            = FinancialTransaction::getOutTransAmountByRange($startingYear, $today);  
             $totalInvPaidYear       = Invoice::getInvPaid($startingYear, $today);   
             $totalInvPaidLastYear   = Invoice::getInvPaid($startingLastYear, $endingLastYear);   
             $totalBonYearly         = Invoice::getBon($startingYear, $today);
@@ -445,17 +439,17 @@ class DashboardController extends Controller
 
         //Geting Saldo Sisa This Month
           $incomeForSisa      = FinancialTransaction::getIncomeRangeAmount($starting, $today);
-          $outcomeForSisa     = FinancialTransaction::getRangeOutTransonAmount($starting, $today);
-          $topupForSisa       = FinancialTransaction::getWeeklyTopUpAmount($starting, $today);
-          $setorKasForSisa    = FinancialTransaction::getWeeklySetorKasAmount($starting, $today);
+          $outcomeForSisa     = FinancialTransaction::getOutTransAmountByRange($starting, $today);
+          $topupForSisa       = FinancialTransaction::getTopUpAmountByRange($starting, $today);
+          $setorKasForSisa    = FinancialTransaction::getSetorKasAmountByRange($starting, $today);
           $sisaSaldo          = $incomeForSisa+$topupForSisa-$outcomeForSisa-$setorKasForSisa;          
         //!Geting Saldo Sisa This Month
         
         //Geting Saldo Sisa This Month
           $incomeForSisaPast  = FinancialTransaction::getIncomeRangeAmount($starting, $endPastMonth);
-          $outcomeForSisaPast = FinancialTransaction::getRangeOutTransonAmount($starting, $endPastMonth);
-          $topupForSisaPast   = FinancialTransaction::getWeeklyTopUpAmount($starting, $endPastMonth);
-          $setorKasForPast    = FinancialTransaction::getWeeklySetorKasAmount($starting, $endPastMonth);
+          $outcomeForSisaPast = FinancialTransaction::getOutTransAmountByRange($starting, $endPastMonth);
+          $topupForSisaPast   = FinancialTransaction::getTopUpAmountByRange($starting, $endPastMonth);
+          $setorKasForPast    = FinancialTransaction::getSetorKasAmountByRange($starting, $endPastMonth);
           $sisaSaldoPast      = $incomeForSisaPast+$topupForSisaPast-$outcomeForSisaPast-$setorKasForPast;          
         //!Geting Saldo Sisa This Month
        

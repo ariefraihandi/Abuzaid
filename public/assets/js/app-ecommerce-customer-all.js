@@ -47,44 +47,55 @@ $(function () {
           }
         },
         {
-            data: 'customer',
-            targets: 1,
-            responsivePriority: 1,
-            render: function (data, type, full, meta) {
-                var $name = full['name'],                    
-                    $type = full['customer_type'];
-
-                var $output;
-
-                switch ($type) {
-                    case 'individual':
-                        $output = '<img src="' + assetsPath + 'img/front-pages/icons/user-success.png" alt="Avatar" class="rounded-circle">';
-                        break;
-                    case 'biro':
-                        $output = '<img src="' + assetsPath + 'img/front-pages/icons/user.png" alt="Avatar" class="rounded-circle">';
-                        break;
-                    case 'instansi':
-                        $output = '<img src="' + assetsPath + 'img/front-pages/icons/diamond-info.png" alt="Avatar" class="rounded-circle">';
-                        break;
-                    default:
-                        $output = ''; // Handle default case if needed
-                }
-                
-                var $row_output =
-                    '<div class="d-flex justify-content-start align-items-center customer-name">' +
-                    '<div class="avatar-wrapper">' +
-                    '<div class="avatar me-2">' +
-                    $output +
-                    '</div>' +
-                    '</div>' +
-                    '<div class="d-flex flex-column">' +
-                    '<span class="fw-medium">' + $name + '</span>' +
-                    '<span class="fw-medium">' + $type + '</span>' +
-                    '</div>' +
-                    '</div>';
-                return $row_output;
-            }
-        },
+          targets: 1,
+          render: function (data, type, full, meta) {
+              var $name = full['name'],                    
+                  $type = full['customer_type'],
+                  $phone = full['phone'],
+                  $isCompleted = full['is_completed'];
+      
+              var $output, $badge;
+      
+              switch ($type) {
+                  case 'individual':
+                      $output = '<img src="' + assetsPath + 'img/front-pages/icons/user-success.png" alt="Avatar" class="rounded-circle">';
+                      break;
+                  case 'biro':
+                      $output = '<img src="' + assetsPath + 'img/front-pages/icons/user.png" alt="Avatar" class="rounded-circle">';
+                      break;
+                  case 'instansi':
+                      $output = '<img src="' + assetsPath + 'img/front-pages/icons/diamond-info.png" alt="Avatar" class="rounded-circle">';
+                      break;
+                  default:
+                      $output = ''; // Handle default case if needed
+                      break;
+              }
+      
+              // Check if is_completed is false, then add the badge
+              if (!$isCompleted) {
+                  $badge = '<span class="badge rounded-pill bg-danger badge-dot badge-notifications"></span>';
+              } else {
+                  $badge = '<span class="badge rounded-pill bg-success badge-dot badge-notifications"></span>'; // No badge if is_completed is true
+              }
+      
+              var $row_output =
+                  '<div class="d-flex justify-content-start align-items-center customer-name">' +
+                  '<div class="avatar-wrapper">' +
+                  '<div class="avatar me-2">' +
+                  $output +
+                  $badge + // Adding the badge span here
+                  '</div>' +
+                  '</div>' +
+                  '<div class="d-flex flex-column">' +
+                  '<span class="fw-medium">' + $name + '</span>' +
+                  '<span class="fw-medium">' + $type + '</span>' +
+                  '<span class="fw-medium">' + $phone + '</span>' +
+                  '</div>' +
+                  '</div>';
+              return $row_output;
+          }
+      }
+      ,
         {
           data: 'active', // Ubah dari 'status' ke 'active'
           targets: 2,
@@ -109,15 +120,17 @@ $(function () {
           searchable: false,
           orderable: false,
           render: function (data, type, full, meta) {
-            var uuid = full['uuid']; 
-            var name = full['name'];
-            return (
-              '<div class="d-flex align-items-center">' +
-              '<a href="javascript:;" class="btn-open-modal text-body" data-bs-toggle="tooltip" data-bs-placement="top" title="Buat Invoice" data-bs-target="#jenisinvoice" data-uuid="' + uuid + '"><i class="bx bxs-cart-add mx-1"></i></a>' +
-              '<a href="javascript:;" data-bs-toggle="tooltip" class="text-body" data-bs-placement="top" title="Hapus Customer" onclick="return confirmDelete(\'/delete-customer?uuid=' + uuid + '&name=' + encodeURIComponent(name) + '\')"><i class="bx bx-trash mx-1"></i></a>' +   
-              '<a href="javascript:;" class="btn-open-edit-modal text-body" data-bs-toggle="tooltip" data-bs-placement="top" title="Edit Custumer" " data-uuid="' + uuid + '"><i class="bx bx-edit mx-1"></i></a>' +
-              '</div>'
-            );
+              var uuid = full['uuid']; 
+              var name = full['name'];              
+      
+              return (
+                  '<div class="d-flex align-items-center">' +
+                  '<a href="javascript:;" class="btn-open-modal text-body" data-bs-toggle="tooltip" data-bs-placement="top" title="Buat Invoice" data-bs-target="#jenisinvoice" data-uuid="' + uuid + '"><i class="bx bxs-cart-add mx-1"></i></a>' +
+                  '<a href="javascript:;" data-bs-toggle="tooltip" class="text-body" data-bs-placement="top" title="Hapus Customer" onclick="return confirmDelete(\'/delete-customer?uuid=' + uuid + '&name=' + encodeURIComponent(name) + '\')"><i class="bx bx-trash mx-1"></i></a>' +   
+                  '<a href="/customer/details/?uuid=' + uuid + '" class="btn-open-edit-modal text-body" data-bs-toggle="tooltip" data-bs-placement="top" title="Show Profile"><i class="bx bxs-user-rectangle mx-1"></i></a>' +
+                  '<a href="javascript:;" class="btn-open-edit-modal text-body" data-bs-toggle="tooltip" data-bs-placement="top" title="Edit Custumer" data-uuid="' + uuid + '"><i class="bx bx-edit mx-1"></i></a>' +
+                  '</div>'
+              );
           }
         },
         {

@@ -308,17 +308,17 @@ class KeuanganController extends Controller
 
         $incomeToday                    = FinancialTransaction::getTransactionAmount($today);
         $incomeYesterday                = FinancialTransaction::getTransactionAmount($yesterday);
-        $outcomeToday                   = FinancialTransaction::getOutTransAmount($today);
-        $outcomeYesterday               = FinancialTransaction::getOutTransAmount($yesterday);
+        $outcomeToday                   = FinancialTransaction::getOutTransactionAmount($today);
+        $outcomeYesterday               = FinancialTransaction::getOutTransactionAmount($yesterday);
         $topupToday                     = FinancialTransaction::getDayliTopUpAmount($today);
         $setorToday                     = FinancialTransaction::getDayliSetorKasAmount($today);
         
         //Geting Saldo Sisa
-            $incomeForSisa           = FinancialTransaction::getIncomeRangeAmount($starting, $yesterday);
-            $outcomeForSisa          = FinancialTransaction::getRangeOutTransonAmount($starting, $yesterday);
-            $topupForSisa            = FinancialTransaction::getWeeklyTopUpAmount($starting, $yesterday);
-            $setorKasForSisa         = FinancialTransaction::getWeeklySetorKasAmount($starting, $yesterday);
-            $sisaBefore              = $incomeForSisa+$topupForSisa-$outcomeForSisa-$setorKasForSisa;        
+            $incomeForSisa              = FinancialTransaction::getIncomeRangeAmount($starting, $yesterday);
+            $outcomeForSisa             = FinancialTransaction::getOutTransAmountByRange($starting, $yesterday);
+            $topupForSisa               = FinancialTransaction::getTopUpAmountByRange($starting, $yesterday);
+            $setorKasForSisa            = FinancialTransaction::getSetorKasAmountByRange($starting, $yesterday);
+            $sisaBefore                 = $incomeForSisa+$topupForSisa-$outcomeForSisa-$setorKasForSisa;        
         //!Geting Saldo Sisa
         
         $referenceNumberToCheck         = 'BYRGJ' . sprintf('%02d', $bulanLalu) . $tahunIni;

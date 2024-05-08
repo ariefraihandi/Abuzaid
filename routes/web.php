@@ -27,13 +27,14 @@ Route::get('/report',                   [DownloadController::class, 'laporanPdf'
 
 
 Route::middleware(['auth'])->group(function () {
-    Route::get('dashboard',             [DashboardController::class, 'showPortalPage'])->name('dashboard');
+    Route::get('dashboard',                 [DashboardController::class, 'showPortalPage'])->name('dashboard'); //done
 
     //custumer fix route
-    Route::get('/get-all-customers',    [CustomerController::class, 'getAllCustomers'])->name('getAllCustomers');
-    Route::get('customer/list',         [CustomerController::class, 'showCustIndex'])->name('customer.list');
-    Route::get('/delete-customer',      [CustomerController::class, 'deleteCustomer'])->name('deleteCustomer');
-    Route::post('custumer',             [CustomerController::class, 'addCustomer'])->name('add.customer');
+    Route::get('/get-all-customers',        [CustomerController::class, 'getAllCustomers'])->name('getAllCustomers');
+    Route::get('customer/list',             [CustomerController::class, 'showCustIndex'])->name('customer.list'); 
+    Route::get('customer/details/',          [CustomerController::class, 'showCustDetails'])->name('customer.details');
+    Route::get('/delete-customer',          [CustomerController::class, 'deleteCustomer'])->name('deleteCustomer');
+    Route::post('custumer',                 [CustomerController::class, 'addCustomer'])->name('add.customer');
     //!custumer fix route
 
     Route::post('edit/customer',        [CustomerController::class, 'editcustomer'])->name('edit.customer');
