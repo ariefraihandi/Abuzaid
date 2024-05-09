@@ -124,26 +124,26 @@
         <div class="card-body">
             <ul class="timeline">
             @if ($anotherActivities)
-              @foreach ($anotherActivities as $activity)
+              @foreach ($anotherActivities as $acti)
                 <li class="timeline-item timeline-item-transparent">
                     <span class="timeline-point-wrapper">
                         <span class="timeline-point timeline-point-primary"></span>
                     </span>
                     <div class="timeline-event">
                         <div class="timeline-header mb-1">
-                            <h6 class="mb-0">{{ $activity->activity }}</h6>
-                            <small class="text-muted">{{ $activity->created_at }}</small>
+                            <h6 class="mb-0">{{ $acti->activity }}</h6>
+                            <small class="text-muted">{{ $acti->created_at }}</small>
                           </div>
-                          <p class="mb-2">{{ $activity->ip_address }}</p>
-                          <small class="text-muted">{{ $activity->description }}</small><br>
-                        @php
-                            $deviceInfo = explode(' ', $activity->device_info);
+                          <p class="mb-2">{{ $acti->ip_address }}</p>
+                          <small class="text-muted">{{ $acti->description }}</small><br>
+                        {{-- @php
+                            $deviceInfo = explode(' ', $acti->device_info);
                         @endphp
                         @if ($deviceInfo[1] == 'Windows')
                             <i class="bx bx-desktop"></i>
                         @else
                             <i class="bx bxs-devices"></i>
-                        @endif
+                        @endif --}}
                     </div>
                 </li>
               @endforeach
