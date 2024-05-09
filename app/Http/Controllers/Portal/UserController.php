@@ -187,7 +187,9 @@ class UserController extends Controller
                                 ->first();
 
         $anotherActivities      = UserActivity::where('user_id', $user->id)
-                                ->where('activity', '!=', 'Logged in') 
+                                ->where('activity', '!=', 'Logged in')
+                                ->where('activity', '!=', 'Request Ambilan')
+                                ->where('activity', '!=', 'Get Bonus')
                                 ->whereDate('created_at', $today) 
                                 ->latest()
                                 ->get();

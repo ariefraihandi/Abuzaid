@@ -215,7 +215,7 @@
           <div class="modal-body">
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             <div class="text-center mb-4">
-              <h3>Add New Transaction</h3>
+              <h3>Tambah Transaksi Keuangan</h3>
               <p>Add new transaction details</p>
             </div>
             <form id="addNewTransactionForm" class="row g-3" action="{{ route('addNewTransaction') }}" method="POST">

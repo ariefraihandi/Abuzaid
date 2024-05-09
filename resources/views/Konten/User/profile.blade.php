@@ -136,14 +136,14 @@
                           </div>
                           <p class="mb-2">{{ $acti->ip_address }}</p>
                           <small class="text-muted">{{ $acti->description }}</small><br>
-                        {{-- @php
+                        @php
                             $deviceInfo = explode(' ', $acti->device_info);
                         @endphp
                         @if ($deviceInfo[1] == 'Windows')
                             <i class="bx bx-desktop"></i>
                         @else
                             <i class="bx bxs-devices"></i>
-                        @endif --}}
+                        @endif
                     </div>
                 </li>
               @endforeach

@@ -133,8 +133,8 @@ $(function () {
           targets: 3,
           responsivePriority: 1,
           render: function (data, type, full, meta) {
-              var $name = full.customer.name,
-                  $type = full.customer.customer_type,
+              var $name = full.name,
+                  $type = full.customer_type,
                   $invoiceName = full['invoice_name'];
                   
 
@@ -173,10 +173,21 @@ $(function () {
           data: 'total_amount',
           targets: 4,
           render: function (data, type, full, meta) {
-            var $total_amount = full.total_amount;
-            return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR' }).format($total_amount);
+              var totalAmount = full.total_amount;
+              var panjarAmount = full.panjar_amount;
+      
+              // Check if total_amount is greater than panjar_amount
+              if (totalAmount > panjarAmount) {
+                  var sisa = totalAmount - panjarAmount;
+                  var formattedSisa = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR' }).format(sisa);
+                  var sisaHtml = '<small class="text-muted">Sisa: ' + formattedSisa + '</small>';
+                  return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR' }).format(totalAmount) + '<br>' + sisaHtml;
+              } else {
+                  // If total_amount is less than or equal to panjar_amount, don't display "Sisa"
+                  return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR' }).format(totalAmount);
+              }
           }
-        },
+      },
         {
           data: 'created_at',
           targets: 5,

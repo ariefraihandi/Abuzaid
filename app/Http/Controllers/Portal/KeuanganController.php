@@ -27,6 +27,7 @@ use App\Models\AccessSubChild;
 use App\Models\Tagihan;
 use Carbon\Carbon;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Jenssegers\Agent\Facades\Agent;
 
 class KeuanganController extends Controller
 {
@@ -569,39 +570,45 @@ class KeuanganController extends Controller
                 $adminType  = 'bs_approval';                
                 $userType   = 'bs_get';
             } elseif ($request->input('status') == 4) {
-                $adminActv  = 'Inputasi Operasional'; 
-                $adminType  = 'op_inputation';   
+                $adminActv  = 'Tambah Transaksi Operational';           
                 $userActv  = '';   
-                $userType   = ''; // Definisikan $userType di sini
             } elseif ($request->input('status') == 6) {
-                $adminActv  = 'Inputasi Kas'; 
-                $adminType  = 'kas_inputation';   
+                $adminActv  = 'Tambah Transaksi Setor Kas'; 
                 $userActv  = '';
                 $userType   = ''; // Definisikan $userType di sini
             } elseif ($request->input('status') == 7) {
-                $adminActv  = 'Inputasi TopUp'; 
+                $adminActv  = 'Tambah Transaksi  TopUp'; 
                 $adminType  = 'tu_inputation';   
                 $userActv  = '';
                 $userType   = ''; // Definisikan $userType di sini
             } else {
                 // Tambahkan logika untuk jenis transaksi lainnya jika diperlukan
             }
-            
-            // Menambahkan aktivitas admin
+
+            $user               = Auth::user();
+            $device             = Agent::device();
+            $platform           = Agent::platform();
+            $browser            = Agent::browser();
+            $rupiah             = number_format($cleanedAmount, 0);
+            $description        = $request->input('description');
+
             $adminActivity = new UserActivity([
-                'user_id' => auth()->id(), // ID admin yang melakukan aktivitas
+                'user_id' => $user->id,
                 'activity' => $adminActv, // Aktivitas admin
-                'ip_address' => 'Jumlah Rp' . $cleanedAmount . ',-', // Menyimpan jumlah transaksi
-                'device_info' => $adminType, // Informasi perangkat
+                'ip_address' => $request->ip(), 
+                'device_info' => "$device; $platform; $browser",
+                'description'=> 'Jumlah Rp ' . $rupiah . ',- Untuk ' . $description,
             ]);
+
             $adminActivity->save();
             
-            if ($userActv !== null) {
+            if ($userActv != null) {
                 $userActivity = new UserActivity([
-                    'user_id' => $request->input('karyawan'), // ID pengguna yang melakukan aktivitas
-                    'activity' => $userActv, // Jenis aktivitas pengguna
-                    'ip_address' => 'Jumlah Rp ' . $cleanedAmount . ',-', // Menyimpan jumlah transaksi
-                    'device_info' => $userType, // Informasi perangkat
+                    'user_id' => $request->input('karyawan'),
+                    'activity' => $userActv,
+                    'ip_address' => $request->ip(), 
+                    'device_info' => "$device; $platform; $browser",
+                    'description'=> 'Jumlah Rp ' . $rupiah . ',- Untuk ' . $description,
                 ]);
                 $userActivity->save();
             }

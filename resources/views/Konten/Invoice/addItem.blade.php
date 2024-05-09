@@ -49,11 +49,9 @@
                       <input type="date" class="form-control" id="created_at" name="created_at" value="{{$created_at}}" placeholder="{{$created_at}}" />
                     </div>
                   </dd>
-                  
                   <dt class="col-sm-6 mb-2 mb-sm-0 text-md-end">
                     <span class="fw-normal">Due Date:</span>
                   </dt>
-                  
                   <dd class="col-sm-6 d-flex justify-content-md-end">
                     <div class="w-px-150">
                       <input type="date" class="form-control" id="due_date" name="due_date" value="{{$dueDate}}" placeholder="{{$dueDate}}" />
@@ -107,27 +105,63 @@
             <hr class="mx-n4" />
             @if($itemInvoice->isNotEmpty())
             <div class="card">
-              <div class="card-datatable table-responsive">
-                  <table id="datatables-items" class="datatables-items table border-top">
-                      <thead>
-                          <tr>
-                              <th>No</th>                            
-                              <th>Deskripsi</th>                              
-                              <th>Action</th>
-                              <th>Ukuran</th>
-                              <th>Volume</th>
-                              <th>Jumlah</th>
-                              <th>Satuan</th>
-                              <th>Sub Total</th>
-                              <th>Discount</th>
-                              <th>Pajak</th>
-                          </tr>
-                      </thead>
-                  </table>
-              </div>
+                <div class="card-datatable table-responsive">
+                  <table class="table border-top" style="text-align: center; font-size: 0.8rem;">
+                    <thead>
+                        <tr>
+                            <th style="text-align: center; font-size: 0.8rem;">No</th>
+                            <th style="text-align: center; font-size: 0.8rem;">Deskripsi</th>
+                            <th style="text-align: center; font-size: 0.8rem;">Action</th>
+                            <th style="text-align: center; font-size: 0.8rem;">Ukuran</th>
+                            <th style="text-align: center; font-size: 0.8rem;">Volume</th>
+                            <th style="text-align: center; font-size: 0.8rem;">QTY</th>
+                            <th style="text-align: center; font-size: 0.8rem;">Harga Satuan</th>
+                            <th style="text-align: center; font-size: 0.8rem;">Disc</th>
+                            <th style="text-align: center; font-size: 0.8rem;">Sub Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($itemInvoice as $index => $item)
+                        <tr>
+                            <td>{{ $index + 1 }}</td>
+                            <td>{{ $item->deskripsi }}</td>
+                            <td>
+                                <a href="javascript:;" class="text-body" data-bs-toggle="modal" data-bs-target="#editModal{{ $item->id }}" data-bs-placement="top" title="Edit Item">
+                                  <i class="bx bx-edit bx-fw"></i>
+                                </a>
+                                <a href="javascript:;" class="btn-open-delete-confirmation text-body" data-bs-toggle="tooltip" data-bs-placement="top" title="Hapus Item" data-uuid="{{ $item->id }}" onclick="return confirmDelete('/delete-item?itemId={{ $item->id }}', '{{ $item->barang }}')">
+                                  <i class="bx bx-trash bx-fw"></i>
+                              </a>
+                              
+                            </td>
+                            <td>
+                                @if ($item->ukurana == 0 || $item->ukuranb == 0)
+                                -
+                                @else
+                                {{ $item->ukurana/100 }} x {{ $item->ukuranb/100 }} m²
+                                @endif
+                            </td>
+                            <td>
+                                @if ($item->ukurana == 0 || $item->ukuranb == 0)
+                                -
+                                @else
+                                {{ $item->ukuran }} m²
+                                @endif
+                            </td>
+                            <td>{{ $item->qty }}</td>
+                            <td>Rp.{{ number_format($item->harga_satuan, 0) }}</td>
+                            <td>Rp.{{ number_format($item->discount, 0) }}</td>
+                            <td>Rp.{{ number_format((($item->harga_satuan * $item->qty * $item->ukuran) - $item->discount) * $item->tax + ($item->harga_satuan * $item->qty * $item->ukuran) - $item->discount, 0) }}</td>
+                        </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+                
+                </div>
             </div>
-              <hr class="my-4 mx-n4" />
+            <hr class="my-4 mx-n4" />
             @endif
+            
             <form class="source-item py-sm-3" id="myForm" action="{{ route('addItemInvoice') }}" method="post">
               @csrf
               <div class="mb-3">
@@ -209,34 +243,38 @@
               <div class="col-md-6 d-flex justify-content-end">
                 <div class="invoice-calculations">
                   <div class="d-flex justify-content-between mb-2">
-                    <span class="w-px-100">Subtotal:</span>
+                    <span class="w-px-100">Total Tagihan:</span>
                     <span class="fw-medium">{{$subtotal}}</span>
                   </div>
+                  @if ($discount != 'Rp. 0.00')
                   <div class="d-flex justify-content-between mb-2">
                     <span class="w-px-100">Discount:</span>
                     <span class="fw-medium">{{$discount}}</span>
                   </div>
-                  <div class="d-flex justify-content-between mb-2">
-                    <span class="w-px-100">Pajak:</span>
-                    <span class="fw-medium">{{$tax}}</span>
-                  </div>
-                  @if ($panjar != 'Rp. 0.00')
+                  @endif
+                  @if ($tax != '0%')
+                    <div class="d-flex justify-content-between mb-2">
+                      <span class="w-px-100">Pajak:</span>
+                      <span class="fw-medium">{{$tax}}</span>
+                    </div>
+                  @endif
+                  @if ($panjar != 'Rp. 0.00' && $panjar != $subtotal)
                     <div class="d-flex justify-content-between mb-2">
                         <span class="w-px-100">Panjar:</span>
                         <span class="fw-medium">{{ $panjar }}</span>
                     </div>
                     <hr />
                     <div class="d-flex justify-content-between">
-                      <span class="w-px-100">Sisa Tagihan:</span>
-                      <span class="fw-medium">{{$total_amount}}</span>
+                        <span class="w-px-100">Sisa Tagihan:</span>
+                        <span class="fw-medium">{{$total_amount}}</span>
                     </div>
-                  @else
-                  <hr />
-                  <div class="d-flex justify-content-between">
-                    <span class="w-px-100">Total Tagihan:</span>
-                    <span class="fw-medium">{{$total_amount}}</span>
-                  </div>
-                  @endif
+                @else
+                    <hr />
+                    <div class="d-flex justify-content-between">
+                        <span class="w-px-100">Sudah Bayar:</span>
+                        <span class="fw-medium">{{$panjar}}</span>
+                    </div>
+                @endif
                 </div>
               </div>
             </div>
@@ -551,71 +589,79 @@
   </div>
 @endforeach
 
-<!-- Modal Edit Item -->
-  <div class="modal fade" id="editModal" tabindex="-1" aria-labelledby="editModalLabel" aria-hidden="true">
+@foreach($itemInvoice as $it)
+  <!-- Modal Edit Item -->
+  <div class="modal fade" id="editModal{{ $it->id }}" tabindex="-1" aria-labelledby="editModalLabel{{ $it->id }}" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-xl">
       <div class="modal-content">
         <div class="modal-header">
-          <h5 class="modal-title" id="editModalLabel">Edit Item</h5>
+          <h5 class="modal-title" id="editModalLabel{{ $it->id }}">Edit Item</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
         <div class="modal-body">
           <!-- Your form goes here -->
-          <form class="source-item py-sm-3" id="editForm" action="{{ route('updateItem') }}" method="post">
+          <form class="source-item py-sm-3" id="editForm{{ $it->id }}" action="{{ route('updateItem') }}" method="post">
             @csrf
             <div class="mb-3">
               <div class="d-flex border rounded position-relative pe-0">
                 <div class="row w-100 m-0 p-3">
-                  <div class="col-md-4 col-12 mb-md-0 mb-3 ps-md-0">
-                    <p class="mb-2">Item</p>                   
+                  <div class="col-md-3 col-12 mb-md-0 mb-3 ps-md-0">
+                    <p class="mb-2">Item</p>
                     <div class="mb-3"></div>
-                    <input type="text" class="form-control item-name mb-2" name="kode_barang" id="kode_barang" placeholder="Kode Barang / Jasa">
-                    <input type="text" class="form-control item-name mb-2" name="barang" id="barang" placeholder="Barang / Jasa">
-                    <textarea class="form-control mb-2" name="deskripsi" id="deskripsi" rows="2" placeholder="Deskripsi"></textarea>
+                    <input type="text" class="form-control item-name mb-2" name="kode_barang" id="kode_barang" value="{{ $it->kode_barang }}" placeholder="Kode Barang / Jasa">
+                    <input type="text" class="form-control item-name mb-2" name="barang" id="barang" value="{{ $it->barang }}" placeholder="Barang / Jasa">
+                    <textarea class="form-control mb-2" name="deskripsi" id="deskripsi" rows="2" placeholder="Deskripsi">{{ $it->deskripsi }}</textarea>
                     <div class="col-12">
                       <span>Ukuran:</span>
                       <div class="d-flex align-items-center">
                         <div class="input-group input-group-merge me-2">
-                          <input type="text" class="form-control item-code" name="ukurana" id="ukurana" value="0" oninput="calculateTotal()">
+                          <input type="text" class="form-control item-code" name="ukura" id="ukura" value="{{ $it->ukurana }}" oninput="calculateTotal()">
                           <span class="input-group-text">cm</span>
                         </div>
                         <span class="me-2">x</span>
                         <div class="input-group input-group-merge">
-                          <input type="text" class="form-control item-code" name="ukuranb" id="ukuranb" value="0" oninput="calculateTotal()">
+                          <input type="text" class="form-control item-code" name="ukurb" id="ukurb" value="{{ $it->ukuranb }}" oninput="calculateTotal()">
                           <span class="input-group-text">cm</span>
                         </div>
                       </div>
                     </div>
                   </div>
-                  <div class="col-md-4 col-12 mb-md-0 mb-3">
+                  <div class="col-md-3 col-12 mb-md-0 mb-3">
                     <p class="mb-2">Cost</p>
                     <div class="input-group input-group-merge">
                       <span class="input-group-text">Rp</span>
-                      <input type="text" class="form-control" name="harga_satuan" id="harga_satuan" placeholder="100" />
+                      <input type="text" class="form-control" name="satuan" id="satuan" value="{{ number_format($it->harga_satuan), 0 }}" placeholder="100" />
                       <span class="input-group-text">.00</span>
                     </div>
                     <div>
                       <span>Discount:</span>
                       <div class="input-group input-group-merge">
                         <span class="input-group-text">Rp</span>
-                        <input type="text" class="form-control" name="discount" id="discount">
+                        <input type="text" class="form-control" name="disc" id="disc" value="{{ $it->discount }}">
                         <span class="input-group-text">.00</span>
                       </div>
                       <span>Pajak:</span>
                       <div class="input-group input-group-merge">
-                        <input type="text" class="form-control" name="tax" id="tax" value="0" oninput="calculateTotal()">
+                        <input type="text" class="form-control" name="pajak" id="pajak" value="{{ $it->tax }}"">
                         <span class="input-group-text">%</span>
                       </div>
                     </div>
                   </div>
                   <div class="col-md-3 col-12 mb-md-0 mb-3">
                     <p class="mb-2">Qty</p>
-                    <input type="number" class="form-control item-code mb-2" name="qty" id="qty" placeholder="1" oninput="calculateTotal()" />
-                  </div>  
-                                
-                  <input type="hidden" class="form-control item-name mb-2" name="id" id="id" value="">
-                  <input type="hidden" name="invoice_id" id="invoice_id" value="{{$invoiceNumber}}">
-                  <input type="hidden" name="uuid" id="uuid" value="{{$customerUuid }}">
+                    <input type="number" class="form-control item-code mb-2" name="jumlah" id="jumlah" value="{{ $it->qty }}" placeholder="1" />
+                  </div>
+                  <div class="col-md-3 col-12 mb-md-0 mb-3">
+                    <p class="mb-2">Sub Total</p>
+                    <div class="input-group input-group-merge">
+                      <span class="input-group-text">Rp</span>
+                      <input type="text" class="form-control" name="sub_total" id="sub_total" readonly value="{{ number_format((($it->harga_satuan * $it->qty * $it->ukuran) - $it->discount) * $it->tax + ($it->harga_satuan * $it->qty * $it->ukuran) - $it->discount, 0) }}" placeholder="100" />
+                      <span class="input-group-text">.00</span>                                         
+                    </div>
+                  </div>
+                  <input type="hidden" class="form-control item-name mb-2" name="id" id="id" value="{{ $it->id }}">
+                  <input type="hidden" name="invoice_id" id="invoice_id" value="{{ $invoiceNumber }}">
+                  <input type="hidden" name="uuid" id="uuid" value="{{ $customerUuid }}">
                 </div>
               </div>
             </div>
@@ -629,8 +675,8 @@
       </div>
     </div>
   </div>
-<!-- //Modal Edit Item -->
-  
+  <!-- //Modal Edit Item -->
+@endforeach
 
 @endsection
 
@@ -642,7 +688,44 @@
 @endpush
 
 @push('footer-Sec-script')
+    <script src="{{ asset('assets') }}/js/addItemConfig.js"></script>
     <script src="{{ asset('assets') }}/js/app-invoiceitem-add.js"></script>
+    <script>
+   function formatNumberInput(inputElement) {
+    var value = inputElement.value.replace(/[^\d]/g, ''); // Hapus semua karakter kecuali angka
+    var formattedValue = parseFloat(value).toLocaleString('en-US'); // Format nilai dengan tanda koma sebagai separator desimal
+    inputElement.value = formattedValue; // Tempelkan kembali nilai yang diformat ke dalam input
+}
+
+
+    
+      function calculateSubTotal() {
+        // Ambil nilai input
+        var ukuranA = (parseFloat(document.getElementById('ukura').value) || 0) / 100;
+        var ukuranB = (parseFloat(document.getElementById('ukurb').value) || 0) / 100;
+        var hargaSatuanInput = document.getElementById('satuan');
+        formatNumberInput(hargaSatuanInput); // Format kembali nilai input harga satuan
+        var hargaSatuan = parseFloat(hargaSatuanInput.value.replace(/[^\d.-]+/g, '')) || 0; // Perhatikan penggunaan ekspresi reguler yang berbeda di sini
+        var discount = parseFloat(document.getElementById('disc').value.replace(/[^\d.-]+/g, '')) || 0;
+        var tax = parseFloat(document.getElementById('pajak').value) || 0;
+        var qty = parseInt(document.getElementById('jumlah').value) || 0;
+    
+        // Hitung subtotal
+        var subTotal = (((hargaSatuan * qty * (ukuranA * ukuranB)) - discount) * tax + (hargaSatuan * qty * (ukuranA * ukuranB)) - discount);
+    
+        // Tempelkan hasil ke input subtotal
+        document.getElementById('sub_total').value = subTotal.toLocaleString('id-ID', { maximumFractionDigits: 0 });
+      }
+    
+      // Panggil fungsi calculateSubTotal saat ada perubahan pada input yang relevan
+      document.getElementById('ukura').addEventListener('input', calculateSubTotal);
+      document.getElementById('ukurb').addEventListener('input', calculateSubTotal);
+      document.getElementById('satuan').addEventListener('input', calculateSubTotal);
+      document.getElementById('disc').addEventListener('input', calculateSubTotal);
+      document.getElementById('pajak').addEventListener('input', calculateSubTotal);
+      document.getElementById('jumlah').addEventListener('input', calculateSubTotal);
+    </script>
+    
     <script>
         var invoiceNumber = '{{ $invoiceNumber }}';
         @if(session('response'))

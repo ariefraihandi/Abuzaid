@@ -40,12 +40,14 @@ $(function () {
         orderable: false,
         render: function (data, type, full, meta) {
             var itemId = full['id']; // Ganti 'id' dengan kunci yang sesuai pada data item
-            return (
-                '<div class="d-flex align-items-center">' +
-                '<a href="javascript:;" class="btn-open-edit-modal text-body" data-bs-toggle="tooltip" data-bs-placement="top" title="Edit Item" data-item-id="' + itemId + '"><i class="bx bx-edit mx-1"></i></a>' + 
-                '<a href="javascript:;" class="btn-open-delete-confirmation text-body" data-bs-toggle="tooltip" data-bs-placement="top" title="Hapus Item" data-uuid="' + itemId + '" onclick="return confirmDelete(\'/delete-item?itemId=' + itemId + '\')"><i class="bx bx-trash mx-1"></i></a>' +
-                '</div>'
-            );
+            var editButton = $('<a href="#" class="btn-open-edit-modal btn text-body" data-bs-toggle="modal" data-bs-target="#editModal' + itemId + '"><i class="bx bx-edit mx-1"></i></a>');
+            var deleteButton = $('<a href="#" class="btn-open-delete-confirmation btn text-body" data-bs-toggle="tooltip" data-bs-placement="top" title="Hapus Item" data-uuid="' + itemId + '" onclick="return confirmDelete(\'/delete-item?itemId=' + itemId + '\')"><i class="bx bx-trash mx-1"></i></a>');
+    
+            var container = $('<div class="d-flex align-items-center"></div>');
+            container.append(editButton);
+            container.append(deleteButton);
+    
+            return container.prop('outerHTML');
         }
       },
       {
@@ -319,111 +321,48 @@ function openModal(invoiceNumber) {
   $(modalId).modal('show');
 }
 
-$(document).on('click', '.btn-open-edit-modal', function () {
-  // Get the item ID from the button's data attribute
-  var itemId = $(this).data('item-id');
+// $(document).on('click', '.btn-open-edit-modal', function () {
+//   // Get the item ID from the button's data attribute
+//   var itemId = $(this).data('item-id');
 
-  // Make an AJAX request to get item data
-  $.ajax({
-    url: '/edit-items/' + itemId,
-    type: 'GET',
-    success: function (response) {
-        // Handle the successful response
-        var itemData = response.data;
-      $('#editModal #id').val(itemData.id);
-      $('#editModal #kode_barang').val(itemData.kode_barang);
-      $('#editModal #barang').val(itemData.barang);
-      $('#editModal #deskripsi').val(itemData.deskripsi);
-      $('#editModal #ukurana').val(itemData.ukurana);
-      $('#editModal #ukuranb').val(itemData.ukuranb);
-      var hargaSatuanFormatted = itemData.harga_satuan;
-      if (hargaSatuanFormatted.endsWith('.00')) {
-        hargaSatuanFormatted = hargaSatuanFormatted.replace('.00', '');
-      }
+//   // Make an AJAX request to get item data
+//   $.ajax({
+//     url: '/edit-items/' + itemId,
+//     type: 'GET',
+//     success: function (response) {
+//         // Handle the successful response
+//         var itemData = response.data;
+//       $('#editModal #id').val(itemData.id);
+//       $('#editModal #kode_barang').val(itemData.kode_barang);
+//       $('#editModal #barang').val(itemData.barang);
+//       $('#editModal #deskripsi').val(itemData.deskripsi);
+//       $('#editModal #ukurana').val(itemData.ukurana);
+//       $('#editModal #ukuranb').val(itemData.ukuranb);
+//       var hargaSatuanFormatted = itemData.harga_satuan;
+//       if (hargaSatuanFormatted.endsWith('.00')) {
+//         hargaSatuanFormatted = hargaSatuanFormatted.replace('.00', '');
+//       }
 
-      // Format harga_satuan dengan number_format
-      $('#editModal #harga_satuan').val(number_format(hargaSatuanFormatted));
-      $('#editModal #discount').val(itemData.discount);
-      $('#editModal #tax').val(itemData.tax);
-      $('#editModal #qty').val(itemData.qty);
-      $('#editModal #total').text(itemData.total);
+//       // Format harga_satuan dengan number_format
+//       $('#editModal #harga_satuan').val(number_format(hargaSatuanFormatted));
+//       $('#editModal #discount').val(itemData.discount);
+//       $('#editModal #tax').val(itemData.tax);
+//       $('#editModal #qty').val(itemData.qty);
+//       $('#editModal #total').text(itemData.total);
 
-      // Assuming you're using Bootstrap, show the modal
-      $('#editModal').modal('show');
-    },
-    error: function () {
-      alert('Failed to fetch item details.');
-    }
-  });
-});
+//       // Assuming you're using Bootstrap, show the modal
+//       $('#editModal').modal('show');
+//     },
+//     error: function () {
+//       alert('Failed to fetch item details.');
+//     }
+//   });
+// });
 function number_format(number) {
   return number.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
 
-function confirmDelete(deleteUrl, barang) {
-  Swal.fire({
-      title: 'Are you sure?',
-      text: `Yakin Ingin Mengahpus Ini?`,
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonColor: '#d33',
-      cancelButtonColor: '#3085d6',
-      confirmButtonText: 'Yes, delete it!'
-  }).then((result) => {
-      if (result.isConfirmed) {
-          // If the user confirms, proceed to the delete URL
-          window.location.href = deleteUrl;
-      }
-  });
-  return false; // Prevent the default link behavior
-}
 
-
-
-
-// Membuat fungsi untuk menangani peristiwa perubahan tanggal
-// Membuat fungsi untuk menangani peristiwa perubahan tanggal
-function handleDateChange(dateId, dateType) {
-  var dateElement = document.getElementById(dateId);
-
-  dateElement.addEventListener('change', function () {
-      // Mendapatkan nilai tanggal yang baru
-      var newDate = this.value;
-
-      // Mengatur header CSRF token
-      $.ajaxSetup({
-          headers: {
-              'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
-          }
-      });
-
-      // Mengirim data ke controller menggunakan AJAX (jQuery)
-      $.ajax({
-          url: '/update-invoice-dates',
-          type: 'POST',
-          data: {
-              invoice_id: invoiceNumber,
-              new_date: newDate,
-              date_type: dateType
-          },
-          success: function (response) {
-              // Menampilkan SweetAlert jika perubahan tanggal berhasil
-              if (response.success) {
-                  showSweetAlert(response);
-              }
-          },
-          error: function (error) {
-              console.error(error);
-          }
-      });
-  });
-}
-
-// Menangani peristiwa perubahan untuk tanggal created_at
-handleDateChange('created_at', 'created_at');
-
-// Menangani peristiwa perubahan untuk tanggal due_date
-handleDateChange('due_date', 'due_date');
 
 // Menampilkan SweetAlert berdasarkan respons
 function showSweetAlert(response) {

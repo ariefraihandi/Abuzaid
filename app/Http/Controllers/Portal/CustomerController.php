@@ -123,7 +123,7 @@ class CustomerController extends Controller
 
         $customers = Customer::all();
         $additionalData = [
-            'title'                 => 'Bisnis / Custumer',
+            'title'                 => 'Custumer',
             'subtitle'              => 'List',
             'customers'             => $customers,
             'menus'                 => $menus,
@@ -327,19 +327,18 @@ class CustomerController extends Controller
                 'country_code'  => $request->input('country_code'),
             ];
 
-            $newCustomer = Customer::createCustomer($data);
-            $user = Auth::user();
+            $newCustomer = Customer::createCustomer($data);           
             if ($newCustomer) {
-                
-                $device = Agent::device();
-                $platform = Agent::platform();
-                $browser = Agent::browser();
+                $user                       = Auth::user();
+                $device                     = Agent::device();
+                $platform                   = Agent::platform();
+                $browser                    = Agent::browser();
 
-                $userActivity = new UserActivity();
-                $userActivity->user_id = $user->id;
-                $userActivity->activity = 'Tambah Customer';
-                $userActivity->ip_address = $request->ip();
-                $userActivity->device_info = "$device $platform $browser";
+                $userActivity               = new UserActivity();
+                $userActivity->user_id      = $user->id;
+                $userActivity->activity     = 'Tambah Customer';
+                $userActivity->ip_address   = $request->ip();
+                $userActivity->device_info  = "$device $platform $browser";
 
                 // Define name and customer_type from input data
                 $name = $request->input('name');
@@ -396,7 +395,7 @@ class CustomerController extends Controller
 
         // Find the customer by UUID
         $customer               = Customer::where('uuid', $uuid)->first();
-        $user                   = Auth::user();
+    
         // Update the customer data
         if ($customer) {
             $customer->name     = $name;
@@ -404,7 +403,8 @@ class CustomerController extends Controller
             $customer->email    = $email;
             $customer->address  = $address;
             $customer->save();
-
+            
+            $user               = Auth::user();
             $device             = Agent::device();
             $platform           = Agent::platform();
             $browser            = Agent::browser();
