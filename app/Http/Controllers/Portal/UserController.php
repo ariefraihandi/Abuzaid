@@ -909,11 +909,11 @@ class UserController extends Controller
         $user->image = $imageName;
         $user->save();
 
-        // Buat objek UserActivity baru
         $adminActivity = new UserActivity([
-            'user_id' => auth()->id(),
-            'activity' => 'Change image',
-            'ip_address' => 'Mengganti foto profile',
+            'user_id' => $user->id,
+            'activity' => 'Edit Profile',
+            'ip_address' => $request->ip(),
+            'description' => 'Foto profile Diedit',
             'device_info' => "$device $platform $browser",
         ]);
 
