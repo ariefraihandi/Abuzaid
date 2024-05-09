@@ -72,9 +72,9 @@ class ReportController extends Controller
         
         //Geting Saldo Sisa
             $incomeForSisa      = FinancialTransaction::getIncomeRangeAmount($starting, $yesterday);
-            $outcomeForSisa     = FinancialTransaction::getRangeOutTransonAmount($starting, $yesterday);
-            $topupForSisa       = FinancialTransaction::getWeeklyTopUpAmount($starting, $yesterday);
-            $setorKasForSisa    = FinancialTransaction::getWeeklySetorKasAmount($starting, $yesterday);
+            $outcomeForSisa     = FinancialTransaction::getOutTransAmountByRange($starting, $yesterday);
+            $topupForSisa       = FinancialTransaction::getTopUpAmountByRange($starting, $yesterday);
+            $setorKasForSisa    = FinancialTransaction::getSetorKasAmountByRange($starting, $yesterday);
             $sisaBefore         = $incomeForSisa+$topupForSisa-$outcomeForSisa-$setorKasForSisa;          
         //!Geting Saldo Sisa
 

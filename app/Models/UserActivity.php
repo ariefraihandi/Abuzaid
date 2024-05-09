@@ -13,6 +13,7 @@ class UserActivity extends Model
         'activity',
         'ip_address',
         'device_info',
+        'description',
     ];
     
     // Set timestamps menjadi false untuk menghindari asumsi kolom 'updated_at'

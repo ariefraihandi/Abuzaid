@@ -123,7 +123,29 @@
         <h5 class="card-header">User Activity Timeline</h5>
         <div class="card-body">
             <ul class="timeline">
-              
+              @foreach ($anotherActivities as $activity)
+                <li class="timeline-item timeline-item-transparent">
+                    <span class="timeline-point-wrapper">
+                        <span class="timeline-point timeline-point-primary"></span>
+                    </span>
+                    <div class="timeline-event">
+                        <div class="timeline-header mb-1">
+                            <h6 class="mb-0">{{ $activity->activity }}</h6>
+                            <small class="text-muted">{{ $activity->created_at }}</small>
+                          </div>
+                          <p class="mb-2">{{ $activity->ip_address }}</p>
+                          <small class="text-muted">{{ $activity->description }}</small><br>
+                        @php
+                            $deviceInfo = explode(' ', $activity->device_info);
+                        @endphp
+                        @if ($deviceInfo[1] == 'Windows')
+                            <i class="bx bx-desktop"></i>
+                        @else
+                            <i class="bx bxs-devices"></i>
+                        @endif
+                    </div>
+                </li>
+              @endforeach
                 @if ($latestLoginActivity)
                   <li class="timeline-item timeline-item-transparent">
                       <span class="timeline-point-wrapper">
