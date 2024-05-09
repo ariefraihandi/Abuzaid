@@ -124,32 +124,37 @@ class FinancialTransaction extends Model
 
         return $margin;
     }
-// //!Sum 
 
-//     public static function getIncomeByRange($startDate, $endDate)
-//     {
-//         return self::whereBetween('transaction_date', [$startDate, $endDate])
-//                 ->whereIn('status', [1, 2, 3])
-//                 ->get();
-//     }
-  
-//     public static function getOutcomeByRange($startDate, $endDate)
-//     {
-//         return self::whereBetween('transaction_date', [$startDate, $endDate])
-//                 ->whereIn('status', [4, 5])
-//                 ->get();
-//     }
+    // //!Sum By Range
 
-//     public static function getSetor($startDate, $endDate)
-//     {
-//         return self::whereBetween('transaction_date', [$startDate, $endDate])
-//                 ->whereIn('status', [6])
-//                 ->get(); 
-//     }
-//     public static function getTopup($startDate, $endDate)
-//     {
-//         return self::whereBetween('transaction_date', [$startDate, $endDate])
-//                 ->whereIn('status', [7])
-//                 ->get(); 
-//     }
+// Get By Range
+    public static function getIncomeByRange($startDate, $endDate)
+    {
+        return self::whereBetween('transaction_date', [$startDate, $endDate])
+                ->whereIn('status', [1, 2, 3])
+                ->get();
+    }
+    
+    public static function getOutcomeByRange($startDate, $endDate)
+    {
+        return self::whereBetween('transaction_date', [$startDate, $endDate])
+                ->whereIn('status', [4, 5])
+                ->get();
+    }
+    
+    public static function getSetorDataByRange($startDate, $endDate)//getSetor
+    {
+        return self::whereBetween('transaction_date', [$startDate, $endDate])
+                ->whereIn('status', [6])
+                ->get(); 
+    }
+
+
+
+    public static function getTopupDataByRange($startDate, $endDate)//getTopup
+    {
+        return self::whereBetween('transaction_date', [$startDate, $endDate])
+                ->whereIn('status', [7])
+                ->get(); 
+    }
 }

@@ -239,6 +239,9 @@ class CustomerController extends Controller
 
         $uuid                       = $request->query('uuid');
         $customer                   = Customer::where('uuid', $uuid)->first();
+        if (!$customer) {
+            return redirect()->back();
+        }
         $invoices                   = Invoice::where('customer_uuid', $uuid)->get();
         // dd($uuid);
 

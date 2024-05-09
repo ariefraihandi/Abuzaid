@@ -143,14 +143,14 @@ class LaporanController extends Controller
         //!Date
 
         $incomeTotal            = FinancialTransaction::getIncomeRangeAmount($startDate, $endDate);
-        $outcomeTotal           = FinancialTransaction::getRangeOutTransonAmount($startDate, $endDate);
-        $topup                  = FinancialTransaction::getWeeklyTopUpAmount($startDate, $endDate);
-        $saldoKas               = FinancialTransaction::getWeeklySetorKasAmount($startDate, $endDate);
+        $outcomeTotal           = FinancialTransaction::getOutTransAmountByRange($startDate, $endDate);
+        $topup                  = FinancialTransaction::getTopUpAmountByRange($startDate, $endDate);
+        $saldoKas               = FinancialTransaction::getSetorKasAmountByRange($startDate, $endDate);
         
         $incomeData             = FinancialTransaction::getIncomeByRange($startDate, $endDate);
         $outcomeData            = FinancialTransaction::getOutcomeByRange($startDate, $endDate);
-        $setorData              = FinancialTransaction::getSetor($startDate, $endDate);
-        $topupData              = FinancialTransaction::getTopup($startDate, $endDate);
+        $setorData              = FinancialTransaction::getSetorDataByRange($startDate, $endDate);
+        $topupData              = FinancialTransaction::getTopupDataByRange($startDate, $endDate);
         
         $invoiceBon             = Invoice::getBon($startDate, $endDate);
         $allInvoiceData         = Invoice::getInv($startDate, $endDate);
@@ -168,9 +168,9 @@ class LaporanController extends Controller
 
         //Geting Saldo Sisa
             $incomeForSisa      = FinancialTransaction::getIncomeRangeAmount($starting, $yesterday);
-            $outcomeForSisa     = FinancialTransaction::getRangeOutTransonAmount($starting, $yesterday);
-            $topupForSisa       = FinancialTransaction::getWeeklyTopUpAmount($starting, $yesterday);
-            $setorKasForSisa    = FinancialTransaction::getWeeklySetorKasAmount($starting, $yesterday);
+            $outcomeForSisa     = FinancialTransaction::getOutTransAmountByRange($starting, $yesterday);
+            $topupForSisa       = FinancialTransaction::getTopUpAmountByRange($starting, $yesterday);
+            $setorKasForSisa    = FinancialTransaction::getSetorKasAmountByRange($starting, $yesterday);
             $sisaBefore         = $incomeForSisa+$topupForSisa-$outcomeForSisa-$setorKasForSisa;          
         //!Geting Saldo Sisa
 
@@ -331,15 +331,15 @@ class LaporanController extends Controller
         //!Date
 
         $incomeTotal            = FinancialTransaction::getIncomeRangeAmount($startDate, $endDate);
-        $outcomeTotal           = FinancialTransaction::getRangeOutTransonAmount($startDate, $endDate);
-        $topup                  = FinancialTransaction::getWeeklyTopUpAmount($startDate, $endDate);
-        $saldoKas               = FinancialTransaction::getWeeklySetorKasAmount($startDate, $endDate);
+        $outcomeTotal           = FinancialTransaction::getOutTransAmountByRange($startDate, $endDate);
+        $topup                  = FinancialTransaction::getTopUpAmountByRange($startDate, $endDate);
+        $saldoKas               = FinancialTransaction::getSetorKasAmountByRange($startDate, $endDate);
         $invoiceBon             = Invoice::getBon($startDate, $endDate);
 
         $incomeData             = FinancialTransaction::getIncomeByRange($startDate, $endDate);
         $outcomeData            = FinancialTransaction::getOutcomeByRange($startDate, $endDate);
-        $setorData              = FinancialTransaction::getSetor($startDate, $endDate);
-        $topupData              = FinancialTransaction::getTopup($startDate, $endDate);
+        $setorData              = FinancialTransaction::getSetorDataByRange($startDate, $endDate);
+        $topupData              = FinancialTransaction::getTopupDataByRange($startDate, $endDate);
 
         $invoiceBon             = Invoice::getBon($startDate, $endDate);
         $allInvoiceData         = Invoice::getInv($startDate, $endDate);
@@ -356,9 +356,9 @@ class LaporanController extends Controller
 
         //Geting Saldo Sisa
             $incomeForSisa      = FinancialTransaction::getIncomeRangeAmount($starting, $yesterday);
-            $outcomeForSisa     = FinancialTransaction::getRangeOutTransonAmount($starting, $yesterday);
-            $topupForSisa       = FinancialTransaction::getWeeklyTopUpAmount($starting, $yesterday);
-            $setorKasForSisa    = FinancialTransaction::getWeeklySetorKasAmount($starting, $yesterday);
+            $outcomeForSisa     = FinancialTransaction::getOutTransAmountByRange($starting, $yesterday);
+            $topupForSisa       = FinancialTransaction::getTopUpAmountByRange($starting, $yesterday);
+            $setorKasForSisa    = FinancialTransaction::getSetorKasAmountByRange($starting, $yesterday);
             $sisaBefore         = $incomeForSisa+$topupForSisa-$outcomeForSisa-$setorKasForSisa;          
         //!Geting Saldo Sisa
 
@@ -522,15 +522,15 @@ class LaporanController extends Controller
         //!Date
         
         $incomeTotal            = FinancialTransaction::getIncomeRangeAmount($startDate, $endDate);
-        $outcomeTotal           = FinancialTransaction::getRangeOutTransonAmount($startDate, $endDate);
-        $topup                  = FinancialTransaction::getWeeklyTopUpAmount($startDate, $endDate);
-        $saldoKas               = FinancialTransaction::getWeeklySetorKasAmount($startDate, $endDate);
+        $outcomeTotal           = FinancialTransaction::getOutTransAmountByRange($startDate, $endDate);
+        $topup                  = FinancialTransaction::getTopUpAmountByRange($startDate, $endDate);
+        $saldoKas               = FinancialTransaction::getSetorKasAmountByRange($startDate, $endDate);
         $invoiceBon             = Invoice::getBon($startDate, $endDate);
 
         $incomeData             = FinancialTransaction::getIncomeByRange($startDate, $endDate);
         $outcomeData            = FinancialTransaction::getOutcomeByRange($startDate, $endDate);
-        $setorData              = FinancialTransaction::getSetor($startDate, $endDate);
-        $topupData              = FinancialTransaction::getTopup($startDate, $endDate);
+        $setorData              = FinancialTransaction::getSetorDataByRange($startDate, $endDate);
+        $topupData              = FinancialTransaction::getTopupDataByRange($startDate, $endDate);
 
         $invoiceBon             = Invoice::getBon($startDate, $endDate);
         $allInvoiceData         = Invoice::getInv($startDate, $endDate);
@@ -547,9 +547,9 @@ class LaporanController extends Controller
 
         //Geting Saldo Sisa
             $incomeForSisa      = FinancialTransaction::getIncomeRangeAmount($starting, $yesterday);
-            $outcomeForSisa     = FinancialTransaction::getRangeOutTransonAmount($starting, $yesterday);
-            $topupForSisa       = FinancialTransaction::getWeeklyTopUpAmount($starting, $yesterday);
-            $setorKasForSisa    = FinancialTransaction::getWeeklySetorKasAmount($starting, $yesterday);
+            $outcomeForSisa     = FinancialTransaction::getOutTransAmountByRange($starting, $yesterday);
+            $topupForSisa       = FinancialTransaction::getTopUpAmountByRange($starting, $yesterday);
+            $setorKasForSisa    = FinancialTransaction::getSetorKasAmountByRange($starting, $yesterday);
             $sisaBefore         = $incomeForSisa+$topupForSisa-$outcomeForSisa-$setorKasForSisa;          
         //!Geting Saldo Sisa
 
