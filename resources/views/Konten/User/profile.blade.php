@@ -123,6 +123,7 @@
         <h5 class="card-header">User Activity Timeline</h5>
         <div class="card-body">
             <ul class="timeline">
+            @if ($anotherActivities)
               @foreach ($anotherActivities as $activity)
                 <li class="timeline-item timeline-item-transparent">
                     <span class="timeline-point-wrapper">
@@ -146,6 +147,7 @@
                     </div>
                 </li>
               @endforeach
+            @endif
                 @if ($latestLoginActivity)
                   <li class="timeline-item timeline-item-transparent">
                       <span class="timeline-point-wrapper">

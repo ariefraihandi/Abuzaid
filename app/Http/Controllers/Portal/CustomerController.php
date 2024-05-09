@@ -307,75 +307,74 @@ class CustomerController extends Controller
     }
     
     public function addCustomer(Request $request)
-{
-    try {
-        $request->validate([
-            'name'          => 'required',
-            'phone'         => 'required|numeric|unique:customers,phone', // Add unique validation rule
-            'email'         => 'nullable|email',
-        ], [
-            'phone.unique' => 'Customer sudah terdaftar. Silakan cek kembali.',
-        ]);
+    {
+        try {
+            $request->validate([
+                'name'          => 'required',
+                'phone'         => 'required|numeric|unique:customers,phone', // Add unique validation rule
+                'email'         => 'nullable|email',
+            ], [
+                'phone.unique' => 'Customer sudah terdaftar. Silakan cek kembali.',
+            ]);
 
-        $data = [
-            'name'          => $request->input('name'),
-            'email'         => $request->input('email'),
-            'phone'         => $request->input('phone'),
-            'country'       => $request->input('country'),
-            'address'       => $request->input('address'),
-            'customer_type' => $request->input('customer_type'),
-            'country_code'  => $request->input('country_code'),
-        ];
-
-        $newCustomer = Customer::createCustomer($data);
-        $user = Auth::user();
-        if ($newCustomer) {
-            
-            $device = Agent::device();
-            $platform = Agent::platform();
-            $browser = Agent::browser();
-
-            $userActivity = new UserActivity();
-            $userActivity->user_id = $user->id;
-            $userActivity->activity = 'Penambahan Customer Baru';
-            $userActivity->ip_address = $request->ip();
-            $userActivity->device_info = "$device $platform $browser";
-
-            // Define name and customer_type from input data
-            $name = $request->input('name');
-            $customer_type = $request->input('customer_type');
-            if ($customer_type == 1) {
-                $customer_type = 'Individual';
-            } elseif ($customer_type == 2) {
-                $customer_type = 'Biru';
-            } elseif ($customer_type == 3) {
-                $customer_type = 'Instansi';
-            } else {
-                $customer_type = 'Undifined';
-            }
-            $userActivity->description = "Penambahan $name Sebagai Customer $customer_type";
-
-            $userActivity->save();
-            $response = [
-                'success' => true,
-                'title' => 'Berhasil',
-                'message' => 'Customer berhasil ditambahkan.'
+            $data = [
+                'name'          => $request->input('name'),
+                'email'         => $request->input('email'),
+                'phone'         => $request->input('phone'),
+                'country'       => $request->input('country'),
+                'address'       => $request->input('address'),
+                'customer_type' => $request->input('customer_type'),
+                'country_code'  => $request->input('country_code'),
             ];
 
-            return redirect()->route('customer.list')->with('response', $response);
-        } else {
-            throw new \Exception('Gagal menambahkan customer.');
-        }
-    } catch (\Exception $e) {
-        $response = [
-            'success' => false,
-            'title' => 'Gagal',
-            'message' => $e->getMessage()
-        ];
-        return redirect()->back()->with('response', $response);
-    }
-}
+            $newCustomer = Customer::createCustomer($data);
+            $user = Auth::user();
+            if ($newCustomer) {
+                
+                $device = Agent::device();
+                $platform = Agent::platform();
+                $browser = Agent::browser();
 
+                $userActivity = new UserActivity();
+                $userActivity->user_id = $user->id;
+                $userActivity->activity = 'Tambah Customer';
+                $userActivity->ip_address = $request->ip();
+                $userActivity->device_info = "$device $platform $browser";
+
+                // Define name and customer_type from input data
+                $name = $request->input('name');
+                $customer_type = $request->input('customer_type');
+                if ($customer_type == 1) {
+                    $customer_type = 'Individual';
+                } elseif ($customer_type == 2) {
+                    $customer_type = 'Biru';
+                } elseif ($customer_type == 3) {
+                    $customer_type = 'Instansi';
+                } else {
+                    $customer_type = 'Undifined';
+                }
+                $userActivity->description = "Penambahan $name Sebagai Customer $customer_type";
+
+                $userActivity->save();
+                $response = [
+                    'success' => true,
+                    'title' => 'Berhasil',
+                    'message' => 'Customer berhasil ditambahkan.'
+                ];
+
+                return redirect()->route('customer.list')->with('response', $response);
+            } else {
+                throw new \Exception('Gagal menambahkan customer.');
+            }
+        } catch (\Exception $e) {
+            $response = [
+                'success' => false,
+                'title' => 'Gagal',
+                'message' => $e->getMessage()
+            ];
+            return redirect()->back()->with('response', $response);
+        }
+    }
 
     public function editcustomer(Request $request)
     {
@@ -389,22 +388,35 @@ class CustomerController extends Controller
         ]);
 
         // Get the data from the request
-        $name = $request->input('name');
-        $phone = $request->input('phone');
-        $email = $request->input('email');
-        $address = $request->input('address');
-        $uuid = $request->input('uuid');
+        $name                   = $request->input('name');
+        $phone                  = $request->input('phone');
+        $email                  = $request->input('email');
+        $address                = $request->input('address');
+        $uuid                   = $request->input('uuid');
 
         // Find the customer by UUID
-        $customer = Customer::where('uuid', $uuid)->first();
-
+        $customer               = Customer::where('uuid', $uuid)->first();
+        $user                   = Auth::user();
         // Update the customer data
         if ($customer) {
-            $customer->name = $name;
-            $customer->phone = $phone;
-            $customer->email = $email;
-            $customer->address = $address;
+            $customer->name     = $name;
+            $customer->phone    = $phone;
+            $customer->email    = $email;
+            $customer->address  = $address;
             $customer->save();
+
+            $device             = Agent::device();
+            $platform           = Agent::platform();
+            $browser            = Agent::browser();
+
+            $userActivity                   = new UserActivity();
+            $userActivity->user_id          = $user->id;
+            $userActivity->activity         = 'Edit Customer'; // Aktivitas edit
+            $userActivity->ip_address       = $request->ip();
+            $userActivity->device_info      = "$device $platform $browser";
+            $userActivity->description      = "Perubahan data Customer: $name";
+            $userActivity->save();
+
         
             $response = [
                 'success' => true,
@@ -461,6 +473,18 @@ class CustomerController extends Controller
 
             // Delete the customer
             $customer->delete();
+
+            $user                       = Auth::user();
+            $device                     = Agent::device();
+            $platform                   = Agent::platform();
+            $browser                    = Agent::browser();
+            $userActivity               = new UserActivity();
+            $userActivity->user_id      = $user->id;
+            $userActivity->activity     = 'Hapus Customer'; // Aktivitas hapus pelanggan
+            $userActivity->ip_address   = $request->ip();
+            $userActivity->device_info  = "$device $platform $browser";
+            $userActivity->description  = "Customer '{$customer->name}' dihapus."; // Deskripsi aktivitas
+            $userActivity->save();
 
             $deletedItemsInfo = $deletedItemTotalCount > 0 ? "$deletedItemTotalCount items" : "No Items";
             $deletedInvoiceInfo = $deletedInvoiceTotalCount > 0 ? "$deletedInvoiceTotalCount Invoice" : "No Invoice";
