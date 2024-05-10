@@ -26,35 +26,209 @@ use App\Models\UserActivity;
 use App\Models\SendInvoice;
 use Jenssegers\Agent\Facades\Agent;
 use Carbon\Carbon;
+use DataTables;
 use PDF;
 
 class InvoiceController extends Controller
 {
 //Get
-    public function getAllInvoices()
+    public function getAllInvoices(Request $request)
     {
-        $invoices = Invoice::with('customer')->get();
-    
-            $formattedInvoices = $invoices->map(function ($invoice) {
-                return [
-                    'id' => $invoice->id,
-                    'name' => $invoice->customer->name,
-                    'email' => $invoice->customer->email,
-                    'customer_type' => $invoice->customer->customer_type,
-                    'invoice_number' => $invoice->invoice_number,
-                    'invoice_name' => $invoice->invoice_name,
-                    'type' => $invoice->type,
-                    'status' => $invoice->status,
-                    'total_amount' => $invoice->total_amount,
-                    'panjar_amount' => $invoice->panjar_amount,
-                    'due_date' => $invoice->due_date,
-                    'created_at' => $invoice->created_at,
-                    'customer_uuid' => $invoice->customer_uuid,
-                    'additional_notes' => $invoice->additional_notes,
-                ];
-            });
-    
-        return response()->json(['data' => $formattedInvoices]);
+        if ($request->ajax()) {
+            $invoices = Invoice::with('customer')->get(); 
+            $counter = 0; // Initialize counter variable
+            return DataTables::of($invoices)
+                ->addColumn('no', function ($invoice) use (&$counter) {
+                    $counter++; // Increment the counter for each row
+                    return $counter; // Return the current value of the counter
+                })
+                ->addColumn('invoice_number', function ($invoice) {
+                    $invoice_number = $invoice->invoice_number;
+                    $uuid = $invoice->customer_uuid;
+                    $invoiceType = strtolower(substr($invoice_number, 0, 1));
+                    $invoiceLabel = ($invoiceType == 's') ? 'Sales' : 'Project';
+                    $link = '/invoice/add?invoiceNumber=' . $invoice_number . '&customerUuid=' . $uuid;
+                    $row_output = '<a href="' . $link . '" class="invoice-link"><span class="fw-medium">#' . $invoice_number . '</span></a>';
+                    return '<div class="text-center">' . $invoiceLabel . '<br>' . $row_output . '</div>';
+                })
+                ->addColumn('invoice_status', function ($invoice) {
+                    $status = $invoice->status;
+                    $due_date = $invoice->due_date;
+                    $total_amount = $invoice->total_amount;
+                    $panjar_amount = $invoice->panjar_amount;
+
+                    // Determine the status description
+                    $statusDescription = '';
+                    $currentDate = Carbon::now();
+
+                    if ($status == '0') {
+                        // Status 0 handling
+                        $dueDate = $due_date ? new Carbon($due_date) : null;
+
+                        if ($total_amount == 0 && $dueDate) {
+                            if ($dueDate < $currentDate) {
+                                $statusDescription = 'Kadaluarsa';
+                            } else {
+                                $statusDescription = 'Draft';
+                            }
+                        } else if ($total_amount > 0 && $dueDate) {
+                            if ($dueDate < $currentDate) {
+                                $statusDescription = 'Jatuh Tempo';
+                            } else {
+                                $statusDescription = 'Belum Bayar';
+                            }
+                        } else {
+                            $statusDescription = 'Unknown';
+                        }
+                    } else if ($status == '1') {
+                        $dueDate = new Carbon($due_date);
+
+                        if ($dueDate <= $currentDate) {
+                            $statusDescription = 'Jatuh Tempo';
+                        } else {
+                            $statusDescription = 'Panjar';
+                        }
+                    } else if ($status == '2') {
+                        $statusDescription = 'Lunas';
+                    } else if ($status == '3') {
+                        $statusDescription = 'Error';
+                    } else {
+                        $statusDescription = 'Unknown';
+                    }
+
+                    // Get the status badge (icon with background color) based on status description
+                    $statusBadge = $this->getStatusBadge($statusDescription);
+
+                    // Return the status badge
+                    return $statusBadge;
+                })
+                ->addColumn('customer', function ($invoice) {
+                    $customer = $invoice->customer;
+                    $customerName = $customer ? $customer->name : 'Nama tidak tersedia';
+                    $customerType = $customer ? $customer->customer_type : 'Tipe pelanggan tidak tersedia';
+                    $invoiceName = $invoice->invoice_name;                 
+                
+                    $output = '<div class="d-flex justify-content-start align-items-center customer-name">' .
+                    '<div class="avatar-wrapper">' .
+                    '<div class="avatar me-2">' .
+                    '<img src="' . asset('assets/img/front-pages/icons/' . $customerType . '.png') . '" alt="Avatar" class="rounded-circle">' .
+                    '</div>' .
+                    '</div>' .
+                    '<div class="d-flex flex-column">' .
+                    '<span class="fw-medium">' . $customerName . '</span>' .
+                    '<small class="text-muted">' . $invoiceName . '</small>' .
+                    '</div>' .
+                    '</div>';
+                    return $output;
+                })
+                ->addColumn('total', function ($invoice) {
+                    $totalAmount = $invoice->total_amount;
+                    $panjarAmount = $invoice->panjar_amount;
+                    $formattedTotalAmount = number_format($totalAmount, 0, ',', '.');
+                    
+                    // Check if total_amount is greater than panjar_amount
+                    if ($totalAmount > $panjarAmount) {
+                        $sisa = $totalAmount - $panjarAmount;
+                        $formattedSisa = number_format($sisa, 0, ',', '.');
+                        $sisaHtml = '<small class="text-muted">Sisa: Rp. ' . $formattedSisa . '</small>';
+                        return $formattedTotalAmount . '<br>' . $sisaHtml;
+                    } else {
+                        // If total_amount is less than or equal to panjar_amount, don't display "Sisa"
+                        return 'Rp.' . $formattedTotalAmount;
+                    }
+                })
+                ->addColumn('invoice_date', function ($invoice) {
+                    $createdAt = $invoice->created_at;
+                    $formattedCreatedAt = '<span class="d-none">' . \Carbon\Carbon::parse($createdAt)->format('Ymd') . '</span>' . \Carbon\Carbon::parse($createdAt)->format('d M Y');
+                    return $formattedCreatedAt;
+                })
+                ->addColumn('status', function ($invoice) {
+                    $totalAmount = $invoice->total_amount;
+                    $panjarAmount = $invoice->panjar_amount;
+                    $dueDate = \Carbon\Carbon::parse($invoice->due_date);
+                    $currentDate = \Carbon\Carbon::now();
+                    $badgeClass = 'bg-label-info';
+                    $status = 'Draft';
+                
+                    if ($invoice->status == 0) {
+                        if ($panjarAmount > 0 && $currentDate->isBefore($dueDate)) {
+                            $badgeClass = 'bg-label-primary';
+                            $status = 'Panjar';
+                        } elseif ($totalAmount > 0 && $currentDate->isBefore($dueDate)) {
+                            $badgeClass = 'bg-label-warning';
+                            $status = 'Belum Bayar';
+                        } elseif ($panjarAmount == 0 && $currentDate->isAfter($dueDate)) {
+                            $badgeClass = 'bg-label-danger';
+                            $status = 'Jatuh Tempo';
+                        } elseif ($currentDate->isAfter($dueDate)) {
+                            $badgeClass = 'bg-label-danger';
+                            $status = 'Kadaluarsa';
+                        }
+                    } elseif ($invoice->status == 1) {
+                        if ($panjarAmount > 0 && $currentDate->isBefore($dueDate)) {
+                            $badgeClass = 'bg-label-primary';
+                            $status = 'Panjar';
+                        } elseif ($panjarAmount == 0 && $currentDate->isBefore($dueDate)) {
+                            $badgeClass = 'bg-label-warning';
+                            $status = 'Belum Bayar';
+                        } elseif ($currentDate->isAfter($dueDate)) {
+                            $badgeClass = 'bg-label-danger';
+                            $status = 'Jatuh Tempo';
+                        }
+                    } elseif ($invoice->status == 2 && $currentDate->isBefore($dueDate)) {
+                        $badgeClass = 'bg-label-success';
+                        $status = 'Lunas';
+                    } elseif ($invoice->status == 2 && $currentDate->isAfter($dueDate)) {
+                        $badgeClass = 'bg-label-success';
+                        $status = 'Lunas';
+                    }
+                
+                    return '<span class="badge ' . $badgeClass . '">' . $status . '</span>';
+                })
+                ->addColumn('action', function ($invoice) {
+                    $invoiceNumber = $invoice->invoice_number;
+                    $uuid = $invoice->customer_uuid;
+                
+                    return '<div class="d-flex align-items-center">' .
+                                '<a href="/invoice/add?invoiceNumber=' . $invoiceNumber . '&customerUuid=' . $uuid . '" data-bs-toggle="tooltip" class="text-body" data-bs-placement="top" title="Edit"><i class="bx bxs-message-square-edit mx-1"></i></a>' .
+                                '<a href="/delete-invoice?invoiceNumber=' . $invoiceNumber . '" data-bs-toggle="tooltip" class="text-body" data-bs-placement="top" title="Hapus" onclick="return confirmDelete(\'/delete-invoice?invoiceNumber=' . $invoiceNumber . '\')"><i class="bx bx-trash mx-1"></i></a>' .
+                                '<div class="dropdown">' .
+                                '<a href="javascript:;" class="btn dropdown-toggle hide-arrow text-body p-0" data-bs-toggle="dropdown"><i class="bx bx-dots-vertical-rounded"></i></a>' .
+                                '<div class="dropdown-menu dropdown-menu-end">' .
+                                '<a href="/print/' . $invoiceNumber .'" class="dropdown-item" target="_blank">Download</a>' .
+                                '<a href="/send-invoice?invoiceNumber=' . $invoiceNumber . '&customerUuid=' . $uuid . '" class="dropdown-item">Kirim Invoice</a>' .                                
+                                '</div>' .
+                                '</div>' .
+                            '</div>';
+                })
+                
+                
+                
+                ->rawColumns(['invoice_number', 'invoice_status', 'customer', 'total', 'invoice_date', 'status', 'action'])
+                ->make(true); 
+        }
+    }
+
+    private function getStatusBadge($statusDescription)
+    {
+        switch ($statusDescription) {
+            case 'Draft':
+                return '<span class="badge badge-center rounded-pill bg-label-info w-px-30 h-px-30"><i class="bx bxs-save bx-xs"></i></span>'; // Icon dan warna untuk Draft
+            case 'Jatuh Tempo':
+                return '<span class="badge badge-center rounded-pill bg-label-danger w-px-30 h-px-30"><i class="bx bx-info-circle bx-xs"></i></span>'; // Icon dan warna untuk Jatuh Tempo
+            case 'Belum Bayar':
+                return '<span class="badge badge-center rounded-pill bg-label-warning w-px-30 h-px-30"><i class="bx bx-hourglass bx-xs"></i></span>'; // Icon dan warna untuk Belum Bayar
+            case 'Panjar':
+                return '<span class="badge badge-center rounded-pill bg-label-primary w-px-30 h-px-30"><i class="bx bx-adjust bx-xs"></i></span>'; // Icon dan warna untuk Panjar
+            case 'Lunas':
+                return '<span class="badge badge-center rounded-pill bg-label-success w-px-30 h-px-30"><i class="bx bx-badge-check bx-xs"></i></span>'; // Icon dan warna untuk Lunas
+            case 'Error':
+                return '<span class="badge badge-center rounded-pill bg-label-danger w-px-30 h-px-30"><i class="bx bx-down-arrow-circle bx-xs"></i></span>'; // Icon dan warna untuk Error
+            case 'Kadaluarsa':
+                return '<span class="badge badge-center rounded-pill bg-label-danger w-px-30 h-px-30"><i class="bx bx-message-alt-x bx-xs"></i></span>'; // Icon dan warna untuk Kadaluarsa
+            default:
+                return '<span class="badge badge-center rounded-pill bg-label-secondary w-px-30 h-px-30"><i class="bx bx-question-mark bx-xs"></i></span>'; // Icon dan warna default
+        }
     }
 
     public function getInvoiceItemData($itemId)
@@ -223,8 +397,6 @@ class InvoiceController extends Controller
         $totalInvDueYesterday   = $invoicesDueYesterday->count();
         $totalDueToday          = $invoicesDueToday->sum(function ($invoice) {return $invoice->total_amount - $invoice->panjar_amount;});
         $totalDueYesterday      = $invoicesDueYesterday->sum(function ($invoice) {return $invoice->total_amount - $invoice->panjar_amount;});                
-        
-
 
         $percentageIncrease     = 0;
 
@@ -273,6 +445,7 @@ class InvoiceController extends Controller
         ];
     
         return view('Konten/Invoice/invoicelist', $additionalData);
+        // return view('Konten/Invoice/InvoiceIndex', $additionalData);
     }
 
     public function addItem(Request $request)
@@ -1226,4 +1399,5 @@ class InvoiceController extends Controller
         return $cleanedInput;
     }
    
+    
 }

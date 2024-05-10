@@ -27,10 +27,18 @@ class Invoice extends Model
         return $this->belongsTo(Customer::class, 'customer_uuid', 'uuid');
     }
 
+
+
+
+
+
+
+
+    /////////////////////////////////////
     public static function getInv($startDate, $endDate)
     {
         return self::whereBetween('created_at', [$startDate, $endDate])
-                ->where('total_amount', '!=', 0.00)
+                // ->where('total_amount', '!=', 0.00)
                 ->get(); 
     }
     

@@ -120,23 +120,24 @@
           </div>
         </div>
       </div>
+      
       <!-- Invoice List Table -->
       <div class="card">
         <div class="card-datatable table-responsive">
-          <table class="invoice-list-table table border-top">
+          <table id="invoices-table" class="table border-top">
             <thead>
-              <tr>
-                <th>No.</th>
-                <th>#ID</th>
-                <th><i class="bx bx-trending-up"></i></th>
-                <th>Client</th>
-                <th>Total</th>
-                <th class="text-truncate">Tanggal Inv</th>
-                <th>Invoice Status</th>
-                <th class="cell-fit">Actions</th>
-              </tr>
+                <tr>
+                    <th>No.</th>
+                    <th>#ID</th>
+                    <th><i class="bx bx-trending-up"></i></th>
+                    <th>Customer</th>
+                    <th>TOTAL</th>
+                    <th>TANGGAL INV</th>
+                    <th>INVOICE STATUS</th>
+                    <th>ACTIONS</th>
+                </tr>
             </thead>
-          </table>
+        </table>
         </div>
       </div>
       
@@ -182,20 +183,63 @@
   </div>
 </div>
 
-
-
 @endsection
 
 
 @push('footer-script')
-<script src="{{ asset('assets') }}/vendor/libs/moment/moment.js"></script>
-<script src="{{ asset('assets') }}/vendor/libs/datatables-bs5/datatables-bootstrap5.js"></script>
-<script src="{{ asset('assets') }}/vendor/libs/select2/select2.js"></script>
-<script src="{{ asset('assets') }}/vendor/libs/sweetalert2/sweetalert2.js"></script>
+  <script src="{{ asset('assets') }}/vendor/libs/moment/moment.js"></script>
+  <script src="{{ asset('assets') }}/vendor/libs/datatables-bs5/datatables-bootstrap5.js"></script>
+  <script src="{{ asset('assets') }}/vendor/libs/select2/select2.js"></script>
+  <script src="{{ asset('assets') }}/vendor/libs/sweetalert2/sweetalert2.js"></script>
 @endpush
 
 @push('footer-Sec-script')
-<script src="{{ asset('assets') }}/js/app-invoice-list.js"></script>
+{{-- <script src="{{ asset('assets') }}/js/app-invoice-list.js"></script> --}}
+  <script>
+    $('#invoices-table').DataTable({
+    processing: true,
+    serverSide: true,
+    searching: true,
+    ajax: '{{ route('getAllInvoices') }}',
+    columns: [
+        {
+            data: 'no',
+            name: 'no'
+        },
+        {
+            data: 'invoice_number',
+            name: 'invoice_number'
+        },
+        {
+            data: 'invoice_status',
+            name: 'invoice_status'
+        },
+        {
+            data: 'customer',
+            name: 'customer'
+        },
+        {
+            data: 'total',
+            name: 'total'
+        },
+        {
+            data: 'invoice_date',
+            name: 'invoice_date'
+        },
+        {
+            data: 'status',
+            name: 'status'
+        },
+        {
+            data: 'action',
+            name: 'action'
+        },
+      
+    ]
+});
+
+  </script>
+
 <script>
   @if(session('response'))
       var response = @json(session('response'));
