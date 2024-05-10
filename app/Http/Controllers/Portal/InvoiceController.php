@@ -1121,7 +1121,7 @@ class InvoiceController extends Controller
             $method = $request->input('methode');
 
             $sisa = $totalAmountInput - $totalAmountDisplay;
-
+            // dd($sisa, $totalAmountInput, $totalAmountDisplay);
             if ($sisa < 0) {
                 if ($invoice->panjar_amount == 0) {
                     // dd('a');
@@ -1133,7 +1133,7 @@ class InvoiceController extends Controller
 
                     $financialTransaction->transaction_date = Carbon::now()->toDateString();
                     $financialTransaction->source_receiver = "Tagihan Invoice";
-                    $financialTransaction->description = "Pembayaran Panjar Invoice Nomor " . $invoice->invoice_number;
+                    $financialTransaction->description = "Pembayaran Panjar Invoice Nomor " . $invoice->invoice_number . " dengan metode pembayaran " . ($method == 1 ? 'Cash' : 'Transfer');
                     $financialTransaction->transaction_amount = $totalAmountInput;
                     $financialTransaction->payment_method = ($method == 1) ? 'Cash' : 'Transfer';
                     $financialTransaction->reference_number = $invoice->invoice_number;
@@ -1151,8 +1151,9 @@ class InvoiceController extends Controller
                     $userActivity->user_id          = $user->id;
                     $userActivity->activity         = "Bayar Invoice: #$invoice->invoice_number";
                     $userActivity->ip_address       = $request->ip();
-                    $userActivity->device_info      = "$device $platform $browser";
-                    $userActivity->description      = "Panjar : $invoice->invoice_number Sebesar: Rp.$bayar Dibayar";
+                    $userActivity->device_info      = "$device $platform $browser";                    
+                    $userActivity->description      = "Panjar Invoice #" . $invoice->invoice_number . " dengan metode pembayaran " . ($method == 1 ? 'Cash' : 'Transfer') . " sebesar Rp.$bayar dibayar.";
+
                     $userActivity->save();
 
 
@@ -1169,7 +1170,7 @@ class InvoiceController extends Controller
 
                     $financialTransaction->transaction_date = Carbon::now()->toDateString();
                     $financialTransaction->source_receiver = "Tagihan Invoice";
-                    $financialTransaction->description = "Pembayaran Partial Invoice Nomor " . $invoice->invoice_number;
+                    $financialTransaction->description = "Pembayaran Partial Invoice Nomor " . $invoice->invoice_number . " dengan metode pembayaran " . ($method == 1 ? 'Cash' : 'Transfer');
                     $financialTransaction->transaction_amount = $totalAmountInput;
                     $financialTransaction->payment_method = ($method == 1) ? 'Cash' : 'Transfer';
                     $financialTransaction->reference_number = $invoice->invoice_number;
@@ -1187,8 +1188,8 @@ class InvoiceController extends Controller
                     $userActivity->user_id          = $user->id;
                     $userActivity->activity         = "Bayar Invoice: #$invoice->invoice_number";
                     $userActivity->ip_address       = $request->ip();
-                    $userActivity->device_info      = "$device $platform $browser";
-                    $userActivity->description      = "Sebagian Tagian Invoice : $invoice->invoice_number Sebesar: Rp.$bayar Dibayar";
+                    $userActivity->device_info      = "$device $platform $browser";                    
+                    $userActivity->description      = "Sebagian Tagian Invoice #" . $invoice->invoice_number . " dengan metode pembayaran " . ($method == 1 ? 'Cash' : 'Transfer') . " sebesar Rp.$bayar dibayar.";
                     $userActivity->save();
 
                     $response = [
@@ -1207,8 +1208,8 @@ class InvoiceController extends Controller
                 $financialTransaction = new FinancialTransaction();
 
                 $financialTransaction->transaction_date = Carbon::now()->toDateString();
-                $financialTransaction->source_receiver = "Tagihan Invoice";
-                $financialTransaction->description = "Pelunasan Invoice Nomor " . $invoice->invoice_number;
+                $financialTransaction->source_receiver = "Tagihan Invoice";                
+                $financialTransaction->description = "Pelunasan Invoice Nomor " . $invoice->invoice_number . " dengan metode pembayaran " . ($method == 1 ? 'Cash' : 'Transfer');
                 $financialTransaction->transaction_amount = $totalAmountDisplay;
                 $financialTransaction->payment_method = ($method == 1) ? 'Cash' : 'Transfer';
                 $financialTransaction->reference_number = $invoice->invoice_number;
@@ -1226,8 +1227,8 @@ class InvoiceController extends Controller
                 $userActivity->user_id          = $user->id;
                 $userActivity->activity         = "Bayar Invoice: #$invoice->invoice_number";
                 $userActivity->ip_address       = $request->ip();
-                $userActivity->device_info      = "$device $platform $browser";
-                $userActivity->description      = "Pelunasan Invoice : $invoice->invoice_number Sebesar: Rp. $bayar Dibayar";
+                $userActivity->device_info      = "$device $platform $browser";                
+                $userActivity->description      = "Pelunasan Invoice #" . $invoice->invoice_number . " dengan metode pembayaran " . ($method == 1 ? 'Cash' : 'Transfer') . " sebesar Rp.$bayar dibayar.";
                 $userActivity->save();
 
                 $response = [
