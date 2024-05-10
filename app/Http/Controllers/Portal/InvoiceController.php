@@ -201,33 +201,8 @@ class InvoiceController extends Controller
                                 '</div>' .
                             '</div>';
                 })
-                
-                
-                
                 ->rawColumns(['invoice_number', 'invoice_status', 'customer', 'total', 'invoice_date', 'status', 'action'])
                 ->make(true); 
-        }
-    }
-
-    private function getStatusBadge($statusDescription)
-    {
-        switch ($statusDescription) {
-            case 'Draft':
-                return '<span class="badge badge-center rounded-pill bg-label-info w-px-30 h-px-30"><i class="bx bxs-save bx-xs"></i></span>'; // Icon dan warna untuk Draft
-            case 'Jatuh Tempo':
-                return '<span class="badge badge-center rounded-pill bg-label-danger w-px-30 h-px-30"><i class="bx bx-info-circle bx-xs"></i></span>'; // Icon dan warna untuk Jatuh Tempo
-            case 'Belum Bayar':
-                return '<span class="badge badge-center rounded-pill bg-label-warning w-px-30 h-px-30"><i class="bx bx-hourglass bx-xs"></i></span>'; // Icon dan warna untuk Belum Bayar
-            case 'Panjar':
-                return '<span class="badge badge-center rounded-pill bg-label-primary w-px-30 h-px-30"><i class="bx bx-adjust bx-xs"></i></span>'; // Icon dan warna untuk Panjar
-            case 'Lunas':
-                return '<span class="badge badge-center rounded-pill bg-label-success w-px-30 h-px-30"><i class="bx bx-badge-check bx-xs"></i></span>'; // Icon dan warna untuk Lunas
-            case 'Error':
-                return '<span class="badge badge-center rounded-pill bg-label-danger w-px-30 h-px-30"><i class="bx bx-down-arrow-circle bx-xs"></i></span>'; // Icon dan warna untuk Error
-            case 'Kadaluarsa':
-                return '<span class="badge badge-center rounded-pill bg-label-danger w-px-30 h-px-30"><i class="bx bx-message-alt-x bx-xs"></i></span>'; // Icon dan warna untuk Kadaluarsa
-            default:
-                return '<span class="badge badge-center rounded-pill bg-label-secondary w-px-30 h-px-30"><i class="bx bx-question-mark bx-xs"></i></span>'; // Icon dan warna default
         }
     }
 
@@ -1399,5 +1374,26 @@ class InvoiceController extends Controller
         return $cleanedInput;
     }
    
+    private function getStatusBadge($statusDescription)
+    {
+        switch ($statusDescription) {
+            case 'Draft':
+                return '<span class="badge badge-center rounded-pill bg-label-info w-px-30 h-px-30"><i class="bx bxs-save bx-xs"></i></span>'; // Icon dan warna untuk Draft
+            case 'Jatuh Tempo':
+                return '<span class="badge badge-center rounded-pill bg-label-danger w-px-30 h-px-30"><i class="bx bx-info-circle bx-xs"></i></span>'; // Icon dan warna untuk Jatuh Tempo
+            case 'Belum Bayar':
+                return '<span class="badge badge-center rounded-pill bg-label-warning w-px-30 h-px-30"><i class="bx bx-hourglass bx-xs"></i></span>'; // Icon dan warna untuk Belum Bayar
+            case 'Panjar':
+                return '<span class="badge badge-center rounded-pill bg-label-primary w-px-30 h-px-30"><i class="bx bx-adjust bx-xs"></i></span>'; // Icon dan warna untuk Panjar
+            case 'Lunas':
+                return '<span class="badge badge-center rounded-pill bg-label-success w-px-30 h-px-30"><i class="bx bx-badge-check bx-xs"></i></span>'; // Icon dan warna untuk Lunas
+            case 'Error':
+                return '<span class="badge badge-center rounded-pill bg-label-danger w-px-30 h-px-30"><i class="bx bx-down-arrow-circle bx-xs"></i></span>'; // Icon dan warna untuk Error
+            case 'Kadaluarsa':
+                return '<span class="badge badge-center rounded-pill bg-label-danger w-px-30 h-px-30"><i class="bx bx-message-alt-x bx-xs"></i></span>'; // Icon dan warna untuk Kadaluarsa
+            default:
+                return '<span class="badge badge-center rounded-pill bg-label-secondary w-px-30 h-px-30"><i class="bx bx-question-mark bx-xs"></i></span>'; // Icon dan warna default
+        }
+    }
     
 }

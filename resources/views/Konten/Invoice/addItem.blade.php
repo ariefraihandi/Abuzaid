@@ -369,315 +369,6 @@
       <!-- /Transaksi -->
     </div>
   </div>
-   
-  
- <!-- Modal metodebayar -->
-@foreach($invoices as $data)
-  <div class="modal fade" id="metodebayar{{ $data->invoice_number  }}" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered modal-simple">
-      <div class="modal-content p-3 p-md-5">
-        <div class="modal-body">
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-          <div class="text-center mb-4">
-            <h3 class="mb-2">Pilih Jenis Pembayaran</h3>
-            <p class="text-muted">
-              Pilih Metode Pembayaran Untuk Invoice No #{{ $data->invoice_number  }} 
-            </p>
-          </div>
-          <div class="row">
-            <div class="col-12 mb-3">
-              <div class="form-check custom-option custom-option-basic">
-                <label class="form-check-label custom-option-content ps-3" for="customRadioTemp1" data-bs-target="#cash{{ $data->invoice_number  }}" data-bs-toggle="modal">
-                  <input name="customRadioTemp" class="form-check-input d-none" type="radio" value="" id="customRadioTemp1" />
-                  <span class="d-flex align-items-start"><i class='bx bx-money bx-md me-3'></i>
-                    <span>
-                      <span class="custom-option-header">
-                        <span class="h4 mb-2">Cash</span>
-                      </span>
-                      <span class="custom-option-body">
-                        <span class="mb-0">
-                          Metode pembayaran Cash
-                        </span>
-                      </span>
-                    </span>
-                  </span>
-                </label>
-              </div>
-            </div>
-            <div class="col-12">
-              <div class="form-check custom-option custom-option-basic">
-                <label class="form-check-label custom-option-content ps-3" for="customRadioTemp2" data-bs-target="#transfer{{ $data->invoice_number  }}" data-bs-toggle="modal">
-                  <input name="customRadioTemp" class="form-check-input d-none" type="radio" value="" id="customRadioTemp2" />
-                  <span class="d-flex align-items-start"> <i class='bx bx-credit-card bx-md me-3'></i>
-                    <span>
-                      <span class="custom-option-header">
-                        <span class="h4 mb-2">Transfer</span>
-                      </span>
-                      <span class="custom-option-body">
-                        <span class="mb-0">
-                          Metode Pembayaran transfer
-                          </span>
-                      </span>
-                    </span>
-                  </span>
-                </label>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-@endforeach
-<!--/ Modal Metodebayar -->
-
-<!-- Modal Cash -->
-@foreach($invoices as $data)
-  <div class="modal fade" id="cash{{ $data->invoice_number }}" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-lg modal-dialog-centered modal-simple">
-    <div class="modal-content p-3 p-md-5">
-      <div class="modal-body">
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-        <div class="text-center mb-2">
-          <h3 class="mb-0">Masukkan Nominal Pembayaran</h3>
-        </div>
-        <form id="cashForm{{ $data->invoice_number }}" action="{{ route('bayarInvoice') }}" method="POST">
-          @csrf          
-          <div class="mb-4">
-            <label for="total_amount_display">Total Tagihan Invoice {{ $data->invoice_name }}:</label>
-            @if ($data->invoice_panjar_amount != 0)
-            <div class="input-group input-group-merge">
-              <span class="input-group-text">Rp.</span>
-              <input type="text" class="form-control" name="total_amount_display" id="total_amount_display{{ $data->invoice_number }}" value="{{ number_format($data->total_amount, 0, ',', '.') }}" readonly />
-              <span class="input-group-text">.00</span>
-            </div>                  
-            @else
-            <div class="input-group input-group-merge">
-              <span class="input-group-text">Rp.</span>
-              <input type="text" class="form-control" name="total_amount_display" id="total_amount_display{{ $data->invoice_number }}" value="{{ number_format($data->total_amount - $data->panjar_amount, 0, ',', '.') }}" readonly />
-              <span class="input-group-text">.00</span>
-            </div>
-            @endif
-          </div>
-          <div class="mb-4">
-            <label for="total_amount_input_cash{{ $data->invoice_number }}">Total Bayar:</label>
-            <div class="input-group input-group-merge">
-                <span class="input-group-text">Rp.</span>
-                <input type="text" class="form-control total-amount-input" oninput="formatCurrency(this, 'total_amount_input_cash{{ $data->invoice_number }}', {{ $data->total_amount }}, {{ $data->panjar_amount }}, 'sisa_cash_cash{{ $data->invoice_number }}'); updateSisa('total_amount_input_cash{{ $data->invoice_number }}', {{ $data->total_amount }}, {{ $data->panjar_amount }}, 'sisa_cash_cash{{ $data->invoice_number }}');" placeholder="100" name="total_amount_input" id="total_amount_input_cash{{ $data->invoice_number }}" value="" />
-                <span class="input-group-text">.00</span>
-            </div>
-        </div>
-        
-        <div class="mb-4">
-            <label for="sisa_cash_cash{{ $data->invoice_number }}">Sisa:</label>
-            <input type="text" class="form-control" name="sisa" id="sisa_cash_cash{{ $data->invoice_number }}" value="Rp. 0" readonly />
-        </div>
-          <input type="hidden" class="form-control" name="methode" value="1" />
-          <input type="hidden" class="form-control" name="invoice_number" value="{{ $data->invoice_number }}" />
-          <input type="hidden" name="uuid" id="uuid" value="{{ $customerUuid }}">
-
-          <div class="col-12 text-end">
-            <button type="button" class="btn btn-label-secondary me-sm-3 me-2 px-3 px-sm-4" data-bs-toggle="modal" data-bs-target="#metodebayar{{ $data->invoice_number }}">
-              <i class="bx bx-left-arrow-alt bx-xs me-1 scaleX-n1-rtl"></i>
-              <span class="align-middle">Back</span>
-            </button>
-            <button type="submit" class="btn btn-success px-3 px-sm-4">
-              <span class="align-middle">Bayar</span><i class="bx bx-money-withdraw bx-xs ms-1 scaleX-n1-rtl"></i>
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  </div>
-  </div>
-@endforeach
-<!--/ Modal Cash -->
-
-<!-- Modal Transfer -->
-@foreach($invoices as $data)
-  <div class="modal fade" id="transfer{{ $data->invoice_number }}" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-lg modal-dialog-centered modal-simple">
-    <div class="modal-content p-3 p-md-5">
-      <div class="modal-body">
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-        <div class="text-center mb-2">
-          <h3 class="mb-0">Masukkan Nominal Transfer</h3>
-        </div>
-        <form id="transferForm{{ $data->invoice_number }}" action="{{ route('bayarInvoice') }}" method="POST">
-          @csrf
-          <div class="mb-4">
-            <label for="total_amount_display">Total Tagihan Invoice {{ $data->invoice_name }}:</label>
-            @if ($data->invoice_panjar_amount != 0)
-            <div class="input-group input-group-merge">
-              <span class="input-group-text">Rp.</span>
-              <input type="text" class="form-control" name="total_amount_display" id="total_amount_display{{ $data->invoice_number }}" value="{{ number_format($data->total_amount, 0, ',', '.') }}" readonly />
-              <span class="input-group-text">.00</span>
-            </div>                  
-            @else
-            <div class="input-group input-group-merge">
-              <span class="input-group-text">Rp.</span>
-              <input type="text" class="form-control" name="total_amount_display" id="total_amount_display{{ $data->invoice_number }}" value="{{ number_format($data->total_amount - $data->panjar_amount, 0, ',', '.') }}" readonly />
-              <span class="input-group-text">.00</span>
-            </div>
-            @endif
-          </div>
-          <div class="mb-4">
-            <label for="total_amount_input_transfer{{ $data->invoice_number }}">Total Bayar:</label>
-            <div class="input-group input-group-merge">
-                <span class="input-group-text">Rp.</span>
-                <input type="text" class="form-control total-amount-input" oninput="formatCurrency(this, 'total_amount_input_transfer{{ $data->invoice_number }}', {{ $data->total_amount }}, {{ $data->panjar_amount }}, 'sisa_cash_transfer{{ $data->invoice_number }}'); updateSisa('total_amount_input_transfer{{ $data->invoice_number }}', {{ $data->total_amount }}, {{ $data->panjar_amount }}, 'sisa_cash_transfer{{ $data->invoice_number }}');" placeholder="100" name="total_amount_input" id="total_amount_input_transfer{{ $data->invoice_number }}" value="" />
-                <span class="input-group-text">.00</span>
-            </div>
-        </div>
-        
-        <div class="mb-4">
-            <label for="sisa_cash_transfer{{ $data->invoice_number }}">Sisa:</label>
-            <input type="text" class="form-control" name="sisa" id="sisa_cash_transfer{{ $data->invoice_number }}" value="Rp. 0" readonly />
-        </div>
-          <input type="hidden" class="form-control" name="methode" value="2" />
-          <input type="hidden" class="form-control" name="invoice_number" value="{{ $data->invoice_number }}" />
-          <input type="hidden" name="uuid" id="uuid" value="{{ $customerUuid }}">
-
-          <div class="col-12 text-end">
-            <button type="button" class="btn btn-label-secondary me-sm-3 me-2 px-3 px-sm-4" data-bs-toggle="modal" data-bs-target="#metodebayar{{ $data->invoice_number }}">
-              <i class="bx bx-left-arrow-alt bx-xs me-1 scaleX-n1-rtl"></i>
-              <span class="align-middle">Back</span>
-            </button>
-            <button type="submit" class="btn btn-success px-3 px-sm-4">
-              <span class="align-middle">Bayar</span><i class="bx bx-money-withdraw bx-xs ms-1 scaleX-n1-rtl"></i>
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  </div>
-  </div>
-@endforeach
-<!--/ Modal Transfer -->
-
-@foreach($transdetil as $item)
-  <div class="modal fade" id="editTransactionModal{{$item->id}}" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered1 modal-simple modal-add-new-transaction">
-      <div class="modal-content p-3 p-md-5">
-        <div class="modal-body">
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-          <div class="text-center mb-4">
-            <h3>Edit Transaction</h3>
-            <p>Add new transaction details</p>
-          </div>
-          <form id="addNewTransactionForm" class="row g-3" action="{{ route('editTransaction') }}" method="POST">
-            @csrf
-            <div class="col-12">
-              <label class="form-label" for="tanggalTransaksi">Transaction Date</label>
-              <input type="date" id="tanggalTransaksi" name="tanggalTransaksi" class="form-control" value="{{ \Carbon\Carbon::parse($item->transaction_date)->format('Y-m-d') }}" />
-            </div>
-            <div class="col-12">
-              <label class="form-label" for="amount">Jumlah</label>
-              <input type="text" id="amount" name="amount" class="form-control" value="{{number_format($item->transaction_amount),0}}" />
-            </div>
-          
-            <input type="hidden" class="form-control" id="id" name="id" value="{{$item->id}}" />
-            <input type="hidden" class="form-control" id="invoice_number" name="invoice_number" value="{{$item->reference_number}}" />
-            <div class="col-12 text-center">
-                <button type="submit" class="btn btn-primary me-sm-3 me-1 mt-3">Submit</button>
-                <button type="reset" class="btn btn-label-secondary btn-reset mt-3" data-bs-dismiss="modal" aria-label="Close">Cancel</button>
-            </div>
-          </form>
-        </div>
-      </div>
-    </div>
-  </div>
-@endforeach
-
-@foreach($itemInvoice as $it)
-  <!-- Modal Edit Item -->
-  <div class="modal fade" id="editModal{{ $it->id }}" tabindex="-1" aria-labelledby="editModalLabel{{ $it->id }}" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-xl">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title" id="editModalLabel{{ $it->id }}">Edit Item</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-        </div>
-        <div class="modal-body">
-          <!-- Your form goes here -->
-          <form class="source-item py-sm-3" id="editForm{{ $it->id }}" action="{{ route('updateItem') }}" method="post">
-            @csrf
-            <div class="mb-3">
-              <div class="d-flex border rounded position-relative pe-0">
-                <div class="row w-100 m-0 p-3">
-                  <div class="col-md-3 col-12 mb-md-0 mb-3 ps-md-0">
-                    <p class="mb-2">Item</p>
-                    <div class="mb-3"></div>
-                    <input type="text" class="form-control item-name mb-2" name="kode_barang" id="kode_barang" value="{{ $it->kode_barang }}" placeholder="Kode Barang / Jasa">
-                    <input type="text" class="form-control item-name mb-2" name="barang" id="barang" value="{{ $it->barang }}" placeholder="Barang / Jasa">
-                    <textarea class="form-control mb-2" name="deskripsi" id="deskripsi" rows="2" placeholder="Deskripsi">{{ $it->deskripsi }}</textarea>
-                    <div class="col-12">
-                      <span>Ukuran:</span>
-                      <div class="d-flex align-items-center">
-                        <div class="input-group input-group-merge me-2">
-                          <input type="text" class="form-control item-code" name="ukura" id="ukura" value="{{ $it->ukurana }}" oninput="calculateTotal()">
-                          <span class="input-group-text">cm</span>
-                        </div>
-                        <span class="me-2">x</span>
-                        <div class="input-group input-group-merge">
-                          <input type="text" class="form-control item-code" name="ukurb" id="ukurb" value="{{ $it->ukuranb }}" oninput="calculateTotal()">
-                          <span class="input-group-text">cm</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="col-md-3 col-12 mb-md-0 mb-3">
-                    <p class="mb-2">Cost</p>
-                    <div class="input-group input-group-merge">
-                      <span class="input-group-text">Rp</span>
-                      <input type="text" class="form-control" name="satuan" id="satuan" value="{{ number_format($it->harga_satuan), 0 }}" placeholder="100" />
-                      <span class="input-group-text">.00</span>
-                    </div>
-                    <div>
-                      <span>Discount:</span>
-                      <div class="input-group input-group-merge">
-                        <span class="input-group-text">Rp</span>
-                        <input type="text" class="form-control" name="disc" id="disc" value="{{ $it->discount }}">
-                        <span class="input-group-text">.00</span>
-                      </div>
-                      <span>Pajak:</span>
-                      <div class="input-group input-group-merge">
-                        <input type="text" class="form-control" name="pajak" id="pajak" value="{{ $it->tax }}"">
-                        <span class="input-group-text">%</span>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="col-md-3 col-12 mb-md-0 mb-3">
-                    <p class="mb-2">Qty</p>
-                    <input type="number" class="form-control item-code mb-2" name="jumlah" id="jumlah" value="{{ $it->qty }}" placeholder="1" />
-                  </div>
-                  <div class="col-md-3 col-12 mb-md-0 mb-3">
-                    <p class="mb-2">Sub Total</p>
-                    <div class="input-group input-group-merge">
-                      <span class="input-group-text">Rp</span>
-                      <input type="text" class="form-control" name="sub_total" id="sub_total" readonly value="{{ number_format((($it->harga_satuan * $it->qty * $it->ukuran) - $it->discount) * $it->tax + ($it->harga_satuan * $it->qty * $it->ukuran) - $it->discount, 0) }}" placeholder="100" />
-                      <span class="input-group-text">.00</span>                                         
-                    </div>
-                  </div>
-                  <input type="hidden" class="form-control item-name mb-2" name="id" id="id" value="{{ $it->id }}">
-                  <input type="hidden" name="invoice_id" id="invoice_id" value="{{ $invoiceNumber }}">
-                  <input type="hidden" name="uuid" id="uuid" value="{{ $customerUuid }}">
-                </div>
-              </div>
-            </div>
-            <div class="row">
-              <div class="col-12">
-                <button type="submit" class="btn btn-success btn-save">Update Item</button>
-              </div>
-            </div>
-          </form>
-        </div>
-      </div>
-    </div>
-  </div>
-  <!-- //Modal Edit Item -->
-@endforeach
-
 @endsection
 
 @push('footer-script')  
@@ -691,39 +382,39 @@
     <script src="{{ asset('assets') }}/js/addItemConfig.js"></script>
     <script src="{{ asset('assets') }}/js/app-invoiceitem-add.js"></script>
     <script>
-   function formatNumberInput(inputElement) {
-    var value = inputElement.value.replace(/[^\d]/g, ''); // Hapus semua karakter kecuali angka
-    var formattedValue = parseFloat(value).toLocaleString('en-US'); // Format nilai dengan tanda koma sebagai separator desimal
-    inputElement.value = formattedValue; // Tempelkan kembali nilai yang diformat ke dalam input
-}
-
-
-    
-      function calculateSubTotal() {
-        // Ambil nilai input
-        var ukuranA = (parseFloat(document.getElementById('ukura').value) || 0) / 100;
-        var ukuranB = (parseFloat(document.getElementById('ukurb').value) || 0) / 100;
-        var hargaSatuanInput = document.getElementById('satuan');
-        formatNumberInput(hargaSatuanInput); // Format kembali nilai input harga satuan
-        var hargaSatuan = parseFloat(hargaSatuanInput.value.replace(/[^\d.-]+/g, '')) || 0; // Perhatikan penggunaan ekspresi reguler yang berbeda di sini
-        var discount = parseFloat(document.getElementById('disc').value.replace(/[^\d.-]+/g, '')) || 0;
-        var tax = parseFloat(document.getElementById('pajak').value) || 0;
-        var qty = parseInt(document.getElementById('jumlah').value) || 0;
-    
-        // Hitung subtotal
-        var subTotal = (((hargaSatuan * qty * (ukuranA * ukuranB)) - discount) * tax + (hargaSatuan * qty * (ukuranA * ukuranB)) - discount);
-    
-        // Tempelkan hasil ke input subtotal
-        document.getElementById('sub_total').value = subTotal.toLocaleString('id-ID', { maximumFractionDigits: 0 });
+      function formatNumberInput(inputElement) {
+        var value = inputElement.value.replace(/[^\d]/g, ''); // Hapus semua karakter kecuali angka
+        var formattedValue = parseFloat(value).toLocaleString('en-US'); // Format nilai dengan tanda koma sebagai separator desimal
+        inputElement.value = formattedValue; // Tempelkan kembali nilai yang diformat ke dalam input
       }
-    
-      // Panggil fungsi calculateSubTotal saat ada perubahan pada input yang relevan
-      document.getElementById('ukura').addEventListener('input', calculateSubTotal);
-      document.getElementById('ukurb').addEventListener('input', calculateSubTotal);
-      document.getElementById('satuan').addEventListener('input', calculateSubTotal);
-      document.getElementById('disc').addEventListener('input', calculateSubTotal);
-      document.getElementById('pajak').addEventListener('input', calculateSubTotal);
-      document.getElementById('jumlah').addEventListener('input', calculateSubTotal);
+
+
+        
+          function calculateSubTotal() {
+            // Ambil nilai input
+            var ukuranA = (parseFloat(document.getElementById('ukura').value) || 0) / 100;
+            var ukuranB = (parseFloat(document.getElementById('ukurb').value) || 0) / 100;
+            var hargaSatuanInput = document.getElementById('satuan');
+            formatNumberInput(hargaSatuanInput); // Format kembali nilai input harga satuan
+            var hargaSatuan = parseFloat(hargaSatuanInput.value.replace(/[^\d.-]+/g, '')) || 0; // Perhatikan penggunaan ekspresi reguler yang berbeda di sini
+            var discount = parseFloat(document.getElementById('disc').value.replace(/[^\d.-]+/g, '')) || 0;
+            var tax = parseFloat(document.getElementById('pajak').value) || 0;
+            var qty = parseInt(document.getElementById('jumlah').value) || 0;
+        
+            // Hitung subtotal
+            var subTotal = (((hargaSatuan * qty * (ukuranA * ukuranB)) - discount) * tax + (hargaSatuan * qty * (ukuranA * ukuranB)) - discount);
+        
+            // Tempelkan hasil ke input subtotal
+            document.getElementById('sub_total').value = subTotal.toLocaleString('id-ID', { maximumFractionDigits: 0 });
+          }
+        
+          // Panggil fungsi calculateSubTotal saat ada perubahan pada input yang relevan
+          document.getElementById('ukura').addEventListener('input', calculateSubTotal);
+          document.getElementById('ukurb').addEventListener('input', calculateSubTotal);
+          document.getElementById('satuan').addEventListener('input', calculateSubTotal);
+          document.getElementById('disc').addEventListener('input', calculateSubTotal);
+          document.getElementById('pajak').addEventListener('input', calculateSubTotal);
+          document.getElementById('jumlah').addEventListener('input', calculateSubTotal);
     </script>
     
     <script>
