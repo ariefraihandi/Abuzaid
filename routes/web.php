@@ -52,14 +52,13 @@ Route::middleware(['auth'])->group(function () {
     //!!invoice fix route
 
 
-    //item fix route
-    // Route::get('/get-items',            [InvoiceController::class, 'getInvoiceItems'])->name('get.invoice.items');
-        Route::post('item-invoices',        [InvoiceController::class, 'itemStore'])->name('addItemInvoice');
-        Route::post('updateItem/',          [InvoiceController::class, 'updateItem'])->name('updateItem'); //NF
-        Route::get('/get-items/{invNumber}',[InvoiceController::class, 'getInvoiceItems'])->name('get.invoice.items');
-        Route::get('delete-item/',          [InvoiceController::class, 'deleteItem'])->name('delete.invoice');
-        Route::get('/edit-items/{itemId}',  [InvoiceController::class, 'getItemById'])->name('get.items.byId');
-        Route::get('itemData/{ItemId}',     [InvoiceController::class, 'getInvoiceItemData'])->name('getId.Item');
+    //item fix route        
+        Route::post('item-invoices',            [InvoiceController::class, 'itemStore'])->name('addItemInvoice');
+        Route::post('updateItem/',              [InvoiceController::class, 'updateItem'])->name('updateItem'); //NF
+        Route::get('/get-items/{invNumber}',    [InvoiceController::class, 'getInvoiceItems'])->name('get.invoice.items');
+        Route::get('delete-item/',              [InvoiceController::class, 'deleteItem'])->name('delete.invoice');
+        Route::get('/edit-items/{itemId}',      [InvoiceController::class, 'getItemById'])->name('get.items.byId');
+        Route::get('itemData/{ItemId}',         [InvoiceController::class, 'getInvoiceItemData'])->name('getId.Item');
     //!!item fix route
 
     // fix keuangan

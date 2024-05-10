@@ -1,11 +1,11 @@
 @extends('Index/app')
 
 @push('head-script')
+<link rel="stylesheet" href="{{ asset('assets') }}/vendor/libs/perfect-scrollbar/perfect-scrollbar.css" />
+<link rel="stylesheet" href="{{ asset('assets') }}/vendor/libs/typeahead-js/typeahead.css" />
   <link rel="stylesheet" href="{{ asset('assets') }}/vendor/libs/datatables-bs5/datatables.bootstrap5.css" />
   <link rel="stylesheet" href="{{ asset('assets') }}/vendor/libs/datatables-responsive-bs5/responsive.bootstrap5.css" />
   <link rel="stylesheet" href="{{ asset('assets') }}/vendor/libs/datatables-buttons-bs5/buttons.bootstrap5.css" />
-  <link rel="stylesheet" href="{{ asset('assets') }}/vendor/libs/perfect-scrollbar/perfect-scrollbar.css" />
-  <link rel="stylesheet" href="{{ asset('assets') }}/vendor/libs/typeahead-js/typeahead.css" />
   <link rel="stylesheet" href="{{ asset('assets') }}/vendor/css/pages/app-invoice.css" />
   <link rel="stylesheet" href="{{ asset('assets') }}/vendor/libs/select2/select2.css" />
   <link rel="stylesheet" href="{{ asset('assets') }}/vendor/libs/animate-css/animate.css" />
@@ -97,71 +97,34 @@
                       <td class="pe-3">No Rek:</td>
                       <td>7222377848</td>
                     </tr>
-                    
                   </tbody>
                 </table>
               </div>
             </div>
             <hr class="mx-n4" />
-            @if($itemInvoice->isNotEmpty())
             <div class="card">
                 <div class="card-datatable table-responsive">
-                  <table class="table border-top" style="text-align: center; font-size: 0.8rem;">
-                    <thead>
-                        <tr>
-                            <th style="text-align: center; font-size: 0.8rem;">No</th>
-                            <th style="text-align: center; font-size: 0.8rem;">Deskripsi</th>
-                            <th style="text-align: center; font-size: 0.8rem;">Action</th>
-                            <th style="text-align: center; font-size: 0.8rem;">Ukuran</th>
-                            <th style="text-align: center; font-size: 0.8rem;">Volume</th>
-                            <th style="text-align: center; font-size: 0.8rem;">QTY</th>
-                            <th style="text-align: center; font-size: 0.8rem;">Harga Satuan</th>
-                            <th style="text-align: center; font-size: 0.8rem;">Disc</th>
-                            <th style="text-align: center; font-size: 0.8rem;">Sub Total</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($itemInvoice as $index => $item)
-                        <tr>
-                            <td>{{ $index + 1 }}</td>
-                            <td>{{ $item->deskripsi }}</td>
-                            <td>
-                                <a href="javascript:;" class="text-body" data-bs-toggle="modal" data-bs-target="#editModal{{ $item->id }}" data-bs-placement="top" title="Edit Item">
-                                  <i class="bx bx-edit bx-fw"></i>
-                                </a>
-                                <a href="javascript:;" class="btn-open-delete-confirmation text-body" data-bs-toggle="tooltip" data-bs-placement="top" title="Hapus Item" data-uuid="{{ $item->id }}" onclick="return confirmDelete('/delete-item?itemId={{ $item->id }}', '{{ $item->barang }}')">
-                                  <i class="bx bx-trash bx-fw"></i>
-                              </a>
-                              
-                            </td>
-                            <td>
-                                @if ($item->ukurana == 0 || $item->ukuranb == 0)
-                                -
-                                @else
-                                {{ $item->ukurana/100 }} x {{ $item->ukuranb/100 }} m²
-                                @endif
-                            </td>
-                            <td>
-                                @if ($item->ukurana == 0 || $item->ukuranb == 0)
-                                -
-                                @else
-                                {{ $item->ukuran }} m²
-                                @endif
-                            </td>
-                            <td>{{ $item->qty }}</td>
-                            <td>Rp.{{ number_format($item->harga_satuan, 0) }}</td>
-                            <td>Rp.{{ number_format($item->discount, 0) }}</td>
-                            <td>Rp.{{ number_format((($item->harga_satuan * $item->qty * $item->ukuran) - $item->discount) * $item->tax + ($item->harga_satuan * $item->qty * $item->ukuran) - $item->discount, 0) }}</td>
-                        </tr>
-                        @endforeach
-                    </tbody>
-                </table>
+                 
+                <table id="example" class="table border-top" style="text-align: center; font-size: 0.8rem;">
+                  <thead>
+                      <tr>
+                          <th>No</th>
+                          <th>Deskripsi</th>
+                          <th>Action</th>
+                          <th>Ukuran</th>
+                          <th>Volume</th>
+                          <th>QTY</th>
+                          <th>Harga Satuan</th>
+                          <th>Disc</th>
+                          <th>Sub Total</th>
+                      </tr>
+                  </thead>
+              </table>
                 
                 </div>
             </div>
             <hr class="my-4 mx-n4" />
-            @endif
-            
+              
             <form class="source-item py-sm-3" id="myForm" action="{{ route('addItemInvoice') }}" method="post">
               @csrf
               <div class="mb-3">
@@ -369,6 +332,81 @@
       <!-- /Transaksi -->
     </div>
   </div>
+  
+<!-- Modal metodebayar -->
+  @foreach($invoices as $data)
+    <div class="modal fade" id="metodebayar{{ $data->invoice_number  }}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-simple">
+            <div class="modal-content p-3 p-md-5">
+                <div class="modal-body">
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <div class="text-center mb-4">
+                        <h3 class="mb-2">Bayar Tagihan </h3>                    
+                        <p for="total_amount_display">Total Invoice {{ $data->invoice_name }} No #{{ $data->invoice_number  }}</p>
+                        
+                          @if ($data->invoice_panjar_amount != 0)
+                          <h3>Tagihan Rp. {{ number_format($data->total_amount, 0, ',', '.') }}</h3>
+                          @else
+                          <h3>Tagihan Rp. {{ number_format($data->total_amount - $data->panjar_amount, 0, ',', '.') }}</h3>
+                          @endif
+                
+                    </div>
+                    
+                    <form id="cashForm{{ $data->invoice_number }}" action="{{ route('bayarInvoice') }}" method="POST">
+                        @csrf
+                        <div class="row mb-4">
+                        
+                          <div class="col-md mb-md-0 mb-3">
+                              <div class="form-check custom-option custom-option-icon">
+                                  <label class="form-check-label custom-option-content" for="customRadioCash{{ $data->invoice_number }}">
+                                      <span class="custom-option-body">
+                                          <i class="bx bx-money"></i>
+                                          <span class="custom-option-title">Cash</span>
+                                      </span>
+                                      <input name="customRadioTemp" class="form-check-input" type="radio" value="1" id="customRadioCash{{ $data->invoice_number }}" required />
+                                  </label>
+                              </div>
+                          </div>
+                          <div class="col-md mb-md-0 mb-3">
+                              <div class="form-check custom-option custom-option-icon">
+                                  <label class="form-check-label custom-option-content" for="customRadioTransfer{{ $data->invoice_number }}">
+                                      <span class="custom-option-body">
+                                          <i class="bx bx-credit-card"></i>
+                                          <span class="custom-option-title">Transfer</span>
+                                      </span>
+                                      <input name="customRadioTemp" class="form-check-input" type="radio" value="2" id="customRadioTransfer{{ $data->invoice_number }}" required />
+                                  </label>
+                              </div>
+                          </div>
+                        </div>                  
+                      <!-- Inputan untuk total bayar -->
+                      <div class="mb-4">
+                        <label for="total_amount_input_cash{{ $data->invoice_number }}">Total Bayar:</label>
+                        <div class="input-group input-group-merge">
+                            <span class="input-group-text">Rp.</span>
+                            <input type="text" class="form-control total-amount-input" oninput="formatCurrency(this, 'total_amount_input_cash{{ $data->invoice_number }}', {{ $data->total_amount }}, {{ $data->panjar_amount }}, 'sisa_cash_cash{{ $data->invoice_number }}'); updateSisa('total_amount_input_cash{{ $data->invoice_number }}', {{ $data->total_amount }}, {{ $data->panjar_amount }}, 'sisa_cash_cash{{ $data->invoice_number }}');" placeholder="100" name="total_amount_input" id="total_amount_input_cash{{ $data->invoice_number }}" value="" />
+                            <span class="input-group-text">.00</span>
+                        </div>
+                      </div>
+                      <!-- Inputan untuk sisa pembayaran -->
+                      <div class="mb-4">
+                        <label for="sisa_cash_cash{{ $data->invoice_number }}">Sisa:</label>
+                        <input type="text" class="form-control" name="sisa" id="sisa_cash_cash{{ $data->invoice_number }}" value="Rp. 0" readonly />
+                      </div>
+                      <input type="hidden" class="form-control" name="invoice_number" value="{{ $data->invoice_number }}" />
+                      <input type="hidden" name="uuid" id="uuid" value="{{ $customerUuid }}">
+                      <input type="hidden" name="total_amount" id="total_amount" value="{{ number_format($data->total_amount, 0, ',', '.') }}">
+                      <button type="submit" class="btn btn-success px-3 px-sm-4">
+                        <span class="align-middle">Bayar</span><i class="bx bx-money-withdraw bx-xs ms-1 scaleX-n1-rtl"></i>
+                      </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+  @endforeach
+<!--/ Modal Metodebayar -->
+
 @endsection
 
 @push('footer-script')  
@@ -386,37 +424,59 @@
         var value = inputElement.value.replace(/[^\d]/g, ''); // Hapus semua karakter kecuali angka
         var formattedValue = parseFloat(value).toLocaleString('en-US'); // Format nilai dengan tanda koma sebagai separator desimal
         inputElement.value = formattedValue; // Tempelkan kembali nilai yang diformat ke dalam input
-      }
-
-
-        
-          function calculateSubTotal() {
-            // Ambil nilai input
-            var ukuranA = (parseFloat(document.getElementById('ukura').value) || 0) / 100;
-            var ukuranB = (parseFloat(document.getElementById('ukurb').value) || 0) / 100;
-            var hargaSatuanInput = document.getElementById('satuan');
-            formatNumberInput(hargaSatuanInput); // Format kembali nilai input harga satuan
-            var hargaSatuan = parseFloat(hargaSatuanInput.value.replace(/[^\d.-]+/g, '')) || 0; // Perhatikan penggunaan ekspresi reguler yang berbeda di sini
-            var discount = parseFloat(document.getElementById('disc').value.replace(/[^\d.-]+/g, '')) || 0;
-            var tax = parseFloat(document.getElementById('pajak').value) || 0;
-            var qty = parseInt(document.getElementById('jumlah').value) || 0;
-        
-            // Hitung subtotal
-            var subTotal = (((hargaSatuan * qty * (ukuranA * ukuranB)) - discount) * tax + (hargaSatuan * qty * (ukuranA * ukuranB)) - discount);
-        
-            // Tempelkan hasil ke input subtotal
-            document.getElementById('sub_total').value = subTotal.toLocaleString('id-ID', { maximumFractionDigits: 0 });
-          }
-        
-          // Panggil fungsi calculateSubTotal saat ada perubahan pada input yang relevan
-          document.getElementById('ukura').addEventListener('input', calculateSubTotal);
-          document.getElementById('ukurb').addEventListener('input', calculateSubTotal);
-          document.getElementById('satuan').addEventListener('input', calculateSubTotal);
-          document.getElementById('disc').addEventListener('input', calculateSubTotal);
-          document.getElementById('pajak').addEventListener('input', calculateSubTotal);
-          document.getElementById('jumlah').addEventListener('input', calculateSubTotal);
-    </script>
+      } 
+      function calculateSubTotal() {
+        // Ambil nilai input
+        var ukuranA = (parseFloat(document.getElementById('ukura').value) || 0) / 100;
+        var ukuranB = (parseFloat(document.getElementById('ukurb').value) || 0) / 100;
+        var hargaSatuanInput = document.getElementById('satuan');
+        formatNumberInput(hargaSatuanInput); // Format kembali nilai input harga satuan
+        var hargaSatuan = parseFloat(hargaSatuanInput.value.replace(/[^\d.-]+/g, '')) || 0; // Perhatikan penggunaan ekspresi reguler yang berbeda di sini
+        var discount = parseFloat(document.getElementById('disc').value.replace(/[^\d.-]+/g, '')) || 0;
+        var tax = parseFloat(document.getElementById('pajak').value) || 0;
+        var qty = parseInt(document.getElementById('jumlah').value) || 0;
     
+        // Hitung subtotal
+        var subTotal = (((hargaSatuan * qty * (ukuranA * ukuranB)) - discount) * tax + (hargaSatuan * qty * (ukuranA * ukuranB)) - discount);
+    
+        // Tempelkan hasil ke input subtotal
+        document.getElementById('sub_total').value = subTotal.toLocaleString('id-ID', { maximumFractionDigits: 0 });
+      }
+      document.getElementById('ukura').addEventListener('input', calculateSubTotal);
+      document.getElementById('ukurb').addEventListener('input', calculateSubTotal);
+      document.getElementById('satuan').addEventListener('input', calculateSubTotal);
+      document.getElementById('disc').addEventListener('input', calculateSubTotal);
+      document.getElementById('pajak').addEventListener('input', calculateSubTotal);
+      document.getElementById('jumlah').addEventListener('input', calculateSubTotal);
+    
+
+    </script>
+    <script>
+      $(document).ready(function() {
+          $('#example').DataTable({
+              processing: true,
+              serverSide: true,
+              searching: true,
+              ordering: false,
+              ajax: {
+                  url: '{{ route('get.invoice.items', ['invNumber' => $invoiceNumber]) }}',
+                  type: 'GET'
+              },
+              columns: [
+                  { data: 'no', name: 'no' },
+                  { data: 'deskripsi', name: 'deskripsi' },
+                  { data: 'action', name: 'action' },
+                  { data: 'ukuran', name: 'ukuran' },
+                  { data: 'volume', name: 'volume' },
+                  { data: 'qty', name: 'qty' },
+                  { data: 'harga_satuan', name: 'harga_satuan' },
+                  { data: 'disc', name: 'disc' },
+                  { data: 'sub_total', name: 'sub_total' },
+              ]
+          });
+      });
+  </script>
+  
     <script>
         var invoiceNumber = '{{ $invoiceNumber }}';
         @if(session('response'))

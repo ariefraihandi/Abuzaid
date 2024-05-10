@@ -206,6 +206,67 @@ class InvoiceController extends Controller
         }
     }
 
+    public function getInvoiceItems($invNumber)
+    {
+        try {
+            $invoice = ItemInvoice::where('invoice_id', $invNumber)->first();
+
+            if (!$invoice) {
+                return response()->json(['error' => 'Invoice not found.'], 404);
+            }
+            if (request()->ajax()) {
+                $items = $invoice->items;
+                $counter = 0;
+                return DataTables::of($items)
+                    ->addColumn('no', function ($item) use (&$counter) {
+                        $counter++;
+                        return $counter;
+                    })
+                    ->addColumn('deskripsi', function ($item) {
+                        return $item->deskripsi; 
+                    })
+                    ->addColumn('action', function ($item) {
+                        return '<a href="javascript:;" class="text-body" data-bs-toggle="modal" data-bs-target="#editModal' . $item->id . '" data-bs-placement="top" title="Edit Item"><i class="bx bx-edit bx-fw"></i></a>' .
+                               '<a href="javascript:;" class="btn-open-delete-confirmation text-body" data-bs-toggle="tooltip" data-bs-placement="top" title="Hapus Item" data-uuid="' . $item->id . '" onclick="return confirmDelete(\'/delete-item?itemId=' . $item->id . '\', \'' . $item->barang . '\')"><i class="bx bx-trash bx-fw"></i></a>';
+                    })
+                    
+                    ->addColumn('ukuran', function ($item) {
+                        if ($item->ukurana == 0 || $item->ukuranb == 0) {
+                            return '-'; // Jika salah satu ukuran nol, kembalikan tanda strip
+                        } else {
+                            return $item->ukurana/100 . ' x ' . $item->ukuranb/100 . ' m²'; // Format ukuran sesuai kebutuhan
+                        }
+                    })
+                    ->addColumn('volume', function ($item) {
+                        if ($item->ukurana == 0 || $item->ukuranb == 0) {
+                            return '-'; // Jika salah satu ukuran nol, kembalikan tanda strip
+                        } else {
+                            $volume = ($item->ukurana/100) * ($item->ukuranb/100); // Hitung volume dari ukuran
+                            return $volume . ' m²'; // Format volume dengan satuan meter persegi
+                        }
+                    })
+                    ->addColumn('qty', function ($item) {
+                        return $item->qty; // Contoh kolom qty
+                    })
+                    ->addColumn('harga_satuan', function ($item) {
+                        return 'Rp. ' . number_format($item->harga_satuan, 0, ',', '.');
+                    })                    
+                    ->addColumn('disc', function ($item) {
+                        return 'Rp. ' . number_format($item->disc, 0, ',', '.');
+                    })                                        
+                    ->addColumn('sub_total', function ($item) {
+                        $subtotal = (($item->harga_satuan * $item->qty * $item->ukuran) - $item->discount) * $item->tax + ($item->harga_satuan * $item->qty * $item->ukuran) - $item->discount;
+                        return 'Rp. ' . number_format($subtotal, 0, ',', '.');
+                    })                                                     
+                    ->rawColumns(['action']) // Tetapkan kolom aksi sebagai HTML mentah
+                    ->make(true);
+            }
+        
+        } catch (\Exception $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+
     public function getInvoiceItemData($itemId)
     {
         try {
@@ -226,24 +287,10 @@ class InvoiceController extends Controller
         }
     }
 
-    public function getInvoiceItems($invNumber)
-    {
-        try {
-            // Cari invoice berdasarkan nomor invoice
-            $invoice = ItemInvoice::where('invoice_id', $invNumber)->first();
 
-            if (!$invoice) {
-                return response()->json(['error' => 'Invoice not found.'], 404);
-            }
 
-            // Ambil data item dari invoice
-            $items = $invoice->items;
+    
 
-            return response()->json(['data' => $items]);
-        } catch (\Exception $e) {
-            return response()->json(['error' => $e->getMessage()], 500);
-        }
-    }
 
     public function getItemById($itemId)
     {
@@ -516,18 +563,18 @@ class InvoiceController extends Controller
             $roleData = UserRole::where('id', $user->role)->first();
         //!System
 
-        $invoiceNumber  = $request->query('invoiceNumber');
-        $customerUuid   = $request->query('customerUuid');
+        $invoiceNumber              = $request->query('invoiceNumber');
+        $customerUuid               = $request->query('customerUuid');
         
-        $customer       = Customer::where('uuid', $customerUuid)->first();
-        $invoice        = Invoice::where('invoice_number', $invoiceNumber)->first();       
-        $itemInvoice    = ItemInvoice::where('invoice_id', $invoiceNumber)->get();
-        $invoiceData    = Invoice::where('invoice_number', $invoiceNumber)->get();
-        $transaction    = FinancialTransaction::where('reference_number', $invoiceNumber)->get();
-        $transdetil     = FinancialTransaction::all();
-        $products       = Product::all();
+        $customer                   = Customer::where('uuid', $customerUuid)->first();
+        $invoice                    = Invoice::where('invoice_number', $invoiceNumber)->first();       
+        $itemInvoice                = ItemInvoice::where('invoice_id', $invoiceNumber)->get();
+        $invoiceData                = Invoice::where('invoice_number', $invoiceNumber)->get();
+        $transaction                = FinancialTransaction::where('reference_number', $invoiceNumber)->get();
+        $transdetil                 = FinancialTransaction::all();
+        $products                   = Product::all();
 
-        if (!$customer || !$invoice) {
+        if (!$customer || !$invoiceData) {
             return redirect()->route('invoice.list')->with('response', [
                 'success' => false,
                 'message' => (!$customer ? 'Pelanggan' : 'Faktur') . ' tidak ditemukan.',
@@ -541,7 +588,7 @@ class InvoiceController extends Controller
 
         $formatDueDate      = Carbon::createFromFormat('Y-m-d H:i:s', $dueDate)->format('Y-m-d');
         $formatCreated_at   = Carbon::createFromFormat('Y-m-d H:i:s', $created_at)->format('Y-m-d');
-        $format_amount      = "Rp. " . number_format($total_amount, 2);
+        $format_amount      = "Rp. " . number_format($total_amount, 0);
         $format_panjar      = "Rp. " . number_format($panjar_amount, 2);
         $subtotal           = $itemInvoice->sum(function ($item) {return $item->harga_satuan * $item->qty * $item->ukuran;});
         $discount           = $itemInvoice->sum(function ($item) {return $item->discount;});
@@ -564,17 +611,19 @@ class InvoiceController extends Controller
             'menus'             => $menus,
             'subMenus'          => $subMenus,
             'childSubMenus'     => $childSubMenus,
-            'invoiceNumber' => $invoiceNumber,
-            'customerUuid'  => $customerUuid,
+            'invoiceNumber'     => $invoiceNumber,
+            'customerUuid'      => $customerUuid,
+            'created_at'        => $formatCreated_at,
+            'dueDate'           => $formatDueDate,
+            'customerData'      => $customer,
+
+            
             'invoiceData'   => $invoice,
             'invoices'      => $invoiceData,
             'itemInvoice'   => $itemInvoice,
-            'dueDate'       => $formatDueDate,
             'transactions'  => $transaction,
             'transdetil'    => $transdetil,
-            'created_at'    => $formatCreated_at,
             'total_amount'  => $format_amount,
-            'customerData'  => $customer,
             'note'          => $invoice->additional_notes,
             'products'      => $products,
             'subtotal'      => $format_subtotal,
@@ -1057,7 +1106,7 @@ class InvoiceController extends Controller
     {        
         try {
             $request->validate([
-                'total_amount_input' => 'required',
+                'total_amount' => 'required',
                 'invoice_number' => 'required|exists:invoices,invoice_number',
             ]);
             
@@ -1066,7 +1115,7 @@ class InvoiceController extends Controller
             $invoice = Invoice::where('invoice_number', $request->input('invoice_number'))->firstOrFail();
 
             $totalAmountInput = $this->cleanNumericInput($request->input('total_amount_input'));
-            $totalAmountDisplay = $this->cleanNumericInput($request->input('total_amount_display'));
+            $totalAmountDisplay = $this->cleanNumericInput($request->input('total_amount'));
 
             // dd($totalAmountInput,  $totalAmountDisplay);
             $method = $request->input('methode');
