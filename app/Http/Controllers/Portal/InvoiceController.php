@@ -35,7 +35,7 @@ class InvoiceController extends Controller
     public function getAllInvoices(Request $request)
     {
         if ($request->ajax()) {
-            $invoices = Invoice::with('customer')->get(); 
+            $invoices = Invoice::with('customer')->orderByDesc('created_at')->get(); // Urutkan data berdasarkan tanggal pembuatan secara descending
             $counter = 0; // Initialize counter variable
             return DataTables::of($invoices)
                 ->addColumn('no', function ($invoice) use (&$counter) {
