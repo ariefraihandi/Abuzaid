@@ -420,7 +420,6 @@
 @push('footer-Sec-script')
     <script src="{{ asset('assets') }}/js/addItemConfig.js"></script>
     <script src="{{ asset('assets') }}/js/app-invoiceitem-add.js"></script>
-    
     <script>
       $(document).ready(function() {
           $('#example').DataTable({

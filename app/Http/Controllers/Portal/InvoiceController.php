@@ -226,7 +226,7 @@ class InvoiceController extends Controller
                         return $item->deskripsi; 
                     })
                     ->addColumn('action', function ($item) {
-                        return '<a href="javascript:;" class="text-body" data-bs-toggle="modal" data-bs-target="#editModal' . $item->id . '" data-bs-placement="top" title="Edit Item"><i class="bx bx-edit bx-fw"></i></a>' .
+                        return '<a href="/invoice/edit?invoiceNumber=' . $item->invoice_id . '&itemId=' . $item->id . '" data-bs-toggle="tooltip" class="text-body" data-bs-placement="top" title="Edit"><i class="bx bxs-message-square-edit mx-1"></i></a>'.
                                '<a href="javascript:;" class="btn-open-delete-confirmation text-body" data-bs-toggle="tooltip" data-bs-placement="top" title="Hapus Item" data-uuid="' . $item->id . '" onclick="return confirmDelete(\'/delete-item?itemId=' . $item->id . '\', \'' . $item->barang . '\')"><i class="bx bx-trash bx-fw"></i></a>';
                     })
                     
@@ -466,8 +466,7 @@ class InvoiceController extends Controller
             'unTotalPercentage'         => $unTotalPercentage,
         ];
     
-        return view('Konten/Invoice/invoicelist', $additionalData);
-        // return view('Konten/Invoice/InvoiceIndex', $additionalData);
+        return view('Konten/Invoice/invoicelist', $additionalData);        
     }
 
     public function addItem(Request $request)
@@ -574,10 +573,10 @@ class InvoiceController extends Controller
         $transdetil                 = FinancialTransaction::all();
         $products                   = Product::all();
 
-        if (!$customer || !$invoiceData) {
+        if (!$customer || !$invoice) {
             return redirect()->route('invoice.list')->with('response', [
                 'success' => false,
-                'message' => (!$customer ? 'Pelanggan' : 'Faktur') . ' tidak ditemukan.',
+                'message' => (!$customer ? 'Pelanggan' : 'Invoice') . ' tidak ditemukan.',
             ]);
         }
 
@@ -625,7 +624,7 @@ class InvoiceController extends Controller
             'transdetil'    => $transdetil,
             'total_amount'  => $format_amount,
             'note'          => $invoice->additional_notes,
-            'products'      => $products,
+            // 'products'      => $products,
             'subtotal'      => $format_subtotal,
             'discount'      => $format_discount,
             'panjar'        => $format_panjar,
@@ -636,7 +635,156 @@ class InvoiceController extends Controller
 
         return view('Konten/Invoice/addItem', $additionalData);
     }
+
+    public function editItem(Request $request)
+    {
+        //System
+            //Check Access
+                $requestedUrl   = $request->path();      
+                $urlParts       = explode('/', $requestedUrl);
+                $urlPart        = $urlParts[0]; // Ambil bagian pertama dari URL    
+                $menuSub        = MenuSub::where('url', $urlPart)->first();
+                
+                if ($menuSub) {
+                
+                    $menuSubId = $menuSub->id;
+                    $userRole = session('user_role');
+                    $accessSub = AccessSub::where('role_id', $userRole)
+                                        ->where('submenu_id', $menuSubId)
+                                        ->first();
+                    if (!$accessSub) {
+                        return redirect()->route('user.profile')->with([
+                            'response' => [
+                                'success' => false,
+                                'title' => 'Eror',
+                                'message' => 'Anda Tidak Memiliki Akses!',
+                            ],
+                        ]);
+                    }                  
+                } else {
+                    return redirect()->route('user.profile')->with([
+                        'response' => [
+                            'success' => false,
+                            'title' => 'Eror',
+                            'message' => 'URL tidak ditemukan!',
+                        ],
+                    ]);
+                }
+            //!Check Access
+            // Check Subs Child Access
+                $requestedUrl = $request->path();       
+                $routes = Route::getRoutes();
+                $matchedRouteName = null;
+                        
+                foreach ($routes as $route) {
+                    if ($route->uri() == $requestedUrl) {
+                        // Jika cocok, simpan nama rute dan keluar dari loop
+                        $matchedRouteName = $route->getName();
+                        break;
+                    }
+                }
+
+                if ($matchedRouteName) {
+                $url            = $matchedRouteName;
+                $menuChildSub   = MenuSubsChild::where('url', $url)->first();         
+                $userRole       = session('user_role');
+                $accChildSub    = AccessSubChild::where('role_id', $userRole)
+                                ->where('childsubmenu_id', $menuChildSub->id)
+                                ->first();
+
+                if (!$accChildSub) {
+                    return redirect()->route('user.profile')->with([
+                        'response' => [
+                            'success' => false,
+                            'title' => 'Eror',
+                            'message' => 'Anda Tidak Memiliki Akses!',
+                        ],
+                    ]);
+                }       
+                } else {
+                return redirect()->route('user.profile')->with([
+                    'response' => [
+                        'success' => false,
+                        'title' => 'Eror',
+                        'message' => 'Anda Tidak Memiliki Akses!',
+                    ],
+                ]);
+                }
+            //! Check Subs Child Access
+
+            $user = Auth::user();
+            if (!$user) {
+            
+                return redirect('/login');
+            }
+
+            $accessMenus = AccessMenu::where('user_id', $user->role)->pluck('menu_id');
+            $accessSubmenus = AccessSub::where('role_id', $user->role)->pluck('submenu_id');
+            $accessChildren = AccessSubChild::where('role_id', $user->role)->pluck('childsubmenu_id');
+        
+            // Mengambil data berdasarkan hak akses
+            $menus = Menu::whereIn('id', $accessMenus)->get();
+            $subMenus = MenuSub::whereIn('id', $accessSubmenus)->get();
+            $childSubMenus = MenuSubsChild::whereIn('id', $accessChildren)->get();
+            $roleData = UserRole::where('id', $user->role)->first();
+        //!System
+        
+        $invoiceNumber              = $request->query('invoiceNumber');
+        $itemId                     = $request->query('itemId');
+        
+        $invoice                    = Invoice::where('invoice_number', $invoiceNumber)->first();       
+        $customerUuid               = $invoice->customer_uuid;
+        $itemInvoice                = ItemInvoice::where('id', $itemId)->first(); 
+        // dd($itemInvoice);
+        $invoiceData                = Invoice::where('invoice_number', $invoiceNumber)->get();
+        $transaction                = FinancialTransaction::where('reference_number', $invoiceNumber)->get();
+        $transdetil                 = FinancialTransaction::all();
+        $products                   = Product::all();
+
+        if (!$itemInvoice) {
+            return redirect()->route('invoice.list')->with('response', [
+                'success' => false,
+                'message' => (!$itemInvoice ? 'Item' : 'Invoice') . ' tidak ditemukan.',
+            ]);
+        }
+
+
+        $additionalData = [
+            'title'             => 'Edit Item #' . $itemId,
+            'subtitle'          => 'Invoice',
+            'user'              => $user,
+            'role'              => $roleData,
+            'menus'             => $menus,
+            'subMenus'          => $subMenus,
+            'childSubMenus'     => $childSubMenus,
+            'invoiceNumber'     => $invoiceNumber,
+            'itemId'            => $itemId,
+            'customerUuid'      => $customerUuid,
+            // 'created_at'        => $formatCreated_at,
+            // 'dueDate'           => $formatDueDate,
+            // 'customerData'      => $customer,
+
+            
+            'invoiceData'   => $invoice,
+            // 'invoices'      => $invoiceData,
+            'itemInvoice'   => $itemInvoice,
+            'transactions'  => $transaction,
+            // 'transdetil'    => $transdetil,
+            // 'total_amount'  => $format_amount,
+            // 'note'          => $invoice->additional_notes,
+            // 'products'      => $products,
+            // 'subtotal'      => $format_subtotal,
+            // 'discount'      => $format_discount,
+            // 'panjar'        => $format_panjar,
+            // 'tax'           => $tax,
+            // 'message'       => 0, // Ubah sesuai dengan kondisi atau logika Anda
+            // 'messageText' => 'Pesan Anda di sini', // Ubah sesuai dengan pesan yang ingin ditampilkan
+        ];
+
+        return view('Konten/Invoice/editItem', $additionalData);        
+    }
 //!View
+
     public function store(Request $request)
     {
         try {
@@ -905,53 +1053,47 @@ class InvoiceController extends Controller
         DB::beginTransaction();
 
         try {
-            // Validasi input
             $request->validate([
                 'id' => 'required',
             ]);
+            
+            $item                   = ItemInvoice::findOrFail($request->id);
 
-            // Temukan item yang akan diperbarui
-            $item = ItemInvoice::findOrFail($request->id);
+            $oldHargaSatuan         = $item->harga_satuan;
+            $oldQty                 = $item->qty;
+            $oldDiscount            = $item->discount;
+            $oldTax                 = $item->tax;
+            $oldInvoiceId           = $item->invoice_id;
 
-            // Simpan nilai lama untuk rollback
-            $oldHargaSatuan = $item->harga_satuan;
-            $oldQty = $item->qty;
-            $oldDiscount = $item->discount;
-            $oldTax = $item->tax;
-            $oldInvoiceId = $item->invoice_id;
-
-            // Bersihkan dan format nilai input yang diperlukan
-            $hargaSatuan        = $this->cleanNumericInput($request->input('satuan'));
-            $discount           = $this->cleanNumericInput($request->input('disc'));
-            $tax                = $this->cleanNumericInput($request->input('pajak'));
-            $ukuranaInput       = $this->bulatkanUkuran($request->input('ukura'));
-            $ukuranbInput       = $this->bulatkanUkuran($request->input('ukurb'));
+            $hargaSatuan            = $this->cleanNumericInput($request->input('harga_satuan'));
+            $discount               = $this->cleanNumericInput($request->input('discount'));
+            $tax                    = $this->cleanNumericInput($request->input('tax'));
+            $ukuranaInput           = $this->bulatkanUkuran($request->input('ukurana'));
+            $ukuranbInput           = $this->bulatkanUkuran($request->input('ukurana'));
 
             $volume = ($ukuranaInput / 100) * ($ukuranbInput / 100);
             $item->fill([
-                'kode_barang' => $request->input('kode_barang'),
-                'barang' => $request->input('barang'),
-                'deskripsi' => $request->input('deskripsi'),
-                'bulata' => $ukuranaInput,
-                'ukuran' => $volume,
-                'bulatb' =>  $ukuranbInput,
-                'ukurana' => $request->input('ukura'),
-                'ukuranb' => $request->input('ukurb'),
-                'qty' => $request->input('jumlah'),
-                'harga_satuan' => $hargaSatuan,
-                'discount' => $discount,
-                'tax' => $tax,
+                'kode_barang'       => $request->input('kode_barang'),
+                'barang'            => $request->input('barang'),
+                'deskripsi'         => $request->input('deskripsi'),
+                'bulata'            => $ukuranaInput,
+                'ukuran'            => $volume,
+                'bulatb'            =>  $ukuranbInput,
+                'ukurana'           => $request->input('ukurana'),
+                'ukuranb'           => $request->input('ukuranb'),
+                'qty'               => $request->input('qty'),
+                'harga_satuan'      => $hargaSatuan,
+                'discount'          => $discount,
+                'tax'               => $tax,
             ]);
 
             $item->save();
 
-            // Ambil semua item invoice yang terkait dengan invoice
             $remainingItems = ItemInvoice::where('invoice_id', $item->invoice_id)->get();
 
             $totalAmount = 0;
 
             foreach ($remainingItems as $remainingItem) {
-                // Calculate tax component
                 $taxMultiplier = $remainingItem->tax / 100;
                 $taxAmount = ($taxMultiplier != 0) ? $remainingItem->harga_satuan * $remainingItem->qty * $remainingItem->ukuran * $taxMultiplier : 0;
 
@@ -961,7 +1103,6 @@ class InvoiceController extends Controller
                 $totalAmount += $subtotal;
             }
 
-            // Update the total amount for the invoice
             $invoice = Invoice::where('invoice_number', $item->invoice_id)->first();
 
             if (!$invoice) {
@@ -994,8 +1135,8 @@ class InvoiceController extends Controller
 
             $invoiceNumber  = $request->input('invoice_id');
             $customerUuid   = $request->input('uuid');
-            $url = url("/invoice/add?invoiceNumber=$invoiceNumber&customerUuid=$customerUuid");
-            return redirect($url)->with('response', $response);
+            return redirect()->back()->with('response', $response);
+
         } catch (\Exception $e) {
             // Rollback transaksi
             DB::rollBack();

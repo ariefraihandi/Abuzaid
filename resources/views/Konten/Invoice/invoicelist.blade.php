@@ -194,7 +194,7 @@
 @endpush
 
 @push('footer-Sec-script')
-{{-- <script src="{{ asset('assets') }}/js/app-invoice-list.js"></script> --}}
+<script src="{{ asset('assets') }}/js/app-invoice-list.js"></script>
   <script>
     $('#invoices-table').DataTable({
     processing: true,

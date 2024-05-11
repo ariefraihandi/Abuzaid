@@ -53,6 +53,7 @@ Route::middleware(['auth'])->group(function () {
 
 
     //item fix route        
+        Route::get('invoice/edit',              [InvoiceController::class, 'editItem'])->name('invoice.edit');
         Route::post('item-invoices',            [InvoiceController::class, 'itemStore'])->name('addItemInvoice');
         Route::post('updateItem/',              [InvoiceController::class, 'updateItem'])->name('updateItem'); //NF
         Route::get('/get-items/{invNumber}',    [InvoiceController::class, 'getInvoiceItems'])->name('get.invoice.items');
