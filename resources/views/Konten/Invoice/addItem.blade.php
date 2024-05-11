@@ -102,7 +102,7 @@
               </div>
             </div>
             <hr class="mx-n4" />
-            @if (!$itemInvoice)
+            @if ($checkItemInvoice)
               <div class="card">
                   <div class="card-datatable table-responsive"> 
                       <table id="example" class="table border-top" style="text-align: center; font-size: 0.8rem;">

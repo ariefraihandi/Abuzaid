@@ -567,12 +567,13 @@ class InvoiceController extends Controller
         
         $customer                   = Customer::where('uuid', $customerUuid)->first();
         $invoice                    = Invoice::where('invoice_number', $invoiceNumber)->first();       
+        $checkItemInvoice           = ItemInvoice::where('invoice_id', $invoiceNumber)->first();       
         $itemInvoice                = ItemInvoice::where('invoice_id', $invoiceNumber)->get();
         $invoiceData                = Invoice::where('invoice_number', $invoiceNumber)->get();
         $transaction                = FinancialTransaction::where('reference_number', $invoiceNumber)->get();
         $transdetil                 = FinancialTransaction::all();
         $products                   = Product::all();
-        
+
         if (!$customer || !$invoice) {
             return redirect()->route('invoice.list')->with('response', [
                 'success' => false,
@@ -619,6 +620,7 @@ class InvoiceController extends Controller
             
             'invoiceData'   => $invoice,
             'invoices'      => $invoiceData,
+            'checkItemInvoice'      => $checkItemInvoice,
             'itemInvoice'   => $itemInvoice,
             'transactions'  => $transaction,
             'transdetil'    => $transdetil,
