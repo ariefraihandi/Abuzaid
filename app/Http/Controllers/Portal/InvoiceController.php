@@ -732,21 +732,23 @@ class InvoiceController extends Controller
         $invoiceNumber              = $request->query('invoiceNumber');
         $itemId                     = $request->query('itemId');
         
-        $invoice                    = Invoice::where('invoice_number', $invoiceNumber)->first();       
-        $customerUuid               = $invoice->customer_uuid;
         $itemInvoice                = ItemInvoice::where('id', $itemId)->first(); 
-        // dd($itemInvoice);
-        $invoiceData                = Invoice::where('invoice_number', $invoiceNumber)->get();
-        $transaction                = FinancialTransaction::where('reference_number', $invoiceNumber)->get();
-        $transdetil                 = FinancialTransaction::all();
-        $products                   = Product::all();
-
         if (!$itemInvoice) {
             return redirect()->route('invoice.list')->with('response', [
                 'success' => false,
                 'message' => (!$itemInvoice ? 'Item' : 'Invoice') . ' tidak ditemukan.',
             ]);
         }
+
+        $invoice                    = Invoice::where('invoice_number', $invoiceNumber)->first();       
+        $customerUuid               = $invoice->customer_uuid;
+        // dd($itemInvoice);
+        $invoiceData                = Invoice::where('invoice_number', $invoiceNumber)->get();
+        $transaction                = FinancialTransaction::where('reference_number', $invoiceNumber)->get();
+        $transdetil                 = FinancialTransaction::all();
+        $products                   = Product::all();
+
+      
 
 
         $additionalData = [
