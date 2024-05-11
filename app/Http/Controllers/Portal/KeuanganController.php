@@ -402,10 +402,10 @@ class KeuanganController extends Controller
                 
 
             ];
-        return view('Konten.Keuangan.keuannganIndex', $additionalData);
+        return view('Konten.Keuangan.test', $additionalData);
     }
 //KeuanganIndex
-
+// xxx
     public function showKaryawanEditForGaji(Request $request)
     {
         //System
