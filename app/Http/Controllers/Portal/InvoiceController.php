@@ -255,9 +255,10 @@ class InvoiceController extends Controller
                         return 'Rp. ' . number_format($item->disc, 0, ',', '.');
                     })                                        
                     ->addColumn('sub_total', function ($item) {
-                        $subtotal = (($item->harga_satuan * $item->qty * $item->ukuran) - $item->discount) * $item->tax + ($item->harga_satuan * $item->qty * $item->ukuran) - $item->discount;
+                        $volume = ($item->ukurana / 100) * ($item->ukuranb / 100); // Hitung volume dari ukuran
+                        $subtotal = (($item->harga_satuan * $item->qty * $volume) - $item->discount) * $item->tax + ($item->harga_satuan * $item->qty * $volume) - $item->discount;
                         return 'Rp. ' . number_format($subtotal, 0, ',', '.');
-                    })                                                     
+                    })                                                                  
                     ->rawColumns(['action']) // Tetapkan kolom aksi sebagai HTML mentah
                     ->make(true);
             }
@@ -897,8 +898,8 @@ class InvoiceController extends Controller
             try {
                 $hargaSatuan    = $this->cleanNumericInput($request->input('harga_satuan'));
                 $discount       = $this->cleanNumericInput($request->input('discount'));
-                $ukuranaInput   = $this->bulatkanUkuran($request->input('ukurana'));
-                $ukuranbInput   = $this->bulatkanUkuran($request->input('ukuranb'));
+                $ukuranaInput           = $request->input('ukurana');
+                $ukuranbInput           = $request->input('ukurana');
     
                 $volume = ($ukuranaInput / 100) * ($ukuranbInput / 100);
     
@@ -1072,8 +1073,8 @@ class InvoiceController extends Controller
             $hargaSatuan            = $this->cleanNumericInput($request->input('harga_satuan'));
             $discount               = $this->cleanNumericInput($request->input('discount'));
             $tax                    = $this->cleanNumericInput($request->input('tax'));
-            $ukuranaInput           = $this->bulatkanUkuran($request->input('ukurana'));
-            $ukuranbInput           = $this->bulatkanUkuran($request->input('ukurana'));
+            $ukuranaInput           = $request->input('ukurana');
+            $ukuranbInput           = $request->input('ukuranb');
 
             $volume = ($ukuranaInput / 100) * ($ukuranbInput / 100);
             $item->fill([
