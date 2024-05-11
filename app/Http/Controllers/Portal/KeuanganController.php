@@ -31,76 +31,76 @@ use Jenssegers\Agent\Facades\Agent;
 
 class KeuanganController extends Controller
 {
-    public function getAllKeuangan()
-    {
-        $keuangan = FinancialTransaction::orderBy('created_at', 'desc')->get();
+    // public function getAllKeuangan()
+    // {
+    //     $keuangan = FinancialTransaction::orderBy('created_at', 'desc')->get();
     
-        $formattedKeuangan = $keuangan->map(function ($transaction) {
+    //     $formattedKeuangan = $keuangan->map(function ($transaction) {
 
+    //         $invoice = Invoice::where('invoice_number', $transaction->reference_number)->first();
+
+    //         // Jika invoice ditemukan, gunakan customer_uuid dari invoice
+    //         if ($invoice) {
+    //             $customer = $invoice->customer_uuid;
+    //         } else {
+    //             $customer = '';
+    //         }
+
+    //         return [
+    //             'id'                    => $transaction->id,
+    //             'reference_number'      => $transaction->reference_number,
+    //             'source_receiver'       => $transaction->source_receiver,
+    //             'customer'              => $customer,
+    //             'status'                => $transaction->status,
+    //             'transaction_amount'    => number_format($transaction->transaction_amount),
+    //             'payment_method'        => $transaction->payment_method,  
+    //             'created_at'            => Carbon::parse($transaction->transaction_date)->isoFormat('D MMM YY'), // Change 'transaction_date' to 'created_at'
+    //             'description'           => $transaction->description,  
+    //         ];
+    //     });
+    
+    //     return response()->json(['data' => $formattedKeuangan]);
+    // }
+
+    public function getDataKeuangan(Request $request)
+    {
+        $currentDate = Carbon::now()->format('Y-m-d');
+        $twoMonthsAgo = Carbon::now()->subMonths(1)->format('Y-m-d');
+        
+        $transactions = FinancialTransaction::whereBetween('transaction_date', [$twoMonthsAgo, $currentDate])
+                    ->orderBy('transaction_date', 'desc')
+                    ->get();
+
+        $formattedTransactions = $transactions->map(function ($transaction) {
+            // Lakukan pemetaan data ke format yang diinginkan
             $invoice = Invoice::where('invoice_number', $transaction->reference_number)->first();
-
-            // Jika invoice ditemukan, gunakan customer_uuid dari invoice
+            $customer_uuid = null;
+            
             if ($invoice) {
-                $customer = $invoice->customer_uuid;
-            } else {
-                $customer = '';
+                $customer_uuid = $invoice->customer_uuid;
             }
 
             return [
-                'id'                    => $transaction->id,
-                'reference_number'      => $transaction->reference_number,
-                'source_receiver'       => $transaction->source_receiver,
-                'customer'              => $customer,
-                'status'                => $transaction->status,
-                'transaction_amount'    => number_format($transaction->transaction_amount),
-                'payment_method'        => $transaction->payment_method,  
-                'created_at'            => Carbon::parse($transaction->transaction_date)->isoFormat('D MMM YY'), // Change 'transaction_date' to 'created_at'
-                'description'           => $transaction->description,  
+                "id" => $transaction->id,
+                "description" => $transaction->description,
+                "source_receiver" => $transaction->source_receiver,
+                "customerUuid" => $customer_uuid,
+                "reference_number" => $transaction->reference_number,
+                "amount" => $transaction->transaction_amount,             
+                "start_date" => $transaction->transaction_date,               
+                "status" => $transaction->status,
             ];
         });
-    
-        return response()->json(['data' => $formattedKeuangan]);
-    }
 
-    public function getDataKeuangan(Request $request)
-{
-    $currentDate = Carbon::now()->format('Y-m-d');
-    $twoMonthsAgo = Carbon::now()->subMonths(1)->format('Y-m-d');
-    
-    $transactions = FinancialTransaction::whereBetween('transaction_date', [$currentDate, $currentDate])
-                ->orderBy('transaction_date', 'desc')
-                ->get();
-
-    $formattedTransactions = $transactions->map(function ($transaction) {
-        // Lakukan pemetaan data ke format yang diinginkan
-        $invoice = Invoice::where('invoice_number', $transaction->reference_number)->first();
-        $customer_uuid = null;
-        
-        if ($invoice) {
-            $customer_uuid = $invoice->customer_uuid;
-        }
-
-        return [
-            "id" => $transaction->id,
-            "description" => $transaction->description,
-            "source_receiver" => $transaction->source_receiver,
-            "customerUuid" => $customer_uuid,
-            "reference_number" => $transaction->reference_number,
-            "amount" => $transaction->transaction_amount,             
-            "start_date" => $transaction->transaction_date,               
-            "status" => $transaction->status,
+        $response = [
+            "draw" => 1,
+            "recordsTotal" => count($formattedTransactions),
+            "recordsFiltered" => count($formattedTransactions),
+            "data" => $formattedTransactions,
         ];
-    });
 
-    $response = [
-        "draw" => 1,
-        "recordsTotal" => count($formattedTransactions),
-        "recordsFiltered" => count($formattedTransactions),
-        "data" => $formattedTransactions,
-    ];
-
-    return response()->json($response);
-}
+        return response()->json($response);
+    }
     public function getDataKeuanganById($id)
     {
         // Ambil data transaksi berdasarkan ID
@@ -402,7 +402,7 @@ class KeuanganController extends Controller
                 
 
             ];
-        return view('Konten.Keuangan.test', $additionalData);
+        return view('Konten.Keuangan.keuannganIndex', $additionalData);
     }
 //KeuanganIndex
 
