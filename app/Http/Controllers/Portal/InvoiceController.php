@@ -1080,9 +1080,9 @@ class InvoiceController extends Controller
                 'kode_barang'       => $request->input('kode_barang'),
                 'barang'            => $request->input('barang'),
                 'deskripsi'         => $request->input('deskripsi'),
-                'bulata'            => $ukuranaInput,
+                'bulata'            => $request->input('ukurana'),
                 'ukuran'            => $volume,
-                'bulatb'            =>  $ukuranbInput,
+                'bulatb'            => $request->input('ukuranb'),
                 'ukurana'           => $request->input('ukurana'),
                 'ukuranb'           => $request->input('ukuranb'),
                 'qty'               => $request->input('qty'),
@@ -1150,6 +1150,7 @@ class InvoiceController extends Controller
                 'title' => 'Gagal',
                 'message' => 'Item Gagal Diupdate: ' . $e->getMessage()
             ];
+            
             return redirect()->back()->with('response', $response);
         }
     }

@@ -125,7 +125,7 @@
                 <div class="row justify-content-center"><!-- Menggunakan 'justify-content-center' untuk membuat row menjadi pusat -->
                   <div class="col-12"><!-- Menggunakan col-12 agar tombol berada dalam satu kolom pada semua ukuran perangkat -->
                       <button type="submit" class="btn btn-success d-block mt-3 mx-auto" style="width: 200px;">Edit Item</button><!-- Menetapkan lebar maksimum -->
-                      <a href="http://127.0.0.1:8000/invoice/add?invoiceNumber={{$invoiceNumber}}&customerUuid={{$customerUuid }}" class="btn btn-warning d-block mt-3 mx-auto" style="width: 200px;">Kembali</a><!-- Tambahkan tombol baru dengan tautan eksternal -->
+                      <a href="/invoice/add?invoiceNumber={{$invoiceNumber}}&customerUuid={{$customerUuid }}" class="btn btn-warning d-block mt-3 mx-auto" style="width: 200px;">Kembali</a><!-- Tambahkan tombol baru dengan tautan eksternal -->
                   </div>
               </div>
               
