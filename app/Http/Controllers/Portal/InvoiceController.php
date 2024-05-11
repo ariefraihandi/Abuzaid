@@ -35,7 +35,76 @@ class InvoiceController extends Controller
     public function getAllInvoices(Request $request)
     {
         if ($request->ajax()) {
-            $invoices = Invoice::with('customer')->orderByDesc('created_at')->get(); // Urutkan data berdasarkan tanggal pembuatan secara descending
+            $type                       = $request->input('Type');
+            $status                     = $request->input('Status');
+
+            $start_date                 = $request->input('start_date');
+            $end_date                   = $request->input('end_date');           
+            
+            // Tentukan jenis invoice yang akan difilter berdasarkan status
+            $invoiceType = '';
+            if ($type == 'Project') {
+                $invoiceType = 'P';
+            } elseif ($type == 'Sales') {
+                $invoiceType = 'S';
+            }
+                    
+            $query = Invoice::with('customer')->orderByDesc('created_at');
+        
+            // Jika jenis invoice telah ditentukan, tambahkan kondisi ke query
+            if ($invoiceType != '') {
+                $query->where('invoice_number', 'like', $invoiceType . '%');
+            }
+        
+            if ($status != '') {
+                if ($status == 'LUNAS') {
+                    $query->whereIn('status', [2]); // Status 2 untuk 'LUNAS'
+                } elseif ($status == 'PANJAR') {        
+                    $query->where(function($query) {
+                        $query->where('status', 0)
+                              ->where('panjar_amount', '>', 0)
+                              ->where('total_amount', '>', 'panjar_amount')
+                              ->whereDate('due_date', '>', now());
+                    })
+                    ->orWhere(function($query) {
+                        $query->where('status', 1)
+                              ->where('panjar_amount', '>', 0)
+                              ->where('total_amount', '>', 'panjar_amount')
+                              ->whereDate('due_date', '>', now());
+                    });
+                } elseif ($status == 'BELUM BAYAR') {
+                    $query->where('status', 0)
+                          ->where('total_amount', '>', 0) 
+                          ->whereNotNull('due_date')
+                          ->whereDate('due_date', '>', now());
+                } elseif ($status == 'JATUH TEMPO') {
+                        $query->where(function ($query) {
+                            $query->where('status', 0)
+                                  ->where('total_amount', '>', 'panjar_amount')
+                                  ->whereNotNull('due_date')
+                                  ->whereDate('due_date', '<', now());
+                        })
+                        ->orWhere(function ($query) {
+                            $query->where('status', 1)
+                                  ->whereNotNull('due_date')
+                                  ->whereDate('due_date', '<', now());
+                        });              
+                } elseif ($status == 'DRAFT') {
+                    $query->where('status', 0)
+                          ->where(function ($query) {
+                              $query->where('total_amount', 0)
+                                    ->orWhereNull('total_amount')
+                                    ->orWhereNull('due_date');
+                          });
+                }
+            }
+            
+            if ($start_date && $end_date) {
+                $query->whereBetween('created_at', [$start_date, $end_date]);   
+            }
+            
+            // Ambil data sesuai dengan query yang telah dibuat
+            $invoices = $query->get();
             $counter = 0; // Initialize counter variable
             return DataTables::of($invoices)
                 ->addColumn('no', function ($invoice) use (&$counter) {

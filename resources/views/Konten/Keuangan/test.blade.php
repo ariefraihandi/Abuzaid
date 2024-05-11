@@ -187,8 +187,7 @@
           </div>
       </div>
       
-      </div>
-      <hr class="mt-0" />        
+      </div>      
       <div class="card-datatable table-responsive">
         <table class="dt-advanced-search table border-top">
           <thead>

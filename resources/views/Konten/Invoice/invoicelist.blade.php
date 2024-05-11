@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="{{ asset('assets') }}/vendor/libs/datatables-responsive-bs5/responsive.bootstrap5.css" />
 <link rel="stylesheet" href="{{ asset('assets') }}/vendor/libs/datatables-buttons-bs5/buttons.bootstrap5.css" />
 <link rel="stylesheet" href="{{ asset('assets') }}/vendor/libs/select2/select2.css" />
+<link rel="stylesheet" href="{{ asset('assets') }}/vendor/libs/flatpickr/flatpickr.css" />
 <link rel="stylesheet" href="{{ asset('assets') }}/vendor/libs/animate-css/animate.css" />
 <link rel="stylesheet" href="{{ asset('assets') }}/vendor/libs/sweetalert2/sweetalert2.css" />
 @endpush
@@ -123,6 +124,57 @@
       
       <!-- Invoice List Table -->
       <div class="card">
+        <div class="card-body">
+          <div class="row">
+            <div class="col-12">
+              <div class="row g-3">
+                <div class="col-12 col-sm-6 col-lg-4">
+                  <label class="form-label">Type:</label>
+                  <select class="form-select dt-input dt-type-filter" data-column="4" data-column-index="2">
+                      <option value="">All</option>
+                      <option value="Project">PROJECT</option>
+                      <option value="Sales">SALES</option>                      
+                  </select>
+                </div>
+                <div class="col-12 col-sm-6 col-lg-4">
+                  <label class="form-label">Status:</label>
+                  <select class="form-select dt-input dt-status-filter" data-column="4" data-column-index="2">
+                      <option value="">All</option>
+                      <option value="LUNAS">LUNAS</option>
+                      <option value="PANJAR">PANJAR</option>
+                      <option value="BELUM BAYAR">BELUM BAYAR</option>
+                      <option value="JATUH TEMPO">JATUH TEMPO</option>                      
+                      <option value="DRAFT">DRAFT</option>                      
+                  </select>
+                </div>
+                <div class="col-12 col-sm-6 col-lg-4">
+                  <label class="form-label">Date:</label>
+                  <div class="mb-0">
+                      <input
+                          type="text"
+                          class="form-control dt-date flatpickr-range dt-input"
+                          data-column="6"
+                          placeholder="StartDate to EndDate"
+                          data-column-index="6"
+                          name="dt_date" />
+                      <input
+                          type="hidden"
+                          class="form-control dt-date start_date dt-input"
+                          data-column="6"
+                          data-column-index="6"
+                          name="value_from_start_date" />
+                      <input
+                          type="hidden"
+                          class="form-control dt-date end_date dt-input"
+                          name="value_from_end_date"
+                          data-column="6"
+                          data-column-index="6" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>        
         <div class="card-datatable table-responsive">
           <table id="invoices-table" class="table border-top">
             <thead>
@@ -137,7 +189,7 @@
                     <th>ACTIONS</th>
                 </tr>
             </thead>
-        </table>
+          </table>
         </div>
       </div>
       
@@ -190,6 +242,7 @@
   <script src="{{ asset('assets') }}/vendor/libs/moment/moment.js"></script>
   <script src="{{ asset('assets') }}/vendor/libs/datatables-bs5/datatables-bootstrap5.js"></script>
   <script src="{{ asset('assets') }}/vendor/libs/select2/select2.js"></script>
+    <script src="{{ asset('assets') }}/vendor/libs/flatpickr/flatpickr.js"></script>
   <script src="{{ asset('assets') }}/vendor/libs/sweetalert2/sweetalert2.js"></script>
 @endpush
 
@@ -201,7 +254,34 @@
         processing: true,
         serverSide: true,
         searching: true,
-        ajax: '{{ route('getAllInvoices') }}',
+        ajax: {
+            url: '{{ route("getAllInvoices") }}',
+            type: 'GET',
+            data: function (d) {
+                // Ambil nilai filter dari elemen select
+                var typeFilter = $('.dt-type-filter').val();
+                var statusFilter = $('.dt-status-filter').val();
+                var startDate = $('.start_date').val();
+                var endDate = $('.end_date').val();
+
+                // Periksa apakah ada perubahan pada filter tipe atau status
+                var typeChanged = d.Type !== typeFilter;
+                var statusChanged = d.Status !== statusFilter;
+                var dateChanged = d.start_date !== startDate || d.end_date !== endDate;
+
+                // Hanya tambahkan filter ke permintaan jika nilai filter tidak kosong
+                if (typeFilter && (typeChanged || statusChanged || dateChanged)) {
+                    d.Type = typeFilter;
+                }
+                if (statusFilter && (typeChanged || statusChanged || dateChanged)) {
+                    d.Status = statusFilter;
+                }
+                if ((startDate || endDate) && (typeChanged || statusChanged || dateChanged)) {
+                    d.start_date = startDate;
+                    d.end_date = endDate;
+                }
+            }
+        },
         columns: [
             { data: 'no', name: 'no' },
             { data: 'invoice_number', name: 'invoice_number' },
@@ -235,11 +315,37 @@
                 }
             }
         ],
-
-
     });
 
-});
+    function filterTableByDate() {
+        table.ajax.reload();
+    }
+
+    // Tangani perubahan pada filter tanggal
+    $('.flatpickr-range').flatpickr({
+        mode: 'range',
+        dateFormat: 'Y-m-d',
+        onClose: function (selectedDates) {
+            var startDate = '';
+            var endDate = '';
+            if (selectedDates.length > 1) {
+                startDate = moment(selectedDates[0]).format('YYYY-MM-DD');
+                endDate = moment(selectedDates[1]).format('YYYY-MM-DD');
+            }
+            $('.start_date').val(startDate);
+            $('.end_date').val(endDate);
+            filterTableByDate(); // Memanggil fungsi filter setelah rentang tanggal dipilih
+
+            // Tambahkan console.log untuk mengirim nilai startDate dan endDate ke console
+            console.log('Start Date:', startDate);
+            console.log('End Date:', endDate);
+        }
+    });
+
+    $('.dt-type-filter, .dt-status-filter').on('change', function() {
+        table.ajax.reload();
+    });
+  });
 </script>
 
 
