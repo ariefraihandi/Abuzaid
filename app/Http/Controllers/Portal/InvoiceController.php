@@ -572,7 +572,7 @@ class InvoiceController extends Controller
         $transaction                = FinancialTransaction::where('reference_number', $invoiceNumber)->get();
         $transdetil                 = FinancialTransaction::all();
         $products                   = Product::all();
-
+        
         if (!$customer || !$invoice) {
             return redirect()->route('invoice.list')->with('response', [
                 'success' => false,

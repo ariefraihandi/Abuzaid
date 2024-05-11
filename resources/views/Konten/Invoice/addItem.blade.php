@@ -102,28 +102,32 @@
               </div>
             </div>
             <hr class="mx-n4" />
-            <div class="card">
-                <div class="card-datatable table-responsive">
-                 
-                <table id="example" class="table border-top" style="text-align: center; font-size: 0.8rem;">
-                  <thead>
-                      <tr>
-                          <th>No</th>
-                          <th>Deskripsi</th>
-                          <th>Action</th>
-                          <th>Ukuran</th>
-                          <th>Volume</th>
-                          <th>QTY</th>
-                          <th>Harga Satuan</th>
-                          <th>Disc</th>
-                          <th>Sub Total</th>
-                      </tr>
-                  </thead>
-              </table>
-                
-                </div>
-            </div>
-            <hr class="my-4 mx-n4" />
+            @if (!$itemInvoice)
+              <div class="card">
+                  <div class="card-datatable table-responsive"> 
+                      <table id="example" class="table border-top" style="text-align: center; font-size: 0.8rem;">
+                          <thead>
+                              <tr>
+                                  <th>No</th>
+                                  <th>Deskripsi</th>
+                                  <th>Action</th>
+                                  <th>Ukuran</th>
+                                  <th>Volume</th>
+                                  <th>QTY</th>
+                                  <th>Harga Satuan</th>
+                                  <th>Disc</th>
+                                  <th>Sub Total</th>
+                              </tr>
+                          </thead>
+                          <tbody>
+                              <!-- Isi tabel di sini -->
+                          </tbody>
+                      </table>
+                  </div>
+              </div>
+              <hr class="my-4 mx-n4" />
+              @endif
+
               
             <form class="source-item py-sm-3" id="myForm" action="{{ route('addItemInvoice') }}" method="post">
               @csrf
