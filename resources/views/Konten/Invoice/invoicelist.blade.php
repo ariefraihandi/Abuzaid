@@ -331,6 +331,8 @@
             if (selectedDates.length > 1) {
                 startDate = moment(selectedDates[0]).format('YYYY-MM-DD');
                 endDate = moment(selectedDates[1]).format('YYYY-MM-DD');
+                startDate += ' 00:00:00';
+            endDate += ' 23:59:59';
             }
             $('.start_date').val(startDate);
             $('.end_date').val(endDate);

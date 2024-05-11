@@ -38,8 +38,8 @@ class InvoiceController extends Controller
             $type                       = $request->input('Type');
             $status                     = $request->input('Status');
 
-            $start_date                 = Carbon::createFromFormat('Y-m-d', $request->input('start_date'))->startOfDay();
-            $end_date                   = Carbon::createFromFormat('Y-m-d', $request->input('end_date'))->endOfDay();          
+            $start_date                 = $request->input('start_date');
+            $end_date                   = $request->input('end_date');           
             
             // Tentukan jenis invoice yang akan difilter berdasarkan status
             $invoiceType = '';
@@ -51,6 +51,7 @@ class InvoiceController extends Controller
                     
             $query = Invoice::with('customer')->orderByDesc('created_at');
         
+            // Jika jenis invoice telah ditentukan, tambahkan kondisi ke query
             if ($invoiceType != '') {
                 $query->where('invoice_number', 'like', $invoiceType . '%');
             }
