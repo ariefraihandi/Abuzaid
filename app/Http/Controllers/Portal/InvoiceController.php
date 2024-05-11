@@ -254,9 +254,8 @@ class InvoiceController extends Controller
                     ->addColumn('disc', function ($item) {
                         return 'Rp. ' . number_format($item->disc, 0, ',', '.');
                     })                                        
-                    ->addColumn('sub_total', function ($item) {
-                        $volume = ($item->ukurana / 100) * ($item->ukuranb / 100); // Hitung volume dari ukuran
-                        $subtotal = (($item->harga_satuan * $item->qty * $volume) - $item->discount) * $item->tax + ($item->harga_satuan * $item->qty * $volume) - $item->discount;
+                    ->addColumn('sub_total', function ($item) {                 
+                        $subtotal = (($item->harga_satuan * $item->qty * $item->ukuran) - $item->discount) * $item->tax + ($item->harga_satuan * $item->qty * $item->ukuran) - $item->discount;
                         return 'Rp. ' . number_format($subtotal, 0, ',', '.');
                     })                                                                  
                     ->rawColumns(['action']) // Tetapkan kolom aksi sebagai HTML mentah
@@ -287,10 +286,7 @@ class InvoiceController extends Controller
             ], 500);
         }
     }
-
-
-
-    
+   
 
 
     public function getItemById($itemId)
@@ -898,8 +894,8 @@ class InvoiceController extends Controller
             try {
                 $hargaSatuan    = $this->cleanNumericInput($request->input('harga_satuan'));
                 $discount       = $this->cleanNumericInput($request->input('discount'));
-                $ukuranaInput           = $request->input('ukurana');
-                $ukuranbInput           = $request->input('ukurana');
+                $ukuranaInput           = $this->bulatkanUkuran($request->input('ukurana'));
+                $ukuranbInput           = $this->bulatkanUkuran($request->input('ukuranb'));
     
                 $volume = ($ukuranaInput / 100) * ($ukuranbInput / 100);
     
@@ -917,8 +913,8 @@ class InvoiceController extends Controller
                     'discount'      => $discount,
                     'tax'           => $this->cleanNumericInput($request->input('tax')),
                     'invoice_id'    => $request->input('invoice_id'),
-                   
                 ]);
+                // dd($item);
     
                 $item->save();
     
@@ -929,24 +925,27 @@ class InvoiceController extends Controller
                     throw new \Exception('Invoice not found.');
                 }
                 
-                // Inisialisasi totalAmountWithTax
                 $totalAmountWithTax = 0;
                 
                 // Ambil semua item invoice yang terkait dengan invoice
                 $items = ItemInvoice::where('invoice_id', $request->input('invoice_id'))->get();
                 
-                // Loop melalui setiap item dan tambahkan ke totalAmountWithTax
+
+
                 foreach ($items as $item) {
-                    $totalAmountWithTax += ($item->harga_satuan * $item->qty * $item->ukuran) - $item->discount + (($item->harga_satuan * $item->qty * $item->ukuran - $item->discount ) * ($item->tax / 100));
+                    // Hitung subtotal untuk setiap item, termasuk pajak
+                    $subtotal = (($item->harga_satuan * $item->qty * $item->ukuran - $item->discount ) * ($item->tax / 100)) + (($item->harga_satuan * $item->qty * $item->ukuran) - $item->discount);
+                    $totalAmountWithTax += $subtotal;
                 }
-     
-                if ($invoice->status == 2) {
-                    // Update the invoice status to 1
+                
+                if ($invoice->status == 2) {                   
                     $invoice->status = 1;
                     $invoice->total_amount = $totalAmountWithTax;
+                    dd($totalAmountWithTax);
                     $invoice->save();
                 } else {
                     $invoice->total_amount = $totalAmountWithTax;
+                    dd($totalAmountWithTax);
                     $invoice->save();
                 }
                     
@@ -1073,8 +1072,8 @@ class InvoiceController extends Controller
             $hargaSatuan            = $this->cleanNumericInput($request->input('harga_satuan'));
             $discount               = $this->cleanNumericInput($request->input('discount'));
             $tax                    = $this->cleanNumericInput($request->input('tax'));
-            $ukuranaInput           = $request->input('ukurana');
-            $ukuranbInput           = $request->input('ukuranb');
+            $ukuranaInput           = $this->bulatkanUkuran($request->input('ukurana'));
+            $ukuranbInput           = $this->bulatkanUkuran($request->input('ukuranb'));
 
             $volume = ($ukuranaInput / 100) * ($ukuranbInput / 100);
             $item->fill([

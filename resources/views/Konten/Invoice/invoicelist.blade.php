@@ -195,50 +195,53 @@
 
 @push('footer-Sec-script')
 <script src="{{ asset('assets') }}/js/app-invoice-list.js"></script>
-  <script>
-    $('#invoices-table').DataTable({
-    processing: true,
-    serverSide: true,
-    searching: true,
-    ajax: '{{ route('getAllInvoices') }}',
-    columns: [
-        {
-            data: 'no',
-            name: 'no'
+<script>
+  $(document).ready(function() {
+    var table = $('#invoices-table').DataTable({
+        processing: true,
+        serverSide: true,
+        searching: true,
+        ajax: '{{ route('getAllInvoices') }}',
+        columns: [
+            { data: 'no', name: 'no' },
+            { data: 'invoice_number', name: 'invoice_number' },
+            { data: 'invoice_status', name: 'invoice_status' },
+            { data: 'customer', name: 'customer' },
+            { data: 'total', name: 'total' },
+            { data: 'invoice_date', name: 'invoice_date' },
+            { data: 'status', name: 'status' },
+            { data: 'action', name: 'action' },
+        ],
+        dom: '<"row mx-1"' +
+              '<"col-12 col-md-6 d-flex align-items-center justify-content-center justify-content-md-start gap-3"l<"dt-action-buttons text-xl-end text-lg-start text-md-end text-start mt-md-0 mt-3"B>>' +
+              '<"col-12 col-md-6 d-flex align-items-center justify-content-end flex-column flex-md-row pe-3 gap-md-3"f<"invoice_type_filter mb-3 mb-md-0"><"invoice_status">>' +
+              '>t' +
+              '<"row mx-2"' +
+              '<"col-sm-12 col-md-6"i>' +
+              '<"col-sm-12 col-md-6"p>' +
+              '>',
+        language: {
+            sLengthMenu: '_MENU_',
+            search: '',
+            searchPlaceholder: 'Search Invoice'
         },
-        {
-            data: 'invoice_number',
-            name: 'invoice_number'
-        },
-        {
-            data: 'invoice_status',
-            name: 'invoice_status'
-        },
-        {
-            data: 'customer',
-            name: 'customer'
-        },
-        {
-            data: 'total',
-            name: 'total'
-        },
-        {
-            data: 'invoice_date',
-            name: 'invoice_date'
-        },
-        {
-            data: 'status',
-            name: 'status'
-        },
-        {
-            data: 'action',
-            name: 'action'
-        },
-      
-    ]
-});
+        buttons: [
+            {
+                text: '<i class="bx bx-plus me-md-1"></i><span class="d-md-inline-block d-none">Create Invoice</span>',
+                className: 'btn btn-primary',
+                action: function (e, dt, button, config) {
+                    // Tampilkan Modal
+                    $('#createInvoiceModal').modal('show');
+                }
+            }
+        ],
 
-  </script>
+
+    });
+
+});
+</script>
+
 
 <script>
   @if(session('response'))
