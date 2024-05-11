@@ -941,11 +941,9 @@ class InvoiceController extends Controller
                 if ($invoice->status == 2) {                   
                     $invoice->status = 1;
                     $invoice->total_amount = $totalAmountWithTax;
-                    dd($totalAmountWithTax);
                     $invoice->save();
                 } else {
-                    $invoice->total_amount = $totalAmountWithTax;
-                    dd($totalAmountWithTax);
+                    $invoice->total_amount = $totalAmountWithTax;                    
                     $invoice->save();
                 }
                     
