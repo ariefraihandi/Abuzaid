@@ -312,10 +312,10 @@
                               </span>
                               <br>Rp. {{ number_format($transaction->transaction_amount) }}</td>
                               <td>
-                                <a href="#" class="text-body" data-bs-toggle="modal" data-bs-target="#editTransactionModal{{$transaction->id}}">
+                                <a href="/keuangan/edit?token={{$transaction->id}}&invoiceNumber={{ $invoiceNumber }}&customerUuid={{ $customerUuid }}" class="text-body">
                                   <i class="bx bxs-message-square-edit"></i>
-                                </a>                            
-                                <a href="#" class="text-body" onclick="confirmDelete('/delete/trans?id={{ $transaction->id }}', 'barang')">
+                                </a>                                            
+                                <a href="#" class="text-body" onclick="confirmDelete('/delete/trans?id={{ $transaction->id }}', 'Transaksi: {{ $transaction->id }}')">
                                   <i class="bx bx-trash"></i>
                                 </a>                                           
                               </td>
@@ -422,7 +422,6 @@
 @endpush
 
 @push('footer-Sec-script')
-    <script src="{{ asset('assets') }}/js/addItemConfig.js"></script>
     <script src="{{ asset('assets') }}/js/app-invoiceitem-add.js"></script>
     <script>
       $(document).ready(function() {

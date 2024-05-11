@@ -13,23 +13,33 @@
   <div class="container-xxl flex-grow-1 container-p-y">
     <div class="row invoice-add">
       <div class="container-xxl flex-grow-1 container-p-y">
-        <h4 class="py-3 mb-4"><span class="text-muted fw-light">{{$title}} /</span> {{$subtitle}}</h4>
+        <h4 class="py-3 mb-4"><span class="text-muted fw-light">Bisnis / {{$title}} /</span> {{$subtitle}}</h4>
         <!-- Invoice List Table -->
         <div class="card">        
             <div class="card-header">
                 <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <a href="{{ url('/keuangan') }}" class="btn btn-secondary me-2">
-                            <i class="bx bx-wallet"></i> Keuangan
-                        </a>
-                        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addUsers">
-                            <i class="bx bx-plus"></i> Tambah User Baru
-                        </button>
+                    <div class="col-12">
+                        <div class="row">
+                            <div class="col-4">
+                                <a  style="width: 100%"  href="{{ url('/keuangan') }}" class="btn btn-secondary me-2 btn-block"> 
+                                    <i class="bx bx-wallet"></i> Keuangan
+                                </a>
+                            </div>
+                            <div class="col-4">
+                                <button type="button" class="btn btn-primary btn-block"  style="width: 100%"  data-bs-toggle="modal" data-bs-target="#addUsers">
+                                    <i class="bx bx-plus"></i> Tambah User Baru
+                                </button>
+                            </div>
+                            <div class="col-4">
+                                <button type="button" class="btn btn-warning btn-block" style="width: 100%" data-bs-toggle="modal" data-bs-target="#modalBayarGaji">
+                                    <i class="bx bx-plus"></i> Bayar Gaji
+                                </button>                                
+                            </div>
+                        </div>
                     </div>
-                    {{-- <div>
-                    </div> --}}
                 </div>
             </div>
+                        
             
             
             <div class="table-responsive text-nowrap">
@@ -255,6 +265,90 @@
       </div>
     @endforeach
   <!--/ Edit user -->
+
+  <!-- Modal Bayar Gaji -->
+<div class="modal fade" id="modalBayarGaji" tabindex="-1" aria-labelledby="modalBayarGajiLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="modalBayarGajiLabel">Gaji Periode {{$currentMonth}}</h5>
+         
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <form action="{{ route('submit.bayar.gaji') }}" method="POST">
+            @csrf 
+            <table class="table">
+              <thead>
+                <tr>
+                  <th scope="col">#No</th>
+                  <th scope="col">Nama</th>
+                  <th scope="col">Masa Kerja</th>
+                  <th scope="col">Gaji</th>
+                  <th scope="col">Ambilan</th>
+                  <th scope="col">Bonus</th>
+                  <th scope="col">Gaji Bersih</th>           
+                </tr>
+              </thead>
+              <tbody>
+                @unless($gajiSudahDibayar)
+                  @foreach($userActive as $key => $u)
+                    <tr>
+                      <td>{{ $key + 1 }}</td>
+                      <td>{{ ucfirst($u->name) }}</td>
+                      <td>
+                          @if($u->status == 1)
+                              Karyawan Tetap
+                          @elseif($u->status == 2)
+                              {{$u->masa_kerja}} Hari
+                          @else
+                              Unknown Status
+                          @endif
+                      </td>
+                      <td><span class="badge bg-label-primary">Rp. {{ number_format($u->salary),0 }},-</span></td>
+                      <td><span class="badge bg-label-danger">Rp. {{ number_format($u->totalAmbilan),0 }},-</span></td>
+                      <td><span class="badge bg-label-info">Rp. {{ number_format($u->totalBonus),0 }},-</span></td>
+                      <td>
+                        <span class="badge bg-label-success">Rp. 
+                            {{ $u->status == 2 ? number_format($u->salary * $u->masa_kerja - $u->totalAmbilan + $u->totalBonus, 0) : number_format($u->salary - $u->totalAmbilan + $u->totalBonus, 0) }},-
+                        </span>
+                      </td>
+                    
+                    </tr>
+                   
+                    <input type="hidden" name="users[{{$key}}][id]" value="{{$u->id}}">
+                    <input type="hidden" name="users[{{$key}}][salary]" value="{{ $u->status == 2 ? $u->salary * $u->masa_kerja : $u->salary }}" placeholder="Salary">
+                    <input type="hidden" name="users[{{$key}}][totalAmbilan]" value="{{$u->totalAmbilan}}" placeholder="Total Ambilan">
+                    <input type="hidden" name="users[{{$key}}][totalBonus]" value="{{$u->totalBonus}}" placeholder="Total Bonus">
+                    <input type="hidden" name="users[{{$key}}][periode]" value="{{$periode}}" placeholder="bulan">
+                  @endforeach
+                @else
+                  <tr>
+                    <td colspan="7">Gaji Sudah Bayar</td>
+                  </tr>
+                @endunless
+              </tbody>
+              @unless($gajiSudahDibayar)
+              <tfoot>
+                <tr>
+                  <td colspan="6" style="text-align: center;"><strong>Total Gaji:</strong></td>
+                  <td><strong>Rp. {{ number_format($totalGaji) }},-</strong></td>
+                </tr>
+              </tfoot>
+              @endunless
+            </table>
+          </div>
+          <div class="modal-footer">                        
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>          
+            @unless($gajiSudahDibayar)
+                <button type="submit" class="btn btn-primary">Bayar</button>
+            @endunless
+          </div>    
+        </form>
+      </div>
+    </div>
+  </div>
+  <!--/ Modal Bayar Gaji -->
 
 @endsection
 

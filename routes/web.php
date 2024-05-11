@@ -7,6 +7,7 @@ use App\Http\Controllers\Portal\SalesController;
 use App\Http\Controllers\Portal\CustomerController;
 use App\Http\Controllers\Portal\InvoiceController;
 use App\Http\Controllers\Portal\KeuanganController;
+use App\Http\Controllers\Portal\GajiController;
 use App\Http\Controllers\Portal\ProductController;
 use App\Http\Controllers\Portal\MenuController;
 use App\Http\Controllers\Portal\UserController;
@@ -65,9 +66,9 @@ Route::middleware(['auth'])->group(function () {
     // fix keuangan
         Route::get('get-keua',                      [KeuanganController::class, 'getAllKeuangan'])->name('dataKeuangan');
         Route::get('getDataKeuangan',               [KeuanganController::class, 'getDataKeuangan'])->name('getDataKeuangan');
-        Route::get('/getDataKeuanganById/{id}',     [KeuanganController::class, 'getDataKeuanganById'])->name('getDataKeuanganById');
-        Route::get('keuangan/test',                 [KeuanganController::class, 'showKeuanganIndex'])->name('keuangan.test');
+        Route::get('/getDataKeuanganById/{id}',     [KeuanganController::class, 'getDataKeuanganById'])->name('getDataKeuanganById');        
         Route::get('keuangan',                      [KeuanganController::class, 'keuanganV2'])->name('keuangan');
+        Route::get('keuangan/edit',                 [KeuanganController::class, 'editKeuangan'])->name('keuangan.edit');
         Route::post('keuangan',                     [KeuanganController::class, 'addNewTransaction'])->name('addNewTransaction');
         Route::post('/edit-transaction',            [KeuanganController::class, 'editTransaction'])->name('editTransaction');
         Route::get('/delete/trans',                 [KeuanganController::class, 'delTrans'])->name('delTransaction');   
@@ -76,7 +77,7 @@ Route::middleware(['auth'])->group(function () {
     // !!fix keuangan
 
     //Karyawan For Gaji
-        Route::get('/keuangan/editGaji',            [KeuanganController::class, 'showKaryawanEditForGaji'])->name('keuangan.editGaji');
+        Route::get('gaji',                         [GajiController::class, 'showKaryawanEditForGaji'])->name('gaji');        
     //!Karyawan For Gaji
 
     //Laporan

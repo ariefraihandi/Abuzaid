@@ -32,7 +32,7 @@ use PDF;
 class InvoiceController extends Controller
 {
 //Get
-    public function getAllInvoices(Request $request)
+    public function getAllInvoices(Request $request) // For Invoice List Blade
     {
         if ($request->ajax()) {
             $type                       = $request->input('Type');
@@ -275,7 +275,7 @@ class InvoiceController extends Controller
         }
     }
 
-    public function getInvoiceItems($invNumber)
+    public function getInvoiceItems($invNumber) // For Add Item Blade
     {
         try {
             $invoice = ItemInvoice::where('invoice_id', $invNumber)->first();
@@ -296,7 +296,7 @@ class InvoiceController extends Controller
                     })
                     ->addColumn('action', function ($item) {
                         return '<a href="/invoice/edit?invoiceNumber=' . $item->invoice_id . '&itemId=' . $item->id . '" data-bs-toggle="tooltip" class="text-body" data-bs-placement="top" title="Edit"><i class="bx bxs-message-square-edit mx-1"></i></a>'.
-                               '<a href="javascript:;" class="btn-open-delete-confirmation text-body" data-bs-toggle="tooltip" data-bs-placement="top" title="Hapus Item" data-uuid="' . $item->id . '" onclick="return confirmDelete(\'/delete-item?itemId=' . $item->id . '\', \'' . $item->barang . '\')"><i class="bx bx-trash bx-fw"></i></a>';
+                        '<a href="javascript:;" class="btn-open-delete-confirmation text-body" data-bs-toggle="tooltip" data-bs-placement="top" title="Hapus Item" data-uuid="' . $item->id . '" onclick="return confirmDelete(\'/delete-item?itemId=' . $item->id . '\', \'Item: ' . $item->barang . '\')"><i class="bx bx-trash bx-fw"></i></a>';
                     })
                     
                     ->addColumn('ukuran', function ($item) {
@@ -336,40 +336,38 @@ class InvoiceController extends Controller
         }
     }
 
-    public function getInvoiceItemData($itemId)
-    {
-        try {
-            // Mengambil data item berdasarkan ID
-            $item = ItemInvoice::findOrFail($itemId);
+    // public function getInvoiceItemData($itemId)
+    // {
+    //     try {
+    //         // Mengambil data item berdasarkan ID
+    //         $item = ItemInvoice::findOrFail($itemId);
 
-            // Mengembalikan data dalam bentuk JSON
-            return response()->json([
-                'success' => true,
-                'data' => $item,
-            ]);
-        } catch (\Exception $e) {
-            // Mengembalikan respon kesalahan jika terjadi masalah
-            return response()->json([
-                'success' => false,
-                'message' => 'Error: ' . $e->getMessage(),
-            ], 500);
-        }
-    }
+    //         // Mengembalikan data dalam bentuk JSON
+    //         return response()->json([
+    //             'success' => true,
+    //             'data' => $item,
+    //         ]);
+    //     } catch (\Exception $e) {
+    //         // Mengembalikan respon kesalahan jika terjadi masalah
+    //         return response()->json([
+    //             'success' => false,
+    //             'message' => 'Error: ' . $e->getMessage(),
+    //         ], 500);
+    //     }
+    // }
    
-
-
-    public function getItemById($itemId)
-    {
-        // Fetch item details by ID        
-        $item = ItemInvoice::where('id', $itemId)->first();
+    // public function getItemById($itemId)
+    // {
+    //     // Fetch item details by ID        
+    //     $item = ItemInvoice::where('id', $itemId)->first();
     
-        if (!$item) {
-            return response()->json(['success' => false, 'message' => 'Item not found'], 404);
-        }
+    //     if (!$item) {
+    //         return response()->json(['success' => false, 'message' => 'Item not found'], 404);
+    //     }
     
-        // Return the item data as JSON response
-        return response()->json(['data' => $item]);
-    }
+    //     // Return the item data as JSON response
+    //     return response()->json(['data' => $item]);
+    // }
 //!Get
 
 //View

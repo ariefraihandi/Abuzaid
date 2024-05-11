@@ -27,79 +27,139 @@ use App\Models\AccessSubChild;
 use App\Models\Tagihan;
 use Carbon\Carbon;
 use Barryvdh\DomPDF\Facade\Pdf;
+use DataTables;
 use Jenssegers\Agent\Facades\Agent;
 
 class KeuanganController extends Controller
 {
     // public function getAllKeuangan()
-    // {
-    //     $keuangan = FinancialTransaction::orderBy('created_at', 'desc')->get();
-    
-    //     $formattedKeuangan = $keuangan->map(function ($transaction) {
+        // {
+        //     $keuangan = FinancialTransaction::orderBy('created_at', 'desc')->get();
+        
+        //     $formattedKeuangan = $keuangan->map(function ($transaction) {
 
-    //         $invoice = Invoice::where('invoice_number', $transaction->reference_number)->first();
+        //         $invoice = Invoice::where('invoice_number', $transaction->reference_number)->first();
 
-    //         // Jika invoice ditemukan, gunakan customer_uuid dari invoice
-    //         if ($invoice) {
-    //             $customer = $invoice->customer_uuid;
-    //         } else {
-    //             $customer = '';
-    //         }
+        //         // Jika invoice ditemukan, gunakan customer_uuid dari invoice
+        //         if ($invoice) {
+        //             $customer = $invoice->customer_uuid;
+        //         } else {
+        //             $customer = '';
+        //         }
 
-    //         return [
-    //             'id'                    => $transaction->id,
-    //             'reference_number'      => $transaction->reference_number,
-    //             'source_receiver'       => $transaction->source_receiver,
-    //             'customer'              => $customer,
-    //             'status'                => $transaction->status,
-    //             'transaction_amount'    => number_format($transaction->transaction_amount),
-    //             'payment_method'        => $transaction->payment_method,  
-    //             'created_at'            => Carbon::parse($transaction->transaction_date)->isoFormat('D MMM YY'), // Change 'transaction_date' to 'created_at'
-    //             'description'           => $transaction->description,  
-    //         ];
-    //     });
-    
-    //     return response()->json(['data' => $formattedKeuangan]);
+        //         return [
+        //             'id'                    => $transaction->id,
+        //             'reference_number'      => $transaction->reference_number,
+        //             'source_receiver'       => $transaction->source_receiver,
+        //             'customer'              => $customer,
+        //             'status'                => $transaction->status,
+        //             'transaction_amount'    => number_format($transaction->transaction_amount),
+        //             'payment_method'        => $transaction->payment_method,  
+        //             'created_at'            => Carbon::parse($transaction->transaction_date)->isoFormat('D MMM YY'), // Change 'transaction_date' to 'created_at'
+        //             'description'           => $transaction->description,  
+        //         ];
+        //     });
+        
+        //     return response()->json(['data' => $formattedKeuangan]);
     // }
 
     public function getDataKeuangan(Request $request)
     {
-        $currentDate = Carbon::now()->format('Y-m-d');
-        $twoMonthsAgo = Carbon::now()->subMonths(1)->format('Y-m-d');
-        
-        $transactions = FinancialTransaction::whereBetween('transaction_date', [$twoMonthsAgo, $currentDate])
-                    ->orderBy('transaction_date', 'desc')
-                    ->get();
-
-        $formattedTransactions = $transactions->map(function ($transaction) {
-            // Lakukan pemetaan data ke format yang diinginkan
-            $invoice = Invoice::where('invoice_number', $transaction->reference_number)->first();
-            $customer_uuid = null;
+        if ($request->ajax()) {
+            Carbon::setLocale('id');
+            $stat                       = $request->input('Status');
+            $start_date                 = $request->input('start_date');
+            $end_date                   = $request->input('end_date');     
             
-            if ($invoice) {
-                $customer_uuid = $invoice->customer_uuid;
+            $query                      = FinancialTransaction::orderByDesc('created_at');
+
+            if ($stat != '') {
+                $query->where('source_receiver', $stat);
             }
 
-            return [
-                "id" => $transaction->id,
-                "description" => $transaction->description,
-                "source_receiver" => $transaction->source_receiver,
-                "customerUuid" => $customer_uuid,
-                "reference_number" => $transaction->reference_number,
-                "amount" => $transaction->transaction_amount,             
-                "start_date" => $transaction->transaction_date,               
-                "status" => $transaction->status,
-            ];
-        });
+            if ($start_date && $end_date) {
+                $query->whereBetween('transaction_date', [$start_date, $end_date]);   
+            }
 
-        $response = [
-            "draw" => 1,
-            "recordsTotal" => count($formattedTransactions),
-            "recordsFiltered" => count($formattedTransactions),
-            "data" => $formattedTransactions,
-        ];
-
-        return response()->json($response);
+            $keuangan                   = $query->get();
+            return DataTables::of($keuangan)
+                ->addColumn('no', function () {
+                    static $counter = 0;
+                    $counter++;
+                    return $counter;
+                })
+                ->addColumn('reference_number', function ($transaction) {
+                    $referenceNumber = $transaction->reference_number;
+                    $sourceReceiver = $transaction->source_receiver; // Ambil source_receiver dari FinancialTransaction
+        
+                    // Check if there's an invoice with the same invoice_number as reference_number
+                    $invoice = Invoice::where('invoice_number', $referenceNumber)->first();
+        
+                    // If there's a matching invoice, create the link
+                    if ($invoice) {
+                        $customerUuid = $invoice->customer_uuid;
+                        $link = '/invoice/add?invoiceNumber=' . $referenceNumber . '&customerUuid=' . $customerUuid;
+                        return '<div class="text-center">' . $sourceReceiver . '<br>' . '<a href="' . $link . '" class="invoice-link" target="_blank"><span class="fw-medium">#' . $referenceNumber . '</span></a></div>';
+                    } else {
+                        return '<div class="text-center">' . $sourceReceiver . '<br>#' . $referenceNumber . '</div>';
+                    }
+                })
+                ->addColumn('amount', function ($transaction) {
+                    // Ambil transaction_amount dari FinancialTransaction
+                    $transactionAmount = $transaction->transaction_amount;
+                
+                    // Format jumlah transaksi menjadi format mata uang Indonesia (Rupiah)
+                    $formattedAmount = 'Rp. ' . number_format($transactionAmount, 0, ',', '.') . ',-';
+                
+                    return $formattedAmount;
+                })
+                ->addColumn('status', function ($transaction) {
+                    $status = $transaction->status;
+                
+                    // Lakukan pengecekan kondisi untuk menentukan label status yang sesuai
+                    if ($status == 1 || $status == 2 || $status == 3) {
+                        return '<div class="text-center"><span class="badge bg-label-primary">Invoice</span></div>';
+                    } else if ($status == 4) {
+                        return '<div class="text-center"><span class="badge bg-label-danger">Operational</span></div>';
+                    } else if ($status == 5) {
+                        return '<div class="text-center"><span class="badge bg-label-warning">Ambilan</span></div>';
+                    } else if ($status == 6) {
+                        return '<div class="text-center"><span class="badge bg-label-secondary">Setoran Kas</span></div>';
+                    } else if ($status == 7) {
+                        return '<div class="text-center"><span class="badge bg-label-success">Top Up</span></div>';
+                    } else if ($status == 8) {
+                        return '<div class="text-center"><span class="badge bg-label-info">Bonus</span></div>';
+                    } else if ($status == 9) {
+                        return '<div class="text-center"><span class="badge bg-label-warning">Gaji</span></div>';
+                    } else {
+                        return '<div class="text-center"><span class="badge bg-label-secondary">' . ($status ? $status : 'Unknown') . '</span></div>';
+                    }
+                })
+                ->addColumn('description', function ($transaction) {
+                    return $transaction->description;
+                })
+                ->addColumn('date', function ($transaction) {              
+                    $transactionDate = Carbon::createFromFormat('Y-m-d', $transaction->transaction_date)->translatedFormat('d F Y');
+                    return $transactionDate;
+                })
+                ->addColumn('action', function ($transaction) {
+                    $id = $transaction->id;                 
+                    $editModalTrigger = '<a href="keuangan/edit?token=' . $id . '" class="text-body edit-transaction-btn">' .
+                                            '<i class="bx bxs-message-square-edit mx-1"></i>' .
+                                        '</a>';
+                    $deleteConfirmation = '<a href="#" class="text-body" onclick="confirmDelete(\'/delete/trans?id=' . $id . '\', \'Transaksi: ' . $id . '\')">' .
+                                            '<i class="bx bx-trash"></i>' .
+                                          '</a>';
+                
+                    return '<div class="d-flex align-items-center">' .
+                               $editModalTrigger .
+                               $deleteConfirmation .
+                           '</div>';
+                })
+                
+                ->rawColumns(['reference_number', 'status', 'action'])
+                ->make(true); 
+        }
     }
     public function getDataKeuanganById($id)
     {
@@ -300,12 +360,7 @@ class KeuanganController extends Controller
         $starting                       = Carbon::createFromDate(2023, 12, 1);        
         $today                          = Carbon::now();
         $yesterday                      = $today->copy()->subDay();              
-        $usersData                      = User::all();
-        $bulanLalu                      = Carbon::now()->subMonth()->format('n');
-        $bulanIni                       = date('n');
-        $tahunIni                       = date('Y');
-
-    
+        $usersData                      = User::where('status', '!=', 0)->get();    
 
         $incomeToday                    = FinancialTransaction::getTransactionAmount($today);
         $incomeYesterday                = FinancialTransaction::getTransactionAmount($yesterday);
@@ -322,58 +377,9 @@ class KeuanganController extends Controller
             $sisaBefore                 = $incomeForSisa+$topupForSisa-$outcomeForSisa-$setorKasForSisa;        
         //!Geting Saldo Sisa
         
-        $referenceNumberToCheck         = 'BYRGJ' . sprintf('%02d', $bulanLalu) . $tahunIni;
-        $checkGajiBulanLalu             = DB::table('financial_transactions')
-                                        ->whereRaw("SUBSTRING_INDEX(reference_number, '_', 1) = ?", [$referenceNumberToCheck])
-                                        ->exists();
+     
 
-         $userActive                    = User::where('status', '!=', 0)->get(['id', 'name', 'salary', 'status', 'masa_kerja']);
-         $totalGaji                     = 0;
-
-
-        if (!$checkGajiBulanLalu) {
-            $currentMonth               = Carbon::now()->locale('id')->subMonth()->translatedFormat('F, Y');
-            $month                      = Carbon::now()->subMonth()->format('Y-m');
-            $periode                    = Carbon::now()->subMonth()->format('m');
-            $gajiSudahDibayar           = false;
-        } else {
-            $referenceNumberToCheck     = 'BYRGJ' . sprintf('%02d', $bulanIni) . $tahunIni;
-            $checkGajiBulanIni          = DB::table('financial_transactions')
-                                        ->whereRaw("SUBSTRING_INDEX(reference_number, '_', 1) = ?", [$referenceNumberToCheck])
-                                        ->exists();
-
-            $currentMonth               = Carbon::now()->locale('id')->translatedFormat('F, Y');
-            $month                      = Carbon::now()->format('Y-m');
-            $periode                    = Carbon::now()->format('m');
-
-            if ($checkGajiBulanIni) {
-                $gajiSudahDibayar = true; // Kedua bulan sudah dibayar
-            } else {
-                $gajiSudahDibayar = false; // Bulan lalu sudah dibayar, tetapi bulan ini belum dibayar
-            }
-        }
-
-        foreach ($userActive as $u) {
-            $totalAmbilan   = FinancialTransaction::where('source_receiver', 'Ambilan')
-                            ->where('reference_number', 'LIKE', 'ab' . $u->id . '_%')
-                            ->whereRaw("DATE_FORMAT(transaction_date, '%Y-%m') = ?", [$month])
-                            ->sum('transaction_amount');
-
-            $totalBonus     = FinancialTransaction::where('source_receiver', 'Bonus')
-                            ->where('reference_number', 'LIKE', 'bs' . $u->id . '_%')
-                            ->whereRaw("DATE_FORMAT(transaction_date, '%Y-%m') = ?", [$month])
-                            ->sum('transaction_amount');
-
-        
-            $u->totalAmbilan = $totalAmbilan;
-            $u->totalBonus = $totalBonus;
-
-            if ($u->status == 2) {
-                $totalGaji += ($u->salary * $u->masa_kerja - $totalAmbilan + $totalBonus);
-            } else {
-                $totalGaji += ($u->salary - $totalAmbilan + $totalBonus);
-            }
-        }
+      
 
         $additionalData = [
             'title'                     => 'Bisnis',
@@ -383,12 +389,9 @@ class KeuanganController extends Controller
             'role'                      => $roleData,
             'menus'                     => $menus,
             'subMenus'                  => $subMenus,
-            'totalGaji'                  => $totalGaji,
-            'currentMonth'              => $currentMonth,
-            'userActive'                => $userActive,
             'childSubMenus'             => $childSubMenus,
-            'gajiSudahDibayar'          => $gajiSudahDibayar,
-            'periode'                   => $periode,
+            // 'gajiSudahDibayar'          => $gajiSudahDibayar,
+            
             
             //Widget Data
                 'incomeToday'           => $incomeToday,
@@ -400,20 +403,18 @@ class KeuanganController extends Controller
                 'setorToday'            => $setorToday,   
             //!Widget Data
                 
-
             ];
-        return view('Konten.Keuangan.test', $additionalData);
+        return view('Konten.Keuangan.keuannganIndex', $additionalData);
     }
-//KeuanganIndex
-// xxx
-    public function showKaryawanEditForGaji(Request $request)
+
+    public function editKeuangan(Request $request)
     {
         //System
             //Check Access
-                $requestedUrl = $request->path();      
-                $urlParts = explode('/', $requestedUrl);
-                $urlPart = $urlParts[0]; // Ambil bagian pertama dari URL    
-                $menuSub = MenuSub::where('url', $urlPart)->first();
+                $requestedUrl   = $request->path();      
+                $urlParts       = explode('/', $requestedUrl);
+                $urlPart        = $urlParts[0]; // Ambil bagian pertama dari URL    
+                $menuSub        = MenuSub::where('url', $urlPart)->first();
                 
                 if ($menuSub) {
                 
@@ -486,33 +487,54 @@ class KeuanganController extends Controller
             if (!$user) {
             
                 return redirect('/login');
-            }       
+            }
 
-            $accessMenus        = AccessMenu::where('user_id', $user->role)->pluck('menu_id');
-            $accessSubmenus     = AccessSub::where('role_id', $user->role)->pluck('submenu_id');
-            $accessChildren     = AccessSubChild::where('role_id', $user->role)->pluck('childsubmenu_id');
-
-            $menus              = Menu::whereIn('id', $accessMenus)->get();
-            $subMenus           = MenuSub::whereIn('id', $accessSubmenus)->get();
-            $childSubMenus      = MenuSubsChild::whereIn('id', $accessChildren)->get();
-            $roleData           = UserRole::where('id', $user->role)->first();
-            $users              = User::all();
+            $accessMenus = AccessMenu::where('user_id', $user->role)->pluck('menu_id');
+            $accessSubmenus = AccessSub::where('role_id', $user->role)->pluck('submenu_id');
+            $accessChildren = AccessSubChild::where('role_id', $user->role)->pluck('childsubmenu_id');
+        
+            // Mengambil data berdasarkan hak akses
+            $menus = Menu::whereIn('id', $accessMenus)->get();
+            $subMenus = MenuSub::whereIn('id', $accessSubmenus)->get();
+            $childSubMenus = MenuSubsChild::whereIn('id', $accessChildren)->get();
+            $roleData = UserRole::where('id', $user->role)->first();
         //!System
+        
+        $invoiceNumber              = $request->query('invoiceNumber');
+        $customerUuid               = $request->query('customerUuid');
+        $transactionId              = $request->query('token');
+        
+        $transaction                = FinancialTransaction::where('id', $transactionId)->first(); 
+        // dd($transaction);
+        if (!$transaction) {
+            return redirect()->route('keuangan')->with('response', [
+                'success' => false,
+                'message' => 'Transaksi tidak ditemukan.',
+            ]);
+        }
 
-        
+        $referenceNumber    = $transaction->reference_number;      
+
         $additionalData = [
-            'title'                     => 'Bisnis',
-            'subtitle'                  => 'Edit List Gaji',
-            'user'                      => $user,
-            'users'                     => $users,
-            'role'                      => $roleData,
-            'menus'                     => $menus,
-            'subMenus'                  => $subMenus,
-            'childSubMenus'             => $childSubMenus,                       
+            'title'             => 'Edit Transaksi #' . $transactionId,
+            'subtitle'          => 'Keuangan',
+            'user'              => $user,
+            'role'              => $roleData,
+            'menus'             => $menus,
+            'subMenus'          => $subMenus,
+            'childSubMenus'     => $childSubMenus,    
+            'reference_number'  => $referenceNumber,
+            'transactionId'     => $transactionId,      
+            'transaction'       => $transaction,
+            'invoiceNumber'     => $invoiceNumber,
+            'customerUuid'      => $customerUuid,
+            
         ];
-        
-        return view('Konten/Keuangan/editListGaji', $additionalData);
-    } 
+
+        return view('Konten/Keuangan/editKeuangan', $additionalData);        
+    }
+//KeuanganIndex
+
 
     public function addNewTransaction(Request $request)
     {
@@ -627,60 +649,140 @@ class KeuanganController extends Controller
         }
     }
     
+    // public function editTransaction(Request $request)
+    // {
+
+    //     // dd($request);
+    //     $request->validate([
+    //         'tanggalTransaksi' => 'required|date',
+    //         'id' => 'required|exists:financial_transactions,id',
+    //     ]);
+
+    //     try {
+    //         // Retrieve the transaction based on the provided ID
+    //         $transaction = FinancialTransaction::findOrFail($request->input('id'));
+    //         $amount = $this->cleanNumericInput($request->input('amount'));
+    //         $transaction->update([
+    //             'transaction_date' => $request->input('tanggalTransaksi'),
+    //             'transaction_amount' => $amount,
+    //         ]);
+    //             // dd($amount, $request->input('transactionDate'));
+    //         $invoiceId = $request->input('invoice_number');
+    //         $invoice = Invoice::where('invoice_number', $invoiceId)->first();
+
+    //         // Update panjar amount only if invoice is found
+    //         if ($invoice) {
+    //             $remainingItems = FinancialTransaction::where('reference_number', $invoiceId)->get();
+    //             $panjarAmount = 0;
+
+    //             foreach ($remainingItems as $remainingItem) {
+    //                 // Calculate total amount by summing up transaction amounts
+    //                 $panjarAmount += $remainingItem->transaction_amount;
+    //             }
+
+    //             // Update the total amount for the invoice
+    //             $invoice->panjar_amount = $panjarAmount;
+    //             $invoice->save();
+    //         }
+
+    //         $response = [
+    //             'success' => true,
+    //             'title' => 'Berhasil',
+    //             'message' => 'Transaksi Berhasil Diupdate'
+    //         ];
+
+    //         return redirect()->back()->with('response', $response);
+    //     } catch (\Exception $e) {
+    //         // Handle the exception if the update fails
+    //         $response = [
+    //             'success' => false,
+    //             'title' => 'Error',
+    //             'message' => $e->getMessage(),
+    //         ];
+
+    //         return redirect()->back()->with('response', $response);
+    //     }
+    // }
+
     public function editTransaction(Request $request)
     {
-
-        // dd($request);
         $request->validate([
-            'tanggalTransaksi' => 'required|date',
+            'transaction_date' => 'required|date', // Sesuaikan nama field dengan form Anda
             'id' => 'required|exists:financial_transactions,id',
         ]);
 
         try {
             // Retrieve the transaction based on the provided ID
             $transaction = FinancialTransaction::findOrFail($request->input('id'));
-            $amount = $this->cleanNumericInput($request->input('amount'));
+            
+            $transactionAmount = $this->cleanNumericInput($request->input('transaction_amount'));
+            // Update transaction data
             $transaction->update([
-                'transaction_date' => $request->input('tanggalTransaksi'),
-                'transaction_amount' => $amount,
+                'transaction_date' => $request->input('transaction_date'), // Sesuaikan nama field dengan form Anda
+                'transaction_amount' => $transactionAmount,
+                'payment_method' => $request->input('payment_method'), // Pastikan sesuai dengan nama field pada form Anda
             ]);
-                // dd($amount, $request->input('transactionDate'));
-            $invoiceId = $request->input('invoice_number');
-            $invoice = Invoice::where('invoice_number', $invoiceId)->first();
 
-            // Update panjar amount only if invoice is found
+            // Update invoice panjar amount if needed
+            $invoiceNumber = $request->input('invoiceNumber');
+            $invoice = Invoice::where('invoice_number', $invoiceNumber)->first();
+
             if ($invoice) {
-                $remainingItems = FinancialTransaction::where('reference_number', $invoiceId)->get();
-                $panjarAmount = 0;
-
-                foreach ($remainingItems as $remainingItem) {
-                    // Calculate total amount by summing up transaction amounts
-                    $panjarAmount += $remainingItem->transaction_amount;
-                }
-
-                // Update the total amount for the invoice
+                $panjarAmount = FinancialTransaction::where('reference_number', $invoiceNumber)->sum('transaction_amount');
                 $invoice->panjar_amount = $panjarAmount;
                 $invoice->save();
             }
 
+            // Determine redirect URL based on customerUuid
+            $redirectUrl = '';
+            if (!empty($request->input('customerUuid'))) {
+                // Jika customerUuid tidak kosong
+                $redirectUrl = route('invoice.add', [
+                    'invoiceNumber' => $invoiceNumber,
+                    'customerUuid' => $request->input('customerUuid')
+                ]);
+            } else {
+                // Jika customerUuid kosong
+                $redirectUrl = route('keuangan');
+            }
+
+            // Set success response
             $response = [
                 'success' => true,
                 'title' => 'Berhasil',
-                'message' => 'Transaksi Berhasil Diupdate'
+                'message' => 'Transaksi berhasil diperbarui.'
             ];
 
-            return redirect()->back()->with('response', $response);
+                $user                       = Auth::user();
+                $device                     = Agent::device();
+                $platform                   = Agent::platform();
+                $browser                    = Agent::browser();
+
+                // Buat aktivitas pengguna
+                $userActivity = new UserActivity();
+                $userActivity->user_id = $user->id;
+                $userActivity->activity = 'Edit Transaksi #' . $transaction->id;
+                $userActivity->ip_address = $request->ip();
+                $userActivity->device_info = "$device $platform $browser";
+                $userActivity->description = "Transaksi #$transaction->id Reference Number #$transaction->reference_number Diedit";
+                $userActivity->save();
+
+
+            // Redirect back with success response and appropriate URL
+            return redirect($redirectUrl)->with('response', $response);
         } catch (\Exception $e) {
-            // Handle the exception if the update fails
+            // Set error response
             $response = [
                 'success' => false,
                 'title' => 'Error',
                 'message' => $e->getMessage(),
             ];
 
+            
             return redirect()->back()->with('response', $response);
         }
     }
+
 
     public function delTrans(Request $request)
     {
@@ -716,6 +818,21 @@ class KeuanganController extends Controller
                 $invoice->panjar_amount = $panjarAmount;
                 $invoice->save();
             }
+
+            $user                       = Auth::user();
+            $device                     = Agent::device();
+            $platform                   = Agent::platform();
+            $browser                    = Agent::browser();
+
+            // Buat aktivitas pengguna
+            $userActivity = new UserActivity();
+            $userActivity->user_id = $user->id;
+            $userActivity->activity = 'Hapus Transaksi #' . $transaction->id;
+            $userActivity->ip_address = $request->ip();
+            $userActivity->device_info = "$device $platform $browser";
+            $userActivity->description = "Transaksi #$transaction->id Reference Number #$transaction->reference_number Dihapus";
+            $userActivity->save();
+
 
             $response = [
                 'success' => true,

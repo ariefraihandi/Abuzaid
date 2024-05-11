@@ -192,7 +192,6 @@
           </table>
         </div>
       </div>
-      
     </div>       
   </div>
 </div>
@@ -242,7 +241,7 @@
   <script src="{{ asset('assets') }}/vendor/libs/moment/moment.js"></script>
   <script src="{{ asset('assets') }}/vendor/libs/datatables-bs5/datatables-bootstrap5.js"></script>
   <script src="{{ asset('assets') }}/vendor/libs/select2/select2.js"></script>
-    <script src="{{ asset('assets') }}/vendor/libs/flatpickr/flatpickr.js"></script>
+  <script src="{{ asset('assets') }}/vendor/libs/flatpickr/flatpickr.js"></script>
   <script src="{{ asset('assets') }}/vendor/libs/sweetalert2/sweetalert2.js"></script>
 @endpush
 
@@ -332,13 +331,12 @@
                 startDate = moment(selectedDates[0]).format('YYYY-MM-DD');
                 endDate = moment(selectedDates[1]).format('YYYY-MM-DD');
                 startDate += ' 00:00:00';
-            endDate += ' 23:59:59';
+                endDate += ' 23:59:59';
             }
             $('.start_date').val(startDate);
             $('.end_date').val(endDate);
             filterTableByDate(); // Memanggil fungsi filter setelah rentang tanggal dipilih
 
-            // Tambahkan console.log untuk mengirim nilai startDate dan endDate ke console
             console.log('Start Date:', startDate);
             console.log('End Date:', endDate);
         }

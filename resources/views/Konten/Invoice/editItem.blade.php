@@ -127,7 +127,7 @@
                       <button type="submit" class="btn btn-success d-block mt-3 mx-auto" style="width: 200px;">Edit Item</button><!-- Menetapkan lebar maksimum -->
                       <a href="/invoice/add?invoiceNumber={{$invoiceNumber}}&customerUuid={{$customerUuid }}" class="btn btn-warning d-block mt-3 mx-auto" style="width: 200px;">Kembali</a><!-- Tambahkan tombol baru dengan tautan eksternal -->
                   </div>
-              </div>
+                </div>
               
               
               </form>
