@@ -149,16 +149,16 @@ class DownloadController extends Controller
                 $sumIncome      = FinancialTransaction::getIncomeForReport($startDate, $endDate)->sum('transaction_amount');
                 $outcomeData    = FinancialTransaction::getOutcomeByRange($startDate, $endDate);
                 $sumOutcome     = FinancialTransaction::getOutcomeByRange($startDate, $endDate)->sum('transaction_amount');
-                $topupData      = FinancialTransaction::getTopup($startDate, $endDate);
-                $sumTopup       = FinancialTransaction::getTopup($startDate, $endDate)->sum('transaction_amount');
-                $setorData      = FinancialTransaction::getSetor($startDate, $endDate);
-                $sumSetor       = FinancialTransaction::getSetor($startDate, $endDate)->sum('transaction_amount');
+                $topupData      = FinancialTransaction::getTopupDataByRange($startDate, $endDate);
+                $sumTopup       = FinancialTransaction::getTopupDataByRange($startDate, $endDate)->sum('transaction_amount');
+                $setorData      = FinancialTransaction::getSetorDataByRange($startDate, $endDate);
+                $sumSetor       = FinancialTransaction::getSetorDataByRange($startDate, $endDate)->sum('transaction_amount');
 
                 //Geting Saldo Sisa
                     $incomeForSisa      = FinancialTransaction::getIncomeRangeAmount($starting, $yesterday);
-                    $outcomeForSisa     = FinancialTransaction::getRangeOutTransonAmount($starting, $yesterday);
-                    $topupForSisa       = FinancialTransaction::getWeeklyTopUpAmount($starting, $yesterday);
-                    $setorKasForSisa    = FinancialTransaction::getWeeklySetorKasAmount($starting, $yesterday);
+                    $outcomeForSisa     = FinancialTransaction::getOutTransAmountByRange($starting, $yesterday);
+                    $topupForSisa       = FinancialTransaction::getTopUpAmountByRange($starting, $yesterday);
+                    $setorKasForSisa    = FinancialTransaction::getSetorKasAmountByRange($starting, $yesterday);
                     $sisaBefore         = $incomeForSisa+$topupForSisa-$outcomeForSisa-$setorKasForSisa;          
                 //!Geting Saldo Sisa
 
@@ -234,16 +234,16 @@ class DownloadController extends Controller
                 $sumIncome      = FinancialTransaction::getIncomeForReport($startDate, $endDate)->sum('transaction_amount');
                 $outcomeData    = FinancialTransaction::getOutcomeByRange($startDate, $endDate);
                 $sumOutcome     = FinancialTransaction::getOutcomeByRange($startDate, $endDate)->sum('transaction_amount');
-                $topupData      = FinancialTransaction::getTopup($startDate, $endDate);
-                $sumTopup       = FinancialTransaction::getTopup($startDate, $endDate)->sum('transaction_amount');
-                $setorData      = FinancialTransaction::getSetor($startDate, $endDate);
-                $sumSetor       = FinancialTransaction::getSetor($startDate, $endDate)->sum('transaction_amount');
+                $topupData      = FinancialTransaction::getTopupDataByRange($startDate, $endDate);
+                $sumTopup       = FinancialTransaction::getTopupDataByRange($startDate, $endDate)->sum('transaction_amount');
+                $setorData      = FinancialTransaction::getSetorDataByRange($startDate, $endDate);
+                $sumSetor       = FinancialTransaction::getSetorDataByRange($startDate, $endDate)->sum('transaction_amount');
 
                 //Geting Saldo Sisa
                     $incomeForSisa      = FinancialTransaction::getIncomeRangeAmount($starting, $yesterday);
-                    $outcomeForSisa     = FinancialTransaction::getRangeOutTransonAmount($starting, $yesterday);
-                    $topupForSisa       = FinancialTransaction::getWeeklyTopUpAmount($starting, $yesterday);
-                    $setorKasForSisa    = FinancialTransaction::getWeeklySetorKasAmount($starting, $yesterday);
+                    $outcomeForSisa     = FinancialTransaction::getOutTransAmountByRange($starting, $yesterday);
+                    $topupForSisa       = FinancialTransaction::getTopUpAmountByRange($starting, $yesterday);
+                    $setorKasForSisa    = FinancialTransaction::getSetorKasAmountByRange($starting, $yesterday);
                     $sisaBefore         = $incomeForSisa+$topupForSisa-$outcomeForSisa-$setorKasForSisa;          
                 //!Geting Saldo Sisa
 
@@ -296,7 +296,7 @@ class DownloadController extends Controller
                 $tanAwalTahun   = $startDate->copy()->startOfYear();
                 $tanAkhirTahun  = $endDate->copy()->endOfYear();
                 $totalIncome    = FinancialTransaction::getIncomeRangeAmount($tanAwalTahun, $tanAkhirTahun);
-                $totalOutcome   = FinancialTransaction::getRangeOutTransonAmount($tanAwalTahun, $tanAkhirTahun);
+                $totalOutcome   = FinancialTransaction::getOutTransAmountByRange($tanAwalTahun, $tanAkhirTahun);
                 $totalMargin    = $totalIncome-$totalOutcome;
                 $totalPesen     = round(($totalOutcome != 0) ? (($totalIncome - $totalOutcome) / $totalOutcome) * 100 : 0);
                 // dd($tanggalAwalTahun, $tanggalAkhirTahun);
@@ -378,14 +378,14 @@ class DownloadController extends Controller
     
             // Dapatkan data pendapatan untuk tanggal saat ini
             $income         = FinancialTransaction::getIncomeRangeAmount($startDate, $endDate);
-            $outcome        = FinancialTransaction::getRangeOutTransonAmount($startDate, $endDate);
-            $topup          = FinancialTransaction::getWeeklyTopUpAmount($startDate, $endDate);
-            $setorKas       = FinancialTransaction::getWeeklySetorKasAmount($startDate, $endDate);
+            $outcome        = FinancialTransaction::getOutTransAmountByRange($startDate, $endDate);
+            $topup          = FinancialTransaction::getTopUpAmountByRange($startDate, $endDate);
+            $setorKas       = FinancialTransaction::getSetorKasAmountByRange($startDate, $endDate);
             
             $incomeSisa     = FinancialTransaction::getIncomeRangeAmount($starting, $yesterday);
-            $outcomeSisa    = FinancialTransaction::getRangeOutTransonAmount($starting, $yesterday);
-            $topupSisa      = FinancialTransaction::getWeeklyTopUpAmount($starting, $yesterday);
-            $setorKasSisa   = FinancialTransaction::getWeeklySetorKasAmount($starting, $yesterday);
+            $outcomeSisa    = FinancialTransaction::getOutTransAmountByRange($starting, $yesterday);
+            $topupSisa      = FinancialTransaction::getTopUpAmountByRange($starting, $yesterday);
+            $setorKasSisa   = FinancialTransaction::getSetorKasAmountByRange($starting, $yesterday);
             $saldoLampau    = $incomeSisa+$topupSisa-$outcomeSisa-$setorKasSisa;
             $sisakas        = $saldoLampau+$income+$topup-$outcome-$setorKas;
     
@@ -422,7 +422,7 @@ class DownloadController extends Controller
             $tanggalAkhir   = $currentDate->copy()->endOfMonth()->toDateString();
 
             $pendapatan     = FinancialTransaction::getIncomeRangeAmount($tanggalAwal, $tanggalAkhir);
-            $pengeluaran    = FinancialTransaction::getRangeOutTransonAmount($tanggalAwal, $tanggalAkhir);
+            $pengeluaran    = FinancialTransaction::getOutTransAmountByRange($tanggalAwal, $tanggalAkhir);
 
             $margin         = $pendapatan - $pengeluaran;
             $persentase     = round(($pengeluaran != 0) ? (($pendapatan - $pengeluaran) / $pengeluaran) * 100 : 0);

@@ -312,9 +312,9 @@
                       </ul>
                       <div class="tab-content">
                           <div class="tab-pane fade show active" id="navs-top-income" role="tabpanel">
-                              <div class="card">                                  
-                                  <div class="table-responsive text-nowrap">
-                                    <table class="table">
+                              <div class="card">                                                                   
+                                  <div class="card-datatable table-responsive">
+                                    <table id="income-table" class="table border-top">
                                       <thead>
                                         <tr>
                                           <th>No</th>
@@ -610,10 +610,6 @@
           </div>
       </div>
     </div>
-  
-    
-
-    <!-- Course datatable End -->
   </div>
   <!-- / Content -->
 @endsection

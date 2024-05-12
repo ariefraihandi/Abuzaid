@@ -159,11 +159,7 @@ class LaporanController extends Controller
         $countInvoice           = Invoice::getInv($startDate, $endDate)->count();
         $countLuns              = Invoice::getInvLN($startDate, $endDate)->count();
         $countPanjar            = Invoice::getInvPJ($startDate, $endDate)->count();
-        $countInvBB             = Invoice::getInvBB($startDate, $endDate)->count();
-        $tempoInv               = Invoice::getInv($starting, $endDate)
-                                ->where('due_date', '<=', $today)
-                                ->where('status', '!=', 2)
-                                ->count();
+        $countInvBB             = Invoice::getInvBB($startDate, $endDate)->count();      
 
 
         //Geting Saldo Sisa
@@ -191,12 +187,12 @@ class LaporanController extends Controller
             //!Config
 
             //Keuangan
-                'incomeTotal'               => $incomeTotal,
-                'sisaBefore'                => $sisaBefore,
-                'outcomeTotal'              => $outcomeTotal,
-                'topup'                     => $topup,
-                'saldoKas'                  => $saldoKas,
-                'invoiceBon'                => $invoiceBon,
+                'incomeTotal'               => $incomeTotal,//
+                'sisaBefore'                => $sisaBefore,//
+                'outcomeTotal'              => $outcomeTotal, //
+                'topup'                     => $topup, //
+                'saldoKas'                  => $saldoKas,//
+                'invoiceBon'                => $invoiceBon,//
                 
                 'incomeData'                => $incomeData,
                 'outcomeData'               => $outcomeData,
@@ -207,11 +203,11 @@ class LaporanController extends Controller
             
             //Invoice
                 'allInvoiceData'            => $allInvoiceData,
-                'countLuns'                 => $countLuns,
-                'countInvoice'              => $countInvoice,
-                'countPanjar'               => $countPanjar,
-                'countInvBB'                => $countInvBB,
-                'tempoInv'                  => $tempoInv,
+                'countLuns'                 => $countLuns,//
+                'countInvoice'              => $countInvoice,//
+                'countPanjar'               => $countPanjar, //
+                'countInvBB'                => $countInvBB, //
+                // 'tempoInv'                  => $tempoInv,
             //!Invoice
         ];
     
