@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\DB;
 use App\Models\User;
 use App\Models\Customer;
 use App\Models\Invoice;
@@ -21,11 +22,152 @@ use App\Models\MenuSubsChild;
 use App\Models\UserRole;
 use App\Models\UserActivity;
 use Jenssegers\Agent\Facades\Agent;
-
 use App\Models\FinancialTransaction;
+use DataTables;
 
 class CustomerController extends Controller
 {
+
+    public function getAllCustomer(Request $request)
+    {
+        if ($request->ajax()) {
+            $type = $request->input('Type');
+            $status = $request->input('Status');
+            $start_date = $request->input('start_date');
+            $end_date = $request->input('end_date');
+
+            // Start building the base query
+            $query = Customer::query();
+
+            if ($type) {
+                $query->where('customer_type', $type);
+            }
+
+
+            // Apply join and grouping
+            $query = $query->leftJoin('invoices', 'customers.uuid', '=', 'invoices.customer_uuid')
+                ->select(
+                    'customers.id',
+                    'customers.uuid',
+                    'customers.name',
+                    'customers.customer_type',
+                    'customers.email',
+                    'customers.phone',
+                    'customers.created_at',
+                    DB::raw('MAX(invoices.created_at) as last_order_date')
+                )
+                ->groupBy(
+                    'customers.id',
+                    'customers.uuid',
+                    'customers.name',
+                    'customers.customer_type',
+                    'customers.email',
+                    'customers.phone',
+                    'customers.created_at'
+                );
+
+            // Apply status filter
+            if ($status) {
+                $oneMonthAgo = now()->subMonth();
+                if ($status === 'active') {
+                    $query->having('last_order_date', '>=', $oneMonthAgo);
+                } else {
+                    $query->havingRaw('(last_order_date < ? OR last_order_date IS NULL)', [$oneMonthAgo]);
+                }
+            }
+
+            if ($start_date && $end_date) {
+                $query->whereBetween('customers.created_at', [$start_date, $end_date]);
+            }
+            $query->orderBy('customers.created_at', 'desc');
+            $customers = $query->get();
+
+            $counter = 0; // Initialize counter variable
+
+            return DataTables::of($customers)
+                ->addColumn('no', function ($customer) use (&$counter) {
+                    $counter++;
+                    return $counter;
+                })
+                ->addColumn('customer', function ($customer) {
+                    $customerName = $customer ? $customer->name : 'Nama tidak tersedia';
+                    $customerType = $customer ? $customer->customer_type : 'Tipe pelanggan tidak tersedia';
+                    $customerContact = $customer ? ($customer->email ?? $customer->phone) : 'Kontak tidak tersedia';
+                    $customerUUID = $customer->uuid ?? 'UUID tidak tersedia';
+                    $isCompleted = Invoice::where('customer_uuid', $customer->uuid)
+                        ->where('status', '!=', 2)
+                        ->exists() == false;
+
+                    if (!$isCompleted) {
+                        $badge = '<span class="badge rounded-pill bg-danger badge-dot badge-notifications"></span>';
+                    } else {
+                        $badge = '<span class="badge rounded-pill bg-success badge-dot badge-notifications"></span>';
+                    }
+
+                    $output = '<div class="d-flex justify-content-start align-items-center customer-name">' .
+                        '<div class="avatar-wrapper">' .
+                        '<div class="avatar me-2 position-relative">' .
+                        '<img src="' . asset('assets/img/front-pages/icons/' . $customerType . '.png') . '" alt="Avatar" class="rounded-circle">' .
+                        $badge .
+                        '</div>' .
+                        '</div>' .
+                        '<div class="d-flex flex-column">' .
+                        '<span class="fw-medium">' . $customerName . '</span>' .
+                        '<small class="text-muted">' . $customerContact . '</small>' .
+                        '<small class="text-muted">#' . $customerUUID . '</small>' .
+                        '</div>' .
+                        '</div>';
+                    return $output;
+                })
+                ->addColumn('status', function ($customer) {
+                    $latestOrder = Invoice::where('customer_uuid', $customer->uuid)
+                        ->orderBy('created_at', 'desc')
+                        ->first();
+
+                    $status = 'Inactive'; // Default to inactive
+                    $oneMonthAgo = now()->subMonth();
+                    if ($latestOrder && $latestOrder->created_at > $oneMonthAgo) {
+                        $status = 'Active';
+                    }
+
+                    $statusBadge = $status == 'Active' ? 
+                        '<span class="badge bg-label-success">Active</span>' : 
+                        '<span class="badge bg-label-danger">Inactive</span>';
+
+                    return '<div class="status-badge">' . $statusBadge . '</div>';
+                })
+                ->addColumn('action', function ($customer) {
+                    $uuid = $customer->uuid;
+                    $name = $customer->name;
+
+                    return '<div class="d-flex align-items-center">' .
+                        '<a href="javascript:;" class="btn-open-modal text-body" data-bs-toggle="tooltip" data-bs-placement="top" title="Buat Invoice" data-bs-target="#jenisinvoice" data-uuid="' . $uuid . '"><i class="bx bxs-cart-add mx-1"></i></a>' .
+                        '<a href="javascript:;" data-bs-toggle="tooltip" class="text-body" data-bs-placement="top" title="Hapus Customer" onclick="return confirmDelete(\'/delete-customer?uuid=' . $uuid . '&name=' . urlencode($name) . '\')"><i class="bx bx-trash mx-1"></i></a>' .
+                        '<a href="/customer/details/?uuid=' . $uuid . '" class="btn-open-edit-modal text-body" data-bs-toggle="tooltip" data-bs-placement="top" title="Show Profile"><i class="bx bxs-user-rectangle mx-1"></i></a>' .
+                        '<a href="javascript:;" class="btn-open-edit-modal text-body" data-bs-toggle="tooltip" data-bs-placement="top" title="Edit Customer" data-uuid="' . $uuid . '"><i class="bx bx-edit mx-1"></i></a>' .
+                        '</div>';
+                })
+                ->addColumn('order', function ($customer) {
+                    $orderCount = Invoice::where('customer_uuid', $customer->uuid)->count();
+                    return $orderCount;
+                })
+                ->addColumn('total_spent', function ($customer) {
+                    $totalSpent = Invoice::where('customer_uuid', $customer->uuid)
+                        ->sum('total_amount');
+                    return 'Rp. ' . number_format($totalSpent, 0, ',', '.');
+                })
+                ->addColumn('since', function ($customer) {
+                    $createdAt = $customer->created_at;
+                    $since = $createdAt->diffForHumans(); // Get human-readable time elapsed
+
+                    return $since;
+                })
+                ->rawColumns(['customer', 'status', 'action'])
+                ->make(true);
+        }
+    }
+    
+
     public function showCustIndex(Request $request)
     {     
         //System

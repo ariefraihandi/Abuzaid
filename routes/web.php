@@ -24,14 +24,16 @@ Route::post('/register',                [AuthController::class, 'register'])->na
 Route::get('/logout',                   [AuthController::class, 'logout'])->name('logout');
 Route::get('/unduh/invoice',            [DownloadController::class, 'unduhInvoice'])->name('unduh.Invoice');
 Route::get('/report',                   [DownloadController::class, 'laporanPdf'])->name('laporanPdf');
-
+Route::get('print/{invoiceNumber}',     [DownloadController::class, 'printInvoice'])->name('generatePdf');
+Route::get('/send-invoice',             [DownloadController::class, 'sendInvoice'])->name('send.Invoice');
 
 
 Route::middleware(['auth'])->group(function () {
     Route::get('dashboard',                 [DashboardController::class, 'showPortalPage'])->name('dashboard'); //done
+    
 
     //custumer fix route
-        Route::get('/get-all-customers',        [CustomerController::class, 'getAllCustomers'])->name('getAllCustomers');
+        Route::get('/get-all-customers',        [CustomerController::class, 'getAllCustomer'])->name('getAllCustomer');
         Route::get('customer/list',             [CustomerController::class, 'showCustIndex'])->name('customer.list'); 
         Route::get('customer/details/',         [CustomerController::class, 'showCustDetails'])->name('customer.details');
         Route::get('/delete-customer',          [CustomerController::class, 'deleteCustomer'])->name('deleteCustomer');
@@ -45,10 +47,10 @@ Route::middleware(['auth'])->group(function () {
         Route::get('invoice/list',          [InvoiceController::class, 'showInvoiceIndex'])->name('invoice.list');
         Route::get('invoice/add',           [InvoiceController::class, 'addItem'])->name('invoice.add');
         Route::get('delete-invoice',        [InvoiceController::class, 'deleteInvoice'])->name('deleteInvoice');
-        Route::get('print/{invoiceNumber}', [InvoiceController::class, 'printInvoice'])->name('generatePdf');
+        
         Route::post('add-invoice',          [InvoiceController::class, 'store'])->name('add.invoice');
         Route::post('bayarInvoice',         [InvoiceController::class, 'bayarInvoice'])->name('bayarInvoice');    
-        Route::get('/send-invoice',         [InvoiceController::class, 'sendInvoice'])->name('send.Invoice');
+        
         Route::post('/update-invoice-dates',[InvoiceController::class, 'updateInvoiceDates'])->name('updateInvoiceDates');
     //!!invoice fix route
 

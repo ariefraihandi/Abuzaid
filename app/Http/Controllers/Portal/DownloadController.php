@@ -26,14 +26,12 @@ class DownloadController extends Controller
         $invoice = SendInvoice::where('inv_number', $invoiceNumber)
                                 ->where('token', $token)
                                 ->first();
-
-        // Jika data ditemukan, Anda dapat melakukan apa yang diperlukan
+        
         if ($invoice) {
             $invoiceData = Invoice::where('invoice_number', $invoiceNumber)->first();
 
-            if (!$invoiceData) {
-                // Handle the case where the invoice with the provided number is not found
-                abort(404); // You can customize this based on your application's error handling
+            if (!$invoiceData) {                
+                abort(404);
             }
 
             // Retrieve customer data based on the customer_uuid in the invoice
@@ -110,6 +108,136 @@ class DownloadController extends Controller
             // Jika data tidak ditemukan, Anda dapat memberikan respons sesuai
             return response()->json(['success' => false, 'message' => 'Invoice tidak ditemukan'], 404);
         }
+    }
+
+    public function sendInvoice(Request $request)
+    {
+        $invoiceNumber  = $request->query('invoiceNumber');
+        $customerUuid   = $request->query('customerUuid');
+
+        // Cari data customer berdasarkan UUID
+        $customer       = Customer::where('uuid', $customerUuid)->first();
+        $invoice        = Invoice::where('invoice_number', $invoiceNumber)->first();
+
+        if (!$customer) {
+            return response()->json(['error' => 'Customer not found'], 404);
+        }
+        
+        if (!$invoice) {
+            return response()->json(['error' => 'Customer not found'], 404);
+        }
+
+        // Ambil nomor HP dari kolom phone
+        $phoneNumber = $customer->phone;
+
+        // Lakukan perubahan format nomor HP jika diperlukan
+        if (substr($phoneNumber, 0, 1) === '0') {
+            $phoneNumber = '62' . substr($phoneNumber, 1);
+        } elseif (substr($phoneNumber, 0, 1) === '8') {
+            $phoneNumber = '62' . $phoneNumber;
+        }
+
+        // Buat generate random string 20 angka untuk token
+        $token = Str::random(20);
+
+        // Buat pesan untuk dikirim melalui WhatsApp
+        $message = "Assalamualaikum Bapak/Ibu *" . $customer->name . ".*\n\nKami berharap Bapak/Ibu dalam keadaan baik-baik saja.\n\nKami ingin menginformasikan bahwa:\n\nkami telah mengirimkan sebuah Tagihan Invoice dengan nomor *#" . $invoiceNumber . ".* \n\nJumlah tagihan jatuh tempo adalah sebesar *Rp. " . number_format($invoice->total_amount - $invoice->panjar_amount, 0) . ",-*.\n\nInvoice dapat diunduh melalui link berikut:\n\n" . url('/unduh/invoice?invoice_number=' . $invoiceNumber . '&token=' . $token) . "\n\nPesan Dikirim Otomatis Melalui atjehmediatama.co.id";
+
+        // Simpan data pengiriman invoice ke database
+        $sendInvoice = new SendInvoice();
+        $sendInvoice->uuid = $customerUuid;
+        $sendInvoice->phone = $phoneNumber;
+        $sendInvoice->message = $message;
+        $sendInvoice->inv_number = $invoiceNumber;
+        $sendInvoice->token = $token;
+        $sendInvoice->save();
+
+        // Lakukan redirect ke WhatsApp dengan pesan yang telah dibuat
+        $waUrl = 'https://wa.me/' . $phoneNumber . '?text=' . urlencode($message);
+        $redirectBackUrl = redirect()->back()->getTargetUrl();
+        
+        // Mengembalikan respons dalam bentuk JavaScript
+        return "<script>window.open('$waUrl', '_blank');window.location.href = '$redirectBackUrl';</script>";
+        
+    }
+    
+    public function printInvoice($invoiceNumber)
+    {
+        // Retrieve data from the Invoice model based on $invoiceNumber
+        $invoiceData = Invoice::where('invoice_number', $invoiceNumber)->first();
+
+        if (!$invoiceData) {
+            // Handle the case where the invoice with the provided number is not found
+            abort(404); // You can customize this based on your application's error handling
+        }
+
+        // Retrieve customer data based on the customer_uuid in the invoice
+        $customer = Customer::where('uuid', $invoiceData->customer_uuid)->first();
+
+        // Retrieve item data based on the invoice_id in the ItemInvoice (assuming it might be multiple items)
+        $items = ItemInvoice::where('invoice_id', $invoiceNumber)->get();
+
+        // Set locale to Indonesian
+        app()->setLocale('id');
+
+        $formattedDate = Carbon::parse($invoiceData->created_at)->isoFormat('LL'); // Format "29 Januari 2024"
+
+        $subtotal = $items->sum(function ($item) {
+            return ($item->harga_satuan * $item->qty * $item->ukuran)-$item->discount;
+        });
+       
+        $total = $items->sum(function ($item) {
+            return $item->harga_satuan * $item->qty * $item->ukuran;
+        });
+
+        $discount = $items->sum(function ($item) {
+            return $item->discount;
+        });
+
+        $totaled         = "Rp. " . number_format($total, 0) . ",-";
+        $format_subtotal = "Rp. " . number_format($subtotal, 0) . ",-";
+        $format_discount = "Rp. " . number_format($discount, 0) . ",-";
+
+        $firstItem = $items->first();
+
+        if ($firstItem) {
+            $tax = $firstItem->tax . "%";
+        } else {
+            // Handle the case when no item with the given invoice_id is found
+            // You can set a default tax value or handle it based on your requirements
+            $tax = "0%";
+        }
+
+        
+        $panjar_amount      = $invoiceData->panjar_amount;
+        $total_amount       = $invoiceData->total_amount - $invoiceData->panjar_amount;
+        $format_panjar      = "Rp. " . number_format($panjar_amount, 0) . ",-";
+        $format_total       = "Rp. " . number_format($total_amount, 0) . ",-";
+        $background         = 'bg-report.png';
+        $kopSuratImage      = public_path('assets/img/report/kop.png');                        
+        $logo               = public_path('assets/img/icons/brands/logo-kecil.png');                                             
+        $bgImage            = public_path('assets/img/report/' . $background);                
+
+        $data = [
+            'title'          => 'Unduh Invoice',
+            'subtitle'       => '#' . $invoiceNumber,
+            'bgImage'        => $bgImage,
+            'kopSuratImage'  => $kopSuratImage,
+            'logo'           => $logo,
+            'formattedDate'  => $formattedDate,
+            'totas'          => $totaled,
+            'subtotal'       => $format_subtotal,
+            'panjar_amount'  => $format_panjar,
+            'discount'       => $format_discount,
+            'total'          => $format_total,
+            'tax'            => $tax,
+            'invoice'        => $invoiceData,
+            'customer'       => $customer,
+            'items'          => $items,
+        ];
+
+        $pdf = PDF::loadView('Konten.Invoice.pdfInvoice', $data);
+        return $pdf->stream('Invoice.pdf');        
     }
 
     public function laporanPdf(Request $request)
@@ -341,8 +469,6 @@ class DownloadController extends Controller
         }
     }
 
-
-        
     public function generateDateRange(Carbon $start, Carbon $end) {
         $dates = [];
     
