@@ -18,6 +18,7 @@ use App\Http\Controllers\Portal\LaporanController;
 
 
 Route::get('/',                         [AuthController::class, 'showLoginPage'])->name('login');
+Route::get('/login',                    [AuthController::class, 'showLoginPage'])->name('login');
 Route::post('/login',                   [AuthController::class, 'login'])->name('login.post');
 Route::get('/register',                 [AuthController::class, 'showRegisForm'])->name('register');
 Route::post('/register',                [AuthController::class, 'register'])->name('register.post');
