@@ -64,6 +64,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('delete-item/',              [InvoiceController::class, 'deleteItem'])->name('delete.invoice');
         Route::get('/edit-items/{itemId}',      [InvoiceController::class, 'getItemById'])->name('get.items.byId');
         Route::get('itemData/{ItemId}',         [InvoiceController::class, 'getInvoiceItemData'])->name('getId.Item');
+        Route::post('/project/details',         [InvoiceController::class, 'projectDetailsStore'])->name('project.details.store');
     //!!item fix route
 
     // fix keuangan

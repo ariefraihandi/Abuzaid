@@ -186,7 +186,7 @@ class MenuController extends Controller
             $userMenu->save();
 
             // Flash success response to the session
-            return redirect()->route('menus.index')->with([
+            return redirect()->route('menu')->with([
                 'response' => [
                     'success' => true,
                     'title' => 'Success',
@@ -195,7 +195,7 @@ class MenuController extends Controller
             ]);
         } catch (\Exception $e) {
             // Flash error response to the session
-            return redirect()->route('menus.index')->with([
+            return redirect()->route('menu')->with([
                 'response' => [
                     'success' => false,
                     'title' => 'Error',
@@ -219,7 +219,7 @@ class MenuController extends Controller
     
             $successMessage = 'Menu and associated access menu records deleted successfully';
     
-            return redirect()->route('menus.index')->with([
+            return redirect()->route('menu')->with([
                 'response' => [
                     'success' => true,
                     'title' => 'Success',
@@ -229,7 +229,7 @@ class MenuController extends Controller
         } catch (\Exception $e) {
             $errorMessage = 'Failed to delete menu and associated access menu records. ' . $e->getMessage();
     
-            return redirect()->route('menus.index')->with([
+            return redirect()->route('menu')->with([
                 'response' => [
                     'success' => false,
                     'title' => 'Error',

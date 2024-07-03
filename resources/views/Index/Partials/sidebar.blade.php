@@ -16,7 +16,7 @@
     </div>
 
     <div class="menu-inner-shadow"></div>
-    @if (!function_exists('isActiveSubMenu'))
+@if (!function_exists('isActiveSubMenu'))
     @php
         function isActiveSubMenu($title)
         {

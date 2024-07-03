@@ -13,6 +13,7 @@ use Illuminate\Support\Str;
 use App\Models\Invoice;
 use App\Models\Customer;
 use App\Models\ItemInvoice;
+use App\Models\ProjectDetail;
 use App\Models\FinancialTransaction;
 use App\Models\Product;
 use App\Models\Menu;
@@ -31,7 +32,7 @@ use DataTables;
 class InvoiceController extends Controller
 {
 //Get
-    public function getAllInvoices(Request $request) // For Invoice List Blade
+    public function getAllInvoices(Request $request)
     {
         if ($request->ajax()) {
             $type                       = $request->input('Type');
@@ -535,69 +536,19 @@ class InvoiceController extends Controller
     public function addItem(Request $request)
     {
         //System
-            //Check Access
-                $requestedUrl   = $request->path();      
-                $urlParts       = explode('/', $requestedUrl);
-                $urlPart        = $urlParts[0]; // Ambil bagian pertama dari URL    
-                $menuSub        = MenuSub::where('url', $urlPart)->first();
-                
-                if ($menuSub) {
-                
-                    $menuSubId = $menuSub->id;
-                    $userRole = session('user_role');
-                    $accessSub = AccessSub::where('role_id', $userRole)
-                                        ->where('submenu_id', $menuSubId)
-                                        ->first();
-                    if (!$accessSub) {
-                        return redirect()->route('user.profile')->with([
-                            'response' => [
-                                'success' => false,
-                                'title' => 'Eror',
-                                'message' => 'Anda Tidak Memiliki Akses!',
-                            ],
-                        ]);
-                    }                  
-                } else {
-                    return redirect()->route('user.profile')->with([
-                        'response' => [
-                            'success' => false,
-                            'title' => 'Eror',
-                            'message' => 'URL tidak ditemukan!',
-                        ],
-                    ]);
-                }
-            //!Check Access
-            // Check Subs Child Access
-                $requestedUrl = $request->path();       
-                $routes = Route::getRoutes();
-                $matchedRouteName = null;
-                        
-                foreach ($routes as $route) {
-                    if ($route->uri() == $requestedUrl) {
-                        // Jika cocok, simpan nama rute dan keluar dari loop
-                        $matchedRouteName = $route->getName();
-                        break;
-                    }
-                }
-
-                if ($matchedRouteName) {
-                $url            = $matchedRouteName;
-                $menuChildSub   = MenuSubsChild::where('url', $url)->first();         
-                $userRole       = session('user_role');
-                $accChildSub    = AccessSubChild::where('role_id', $userRole)
-                                ->where('childsubmenu_id', $menuChildSub->id)
-                                ->first();
-
-                if (!$accChildSub) {
-                    return redirect()->route('user.profile')->with([
-                        'response' => [
-                            'success' => false,
-                            'title' => 'Eror',
-                            'message' => 'Anda Tidak Memiliki Akses!',
-                        ],
-                    ]);
-                }       
-                } else {
+        //Check Access
+        $requestedUrl = $request->path();
+        $urlParts = explode('/', $requestedUrl);
+        $urlPart = $urlParts[0]; // Ambil bagian pertama dari URL    
+        $menuSub = MenuSub::where('url', $urlPart)->first();
+                    
+        if ($menuSub) {
+            $menuSubId = $menuSub->id;
+            $userRole = session('user_role');
+            $accessSub = AccessSub::where('role_id', $userRole)
+                                  ->where('submenu_id', $menuSubId)
+                                  ->first();
+            if (!$accessSub) {
                 return redirect()->route('user.profile')->with([
                     'response' => [
                         'success' => false,
@@ -605,67 +556,116 @@ class InvoiceController extends Controller
                         'message' => 'Anda Tidak Memiliki Akses!',
                     ],
                 ]);
-                }
-            //! Check Subs Child Access
-
-            $user = Auth::user();
-            if (!$user) {
-            
-                return redirect('/login');
+            }                  
+        } else {
+            return redirect()->route('user.profile')->with([
+                'response' => [
+                    'success' => false,
+                    'title' => 'Eror',
+                    'message' => 'URL tidak ditemukan!',
+                ],
+            ]);
+        }
+    
+        // Check Subs Child Access
+        $requestedUrl = $request->path();
+        $routes = Route::getRoutes();
+        $matchedRouteName = null;
+                            
+        foreach ($routes as $route) {
+            if ($route->uri() == $requestedUrl) {
+                $matchedRouteName = $route->getName();
+                break;
             }
-
-            $accessMenus = AccessMenu::where('user_id', $user->role)->pluck('menu_id');
-            $accessSubmenus = AccessSub::where('role_id', $user->role)->pluck('submenu_id');
-            $accessChildren = AccessSubChild::where('role_id', $user->role)->pluck('childsubmenu_id');
+        }
+    
+        if ($matchedRouteName) {
+            $url = $matchedRouteName;
+            $menuChildSub = MenuSubsChild::where('url', $url)->first();
+            $userRole = session('user_role');
+            $accChildSub = AccessSubChild::where('role_id', $userRole)
+                                         ->where('childsubmenu_id', $menuChildSub->id)
+                                         ->first();
+    
+            if (!$accChildSub) {
+                return redirect()->route('user.profile')->with([
+                    'response' => [
+                        'success' => false,
+                        'title' => 'Eror',
+                        'message' => 'Anda Tidak Memiliki Akses!',
+                    ],
+                ]);
+            }
+        } else {
+            return redirect()->route('user.profile')->with([
+                'response' => [
+                    'success' => false,
+                    'title' => 'Eror',
+                    'message' => 'Anda Tidak Memiliki Akses!',
+                ],
+            ]);
+        }
+    
+        $user = Auth::user();
+        if (!$user) {
+            return redirect('/login');
+        }
+    
+        $accessMenus = AccessMenu::where('user_id', $user->role)->pluck('menu_id');
+        $accessSubmenus = AccessSub::where('role_id', $user->role)->pluck('submenu_id');
+        $accessChildren = AccessSubChild::where('role_id', $user->role)->pluck('childsubmenu_id');
+            
+        // Mengambil data berdasarkan hak akses
+        $menus = Menu::whereIn('id', $accessMenus)->get();
+        $subMenus = MenuSub::whereIn('id', $accessSubmenus)->get();
+        $childSubMenus = MenuSubsChild::whereIn('id', $accessChildren)->get();
+        $roleData = UserRole::where('id', $user->role)->first();
+        //System
+    
+        $invoiceNumber = $request->query('invoiceNumber');
+        $customerUuid = $request->query('customerUuid');
         
-            // Mengambil data berdasarkan hak akses
-            $menus = Menu::whereIn('id', $accessMenus)->get();
-            $subMenus = MenuSub::whereIn('id', $accessSubmenus)->get();
-            $childSubMenus = MenuSubsChild::whereIn('id', $accessChildren)->get();
-            $roleData = UserRole::where('id', $user->role)->first();
-        //!System
-
-        $invoiceNumber              = $request->query('invoiceNumber');
-        $customerUuid               = $request->query('customerUuid');
-        
-        $customer                   = Customer::where('uuid', $customerUuid)->first();
-        $invoice                    = Invoice::where('invoice_number', $invoiceNumber)->first();       
-        $checkItemInvoice           = ItemInvoice::where('invoice_id', $invoiceNumber)->first();       
-        $itemInvoice                = ItemInvoice::where('invoice_id', $invoiceNumber)->get();
-        $invoiceData                = Invoice::where('invoice_number', $invoiceNumber)->get();
-        $transaction                = FinancialTransaction::where('reference_number', $invoiceNumber)->get();
-        $transdetil                 = FinancialTransaction::all();
-        $products                   = Product::all();
-
+        $customer = Customer::where('uuid', $customerUuid)->first();
+        $invoice = Invoice::where('invoice_number', $invoiceNumber)->first();
+        $checkItemInvoice = ItemInvoice::where('invoice_id', $invoiceNumber)->first();
+        $itemInvoice = ItemInvoice::where('invoice_id', $invoiceNumber)->get();
+        $invoiceData = Invoice::where('invoice_number', $invoiceNumber)->get();
+        $transaction = FinancialTransaction::where('reference_number', $invoiceNumber)->get();
+        $transdetil = FinancialTransaction::all();
+        $products = Product::all();
+        $projectDetails = ProjectDetail::where('invoice_number', $invoiceNumber)->get();
+    
         if (!$customer || !$invoice) {
             return redirect()->route('invoice.list')->with('response', [
                 'success' => false,
                 'message' => (!$customer ? 'Pelanggan' : 'Invoice') . ' tidak ditemukan.',
             ]);
         }
-
-        $total_amount       = $invoice->total_amount - $invoice->panjar_amount;
-        $panjar_amount      = $invoice->panjar_amount;
-        $dueDate            = $invoice->due_date;
-        $created_at         = $invoice->created_at;
-
-        $formatDueDate      = Carbon::createFromFormat('Y-m-d H:i:s', $dueDate)->format('Y-m-d');
-        $formatCreated_at   = Carbon::createFromFormat('Y-m-d H:i:s', $created_at)->format('Y-m-d');
-        $format_amount      = "Rp. " . number_format($total_amount, 0);
-        $format_panjar      = "Rp. " . number_format($panjar_amount, 2);
-        $subtotal           = $itemInvoice->sum(function ($item) {return $item->harga_satuan * $item->qty * $item->ukuran;});
-        $discount           = $itemInvoice->sum(function ($item) {return $item->discount;});
-        $format_subtotal    = "Rp. " . number_format($subtotal, 2);
-        $format_discount    = "Rp. " . number_format($discount, 2);
-        $firstItem          = ItemInvoice::where('invoice_id', $invoiceNumber)->first();
-
+    
+        $total_amount = $invoice->total_amount - $invoice->panjar_amount;
+        $panjar_amount = $invoice->panjar_amount;
+        $dueDate = $invoice->due_date;
+        $created_at = $invoice->created_at;
+    
+        $formatDueDate = Carbon::createFromFormat('Y-m-d H:i:s', $dueDate)->format('Y-m-d');
+        $formatCreated_at = Carbon::createFromFormat('Y-m-d H:i:s', $created_at)->format('Y-m-d');
+        $format_amount = "Rp. " . number_format($total_amount, 0);
+        $format_panjar = "Rp. " . number_format($panjar_amount, 0);
+        $subtotal = $itemInvoice->sum(function ($item) { return $item->harga_satuan * $item->qty * $item->ukuran; });
+        $discount = $itemInvoice->sum(function ($item) { return $item->discount; });
+        $format_subtotal = "Rp. " . number_format($subtotal, 0);
+        $format_discount = "Rp. " . number_format($discount, 0);
+        $firstItem = ItemInvoice::where('invoice_id', $invoiceNumber)->first();
+    
+        $laba = $panjar_amount - $projectDetails->sum('jumlah');
+        $format_laba = "Rp. " . number_format($laba, 0);
+    
         if ($firstItem) {
             $tax = $firstItem->tax . "%";
-        } else {         
+        } else {
             $tax = "0%";
         }
-
-
+    
         $additionalData = [
             'title'             => 'Add Item Invoice #' . $invoice->invoice_number,
             'subtitle'          => 'Invoice',
@@ -679,26 +679,72 @@ class InvoiceController extends Controller
             'created_at'        => $formatCreated_at,
             'dueDate'           => $formatDueDate,
             'customerData'      => $customer,
-
-            
-            'invoiceData'   => $invoice,
-            'invoices'      => $invoiceData,
-            'checkItemInvoice'      => $checkItemInvoice,
-            'itemInvoice'   => $itemInvoice,
-            'transactions'  => $transaction,
-            'transdetil'    => $transdetil,
-            'total_amount'  => $format_amount,
-            'note'          => $invoice->additional_notes,
-            // 'products'      => $products,
-            'subtotal'      => $format_subtotal,
-            'discount'      => $format_discount,
-            'panjar'        => $format_panjar,
-            'tax'           => $tax,
-            'message'       => 0, // Ubah sesuai dengan kondisi atau logika Anda
-            'messageText' => 'Pesan Anda di sini', // Ubah sesuai dengan pesan yang ingin ditampilkan
+            'invoiceData'       => $invoice,
+            'invoices'          => $invoiceData,
+            'checkItemInvoice'  => $checkItemInvoice,
+            'itemInvoice'       => $itemInvoice,
+            'transactions'      => $transaction,
+            'transdetil'        => $transdetil,
+            'total_amount'      => $format_amount,
+            'note'              => $invoice->additional_notes,
+            'projectDetails'    => $projectDetails,
+            'subtotal'          => $format_subtotal,
+            'discount'          => $format_discount,
+            'panjar'            => $format_panjar,
+            'tax'               => $tax,
+            'message'           => 0, // Ubah sesuai dengan kondisi atau logika Anda
+            'messageText'       => 'Pesan Anda di sini', // Ubah sesuai dengan pesan yang ingin ditampilkan
+            'laba'              => $format_laba,
         ];
-
+    
         return view('Konten/Invoice/addItem', $additionalData);
+    }
+    
+
+    public function projectDetailsStore (Request $request)
+    {
+        try {
+            // Validate the incoming request
+            $request->validate([
+                'keperluan' => 'required|string',
+                'tanggal' => 'required|date',
+                'jumlah' => 'required|string',
+                'invoiceNumber' => 'required|string',
+            ]);
+
+            // Clean and format the 'jumlah' input
+            $jumlah = $this->cleanNumericInput($request->input('jumlah'));
+
+            // Create a new project detail entry
+            $projectDetail = new ProjectDetail();
+            $projectDetail->invoice_number = $request->input('invoiceNumber');
+            $projectDetail->keperluan = $request->input('keperluan');
+            $projectDetail->tanggal = $request->input('tanggal');
+            $projectDetail->jumlah = $jumlah;
+            $projectDetail->save();
+
+            // Prepare success response
+            $response = [
+                'success' => true,
+                'title' => 'Berhasil',
+                'message' => 'Rincian project berhasil ditambahkan'
+            ];
+
+            // Redirect to the specified URL with a success message
+            $url = url("/invoice/add?invoiceNumber=" . $request->input('invoiceNumber') . "&customerUuid=" . $request->input('customerUuid'));
+            return redirect($url)->with('response', $response);
+        } catch (\Exception $e) {
+            // Prepare error response
+            $response = [
+                'success' => false,
+                'title' => 'Gagal',
+                'message' => 'Gagal menambahkan rincian project: ' . $e->getMessage()
+            ];
+
+            // Redirect to the specified URL with an error message
+            $url = url("/invoice/add?invoiceNumber=" . $request->input('invoiceNumber') . "&customerUuid=" . $request->input('customerUuid'));
+            return redirect($url)->with('response', $response);
+        }
     }
 
     public function editItem(Request $request)
@@ -932,6 +978,7 @@ class InvoiceController extends Controller
    
     public function itemStore(Request $request)
     {
+        // dd($request->all());
         $validatedData = validator($request->all(), [
             'kode_barang'       => 'required|string',
             'barang'            => 'required|string',
@@ -1134,6 +1181,7 @@ class InvoiceController extends Controller
             $oldInvoiceId           = $item->invoice_id;
 
             $hargaSatuan            = $this->cleanNumericInput($request->input('harga_satuan'));
+            dd($hargaSatuan);
             $discount               = $this->cleanNumericInput($request->input('discount'));
             $tax                    = $this->cleanNumericInput($request->input('tax'));
             $ukuranaInput           = $this->bulatkanUkuran($request->input('ukurana'));

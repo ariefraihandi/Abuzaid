@@ -94,7 +94,7 @@ return [
     | is not available. You may change the value to correspond to any of
     | the language folders that are provided through your application.
     |
-    */
+    */  
 
     'fallback_locale' => 'en',
 
