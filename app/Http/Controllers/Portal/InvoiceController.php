@@ -1180,8 +1180,7 @@ class InvoiceController extends Controller
             $oldTax                 = $item->tax;
             $oldInvoiceId           = $item->invoice_id;
 
-            $hargaSatuan            = $this->cleanNumericInput($request->input('harga_satuan'));
-            dd($hargaSatuan);
+            $hargaSatuan            = $this->cleanNumericInput($request->input('harga_satuan'));            
             $discount               = $this->cleanNumericInput($request->input('discount'));
             $tax                    = $this->cleanNumericInput($request->input('tax'));
             $ukuranaInput           = $this->bulatkanUkuran($request->input('ukurana'));
