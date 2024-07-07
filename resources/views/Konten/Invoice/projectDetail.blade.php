@@ -18,7 +18,7 @@
             <div class="col-12 col-xl-12">
                 <div class="card h-100">
                     <div class="card-header d-flex align-items-center justify-content-between">
-                        <h5 class="card-title m-0 me-2">Grafik Keuangan Project {{$invoice->invoice_name}}</h5>          
+                        <h5 class="card-title m-0 me-2">Grafik Keuangan {{$invoice->invoice_name}}</h5>          
                     </div>
                     <div class="card-body row g-3">
                         <div class="col-md-6">
