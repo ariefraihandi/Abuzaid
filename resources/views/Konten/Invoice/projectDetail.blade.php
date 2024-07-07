@@ -80,8 +80,6 @@
                     <a href="{{ url('invoice/add') }}?invoiceNumber={{ $invoiceNumber }}&customerUuid={{ $customerUuid }}" class="btn btn-success">
                         Lihat Invoice
                     </a>
-                    
-                    <!-- Tambahkan tombol lain di sini -->
                 </div>
                 <div class="card-datatable table-responsive">
                     @if ($projectDetails->isNotEmpty())
@@ -92,7 +90,8 @@
                                     <th>Keperluan</th>
                                     <th>Type</th>
                                     <th>Tanggal</th>
-                                    <th>Jumlah</th>                                
+                                    <th>Jumlah</th>
+                                    <th>Aksi</th> <!-- Tambahkan kolom aksi -->
                                 </tr>
                             </thead>
                             <tbody>
@@ -111,6 +110,15 @@
                                         </td>
                                         <td>{{ $detail->tanggal }}</td>
                                         <td>Rp. {{ number_format($detail->jumlah, 0) }}</td>
+                                        <td>
+                                            <!-- Tombol action berupa ikon -->
+                                            <a href="#" class="text-body" data-bs-toggle="modal" data-bs-target="#editModal" data-id="{{ $detail->id }}" data-keperluan="{{ $detail->keperluan }}" data-tanggal="{{ $detail->tanggal }}" data-jumlah="{{ $detail->jumlah }}" data-type="{{ $detail->type }}">
+                                                <i class="bx bxs-edit mx-1"></i>
+                                            </a>
+                                            <a href="#" class="text-body delete-detail" data-id="{{ $detail->id }}">
+                                                <i class="bx bx-trash mx-1"></i>
+                                            </a>
+                                        </td>
                                     </tr>
                                 @endforeach
                             </tbody>
@@ -118,10 +126,12 @@
                                 <tr>
                                     <td colspan="4" style="text-align: right;"><strong>Jumlah:</strong></td>
                                     <td>Rp. {{ number_format($projectDetails->sum('jumlah'), 0) }}</td>
+                                    <td colspan="1" style="text-align: right;"></td>
                                 </tr>
                                 <tr>
                                     <td colspan="4" style="text-align: right;"><strong>Laba:</strong></td>
-                                    <td>{{ number_format($panjar_amount - $belanjaBahan - $upahProject, 0) }}</td>
+                                    <td>Rp. {{ number_format($panjar_amount - $belanjaBahan - $upahProject, 0) }}</td>
+                                    <td colspan="1" style="text-align: right;"></td>
                                 </tr>
                             </tfoot>
                         </table>
@@ -174,15 +184,40 @@
 </div>
 
 <!-- Modal 2 -->
-<div class="modal fade" id="anotherModal" tabindex="-1" aria-labelledby="anotherModalLabel" aria-hidden="true">
+<div class="modal fade" id="editModal" tabindex="-1" aria-labelledby="editModalLabel" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="anotherModalLabel">Another Modal</h5>
+                <h5 class="modal-title" id="editModalLabel">Edit Rincian</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <!-- Konten modal lainnya -->
+                <!-- Form fields to edit details -->
+                <form action="{{ route('project.details.update') }}" method="POST">
+                    @csrf
+                   
+                    <div class="mb-3">
+                        <label for="edit-keperluan" class="form-label">Keperluan</label>
+                        <textarea class="form-control" id="edit-keperluan" name="keperluan" rows="3"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit-tanggal" class="form-label">Tanggal</label>
+                        <input type="date" class="form-control" id="edit-tanggal" name="tanggal">
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit-jumlah" class="form-label">Jumlah</label>
+                        <input type="text" class="form-control" id="edit-jumlah" name="jumlah" oninput="formatCurrency(this, 'Updatejumlah')">
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit-type" class="form-label">Type</label>
+                        <select class="form-control" id="edit-type" name="type">
+                            <option value="1">Belanja bahan</option>
+                            <option value="2">Upah</option>
+                        </select>
+                    </div>
+                    <input type="hidden" name="id" id="edit-id">
+                    <button type="submit" class="btn btn-primary">Update</button>
+                </form>
             </div>
         </div>
     </div>
@@ -206,6 +241,89 @@
   
 </script>
     <script src="{{ asset('assets') }}/js/project.js"></script>
+    <script>
+        // Fungsi untuk memformat input sebagai angka dengan pemisah ribuan
+        function formatCurrency(input) {
+            var input_val = input.value;
+            if (input_val === "") { return; }
+    
+            // Memisahkan nilai inputan berdasarkan koma
+            var original_len = input_val.length;
+            var caret_pos = input.selectionStart;
+    
+            input_val = formatNumber(input_val);
+    
+            input.value = input_val;
+    
+            var updated_len = input_val.length;
+            caret_pos = updated_len - original_len + caret_pos;
+            input.setSelectionRange(caret_pos, caret_pos);
+        }
+    
+        // Fungsi untuk memformat angka
+        function formatNumber(n) {
+            return n.replace(/\D/g, "").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+        }
+    
+        // Mengisi modal edit dengan data
+        $('#editModal').on('show.bs.modal', function (event) {
+            var button = $(event.relatedTarget);
+            var id = button.data('id');
+            var keperluan = button.data('keperluan');
+            var tanggal = button.data('tanggal');
+            var jumlah = button.data('jumlah').toString().replace(/\.00$/, ''); // Menghapus .00 di belakang
+            var type = button.data('type');
+    
+            var modal = $(this);
+            modal.find('#edit-id').val(id);
+            modal.find('#edit-keperluan').val(keperluan);
+            modal.find('#edit-tanggal').val(tanggal);
+            modal.find('#edit-jumlah').val(formatNumber(jumlah));
+            modal.find('#edit-type').val(type);
+        });
+    
+        // SweetAlert for delete confirmation
+        $('.delete-detail').on('click', function (e) {
+            e.preventDefault();
+            var id = $(this).data('id');
+            var url = "{{ url('project/details/delete') }}/" + id;
+    
+            Swal.fire({
+                title: 'Apakah Anda yakin?',
+                text: "Data yang dihapus tidak dapat dikembalikan!",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#3085d6',
+                cancelButtonColor: '#d33',
+                confirmButtonText: 'Ya, hapus!'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    var form = $('<form>', {
+                        'method': 'POST',
+                        'action': url
+                    });
+    
+                    var token = $('meta[name="csrf-token"]').attr('content');
+                    var hiddenField = $('<input>', {
+                        'type': 'hidden',
+                        'name': '_token',
+                        'value': token
+                    });
+                    form.append(hiddenField);
+    
+                    var methodField = $('<input>', {
+                        'type': 'hidden',
+                        'name': '_method',
+                        'value': 'DELETE'
+                    });
+                    form.append(methodField);
+    
+                    $('body').append(form);
+                    form.submit();
+                }
+            });
+        });
+    </script>
     <script>         
         @if(session('response'))
             var response = @json(session('response'));

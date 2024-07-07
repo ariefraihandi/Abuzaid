@@ -1148,6 +1148,63 @@ class InvoiceController extends Controller
         }
     }
 
+    public function updateDetailsProject(Request $request)
+    {
+        $detail = ProjectDetail::find($request->id);
+        $jumlah = $this->cleanNumericInput($request->input('jumlah'));
+        if ($detail) {
+            $detail->keperluan = $request->keperluan;
+            $detail->tanggal = $request->tanggal;
+            $detail->jumlah = $jumlah;
+            $detail->type = $request->type;
+            $detail->save();
+    
+            return redirect()->back()->with([
+                'response' => [
+                    'success' => true,
+                    'title' => 'Sukses',
+                    'message' => 'Detail project berhasil diperbarui.'
+                ]
+            ]);
+        } else {
+            return redirect()->back()->with([
+                'response' => [
+                    'success' => false,
+                    'title' => 'Error',
+                    'message' => 'Detail project tidak ditemukan.'
+                ]
+            ]);
+        }
+    }
+    
+    
+
+    public function destroyDetilsProject($id)
+    {
+        $detail = ProjectDetail::find($id);
+    
+        if ($detail) {
+            $detail->delete();
+            return redirect()->back()->with([
+                'response' => [
+                    'success' => true,
+                    'title' => 'Sukses',
+                    'message' => 'Detail project berhasil dihapus.'
+                ]
+            ]);
+        } else {
+            return redirect()->back()->with([
+                'response' => [
+                    'success' => false,
+                    'title' => 'Error',
+                    'message' => 'Detail project tidak ditemukan.'
+                ]
+            ]);
+        }
+    }
+    
+
+
     public function editItem(Request $request)
     {
         //System
