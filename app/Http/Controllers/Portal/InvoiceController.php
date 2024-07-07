@@ -274,6 +274,261 @@ class InvoiceController extends Controller
                 ->make(true); 
         }
     }
+   
+    public function getAllInvoicesProject(Request $request)
+    {
+        if ($request->ajax()) {
+            $type                       = $request->input('Type');
+            $status                     = $request->input('Status');
+
+            $start_date                 = $request->input('start_date');
+            $end_date                   = $request->input('end_date');           
+            
+            // Tentukan jenis invoice yang akan difilter berdasarkan status
+            $invoiceType = '';
+            if ($type == 'Project') {
+                $invoiceType = 'P';
+            } elseif ($type == 'Sales') {
+                $invoiceType = 'S';
+            }
+                    
+            $query = Invoice::with('customer')->orderByDesc('created_at');
+        
+            // Jika jenis invoice telah ditentukan, tambahkan kondisi ke query
+            if ($invoiceType != '') {
+                $query->where('invoice_number', 'like', $invoiceType . '%');
+            }
+        
+            if ($status != '') {
+                if ($status == 'LUNAS') {
+                    $query->whereIn('status', [2]); // Status 2 untuk 'LUNAS'
+                } elseif ($status == 'PANJAR') {        
+                    $query->where(function($query) {
+                        $query->where('status', 0)
+                              ->where('panjar_amount', '>', 0)
+                              ->where('total_amount', '>', 'panjar_amount')
+                              ->whereDate('due_date', '>', now());
+                    })
+                    ->orWhere(function($query) {
+                        $query->where('status', 1)
+                              ->where('panjar_amount', '>', 0)
+                              ->where('total_amount', '>', 'panjar_amount')
+                              ->whereDate('due_date', '>', now());
+                    });
+                } elseif ($status == 'BELUM BAYAR') {
+                    $query->where('status', 0)
+                          ->where('total_amount', '>', 0) 
+                          ->whereNotNull('due_date')
+                          ->whereDate('due_date', '>', now());
+                } elseif ($status == 'JATUH TEMPO') {
+                        $query->where(function ($query) {
+                            $query->where('status', 0)
+                                  ->where('total_amount', '>', 'panjar_amount')
+                                  ->whereNotNull('due_date')
+                                  ->whereDate('due_date', '<', now());
+                        })
+                        ->orWhere(function ($query) {
+                            $query->where('status', 1)
+                                  ->whereNotNull('due_date')
+                                  ->whereDate('due_date', '<', now());
+                        });              
+                } elseif ($status == 'DRAFT') {
+                    $query->where('status', 0)
+                          ->where(function ($query) {
+                              $query->where('total_amount', 0)
+                                    ->orWhereNull('total_amount')
+                                    ->orWhereNull('due_date');
+                          });
+                }
+            }
+            
+            if ($start_date && $end_date) {
+                $query->whereBetween('created_at', [$start_date, $end_date]);   
+            }
+            
+            // Ambil data sesuai dengan query yang telah dibuat
+            $invoices = $query->get();
+            $counter = 0; // Initialize counter variable
+            return DataTables::of($invoices)
+                ->addColumn('no', function ($invoice) use (&$counter) {
+                    $counter++; // Increment the counter for each row
+                    return $counter; // Return the current value of the counter
+                })
+                ->addColumn('invoice_number', function ($invoice) {
+                    $invoice_number = $invoice->invoice_number;
+                    $uuid = $invoice->customer_uuid;
+                    $invoiceType = strtolower(substr($invoice_number, 0, 1));
+                    $invoiceLabel = ($invoiceType == 's') ? 'Sales' : 'Project';
+                    $link = '/project?invoiceNumber=' . $invoice_number . '&customerUuid=' . $uuid;
+                    $row_output = '<a href="' . $link . '" class="invoice-link"><span class="fw-medium">#' . $invoice_number . '</span></a>';
+                    return '<div class="text-center">' . $invoiceLabel . '<br>' . $row_output . '</div>';
+                })
+                ->addColumn('invoice_status', function ($invoice) {
+                    $status = $invoice->status;
+                    $due_date = $invoice->due_date;
+                    $total_amount = $invoice->total_amount;
+                    $panjar_amount = $invoice->panjar_amount;
+
+                    // Determine the status description
+                    $statusDescription = '';
+                    $currentDate = Carbon::now();
+
+                    if ($status == '0') {
+                        // Status 0 handling
+                        $dueDate = $due_date ? new Carbon($due_date) : null;
+
+                        if ($total_amount == 0 && $dueDate) {
+                            if ($dueDate < $currentDate) {
+                                $statusDescription = 'Kadaluarsa';
+                            } else {
+                                $statusDescription = 'Draft';
+                            }
+                        } else if ($total_amount > 0 && $dueDate) {
+                            if ($dueDate < $currentDate) {
+                                $statusDescription = 'Jatuh Tempo';
+                            } else {
+                                $statusDescription = 'Belum Bayar';
+                            }
+                        } else {
+                            $statusDescription = 'Unknown';
+                        }
+                    } else if ($status == '1') {
+                        $dueDate = new Carbon($due_date);
+
+                        if ($dueDate <= $currentDate) {
+                            $statusDescription = 'Jatuh Tempo';
+                        } else {
+                            $statusDescription = 'Panjar';
+                        }
+                    } else if ($status == '2') {
+                        $statusDescription = 'Lunas';
+                    } else if ($status == '3') {
+                        $statusDescription = 'Error';
+                    } else {
+                        $statusDescription = 'Unknown';
+                    }
+
+                    // Get the status badge (icon with background color) based on status description
+                    $statusBadge = $this->getStatusBadge($statusDescription);
+
+                    // Return the status badge
+                    return $statusBadge;
+                })
+                ->addColumn('customer', function ($invoice) {
+                    $customer = $invoice->customer;
+                    $customerName = $customer ? $customer->name : 'Nama tidak tersedia';
+                    $customerType = $customer ? $customer->customer_type : 'Tipe pelanggan tidak tersedia';
+                    $invoiceName = $invoice->invoice_name;                 
+                
+                    $output = '<div class="d-flex justify-content-start align-items-center customer-name">' .
+                    '<div class="avatar-wrapper">' .
+                    '<div class="avatar me-2">' .
+                    '<img src="' . asset('assets/img/front-pages/icons/' . $customerType . '.png') . '" alt="Avatar" class="rounded-circle">' .
+                    '</div>' .
+                    '</div>' .
+                    '<div class="d-flex flex-column">' .
+                    '<span class="fw-medium">' . $customerName . '</span>' .
+                    '<small class="text-muted">' . $invoiceName . '</small>' .
+                    '</div>' .
+                    '</div>';
+                    return $output;
+                })
+                ->addColumn('total', function ($invoice) {
+                    $totalAmount = $invoice->total_amount;
+                    $panjarAmount = $invoice->panjar_amount;
+                    $formattedTotalAmount = number_format($totalAmount, 0, ',', '.');
+                    
+                    // Check if total_amount is greater than panjar_amount
+                    if ($totalAmount > $panjarAmount) {
+                        $sisa = $totalAmount - $panjarAmount;
+                        $formattedSisa = number_format($sisa, 0, ',', '.');
+                        $sisaHtml = '<small class="text-muted">Sisa: Rp. ' . $formattedSisa . '</small>';
+                        return $formattedTotalAmount . '<br>' . $sisaHtml;
+                    } else {
+                        // If total_amount is less than or equal to panjar_amount, don't display "Sisa"
+                        return 'Rp.' . $formattedTotalAmount;
+                    }
+                })
+                ->addColumn('laba', function ($invoice) {
+                    $panjarAmount = $invoice->panjar_amount;
+                    $projectDetailsPanjarSum = ProjectDetail::where('invoice_number', $invoice->invoice_number)->sum('jumlah');
+                    $pengeluaran = $projectDetailsPanjarSum;
+                    $laba = $panjarAmount - $projectDetailsPanjarSum;
+                
+                    $formattedPengeluaran = number_format($pengeluaran, 0, ',', '.');
+                    $formattedLaba = number_format($laba, 0, ',', '.');
+                
+                    $pengeluaranHtml = '<small class="text-muted">Pengeluaran: Rp. ' . $formattedPengeluaran . '</small>';
+                    return 'Rp. ' . $formattedLaba . '<br>' . $pengeluaranHtml;
+                })                
+                ->addColumn('invoice_date', function ($invoice) {
+                    $createdAt = $invoice->created_at;
+                    $formattedCreatedAt = '<span class="d-none">' . \Carbon\Carbon::parse($createdAt)->format('Ymd') . '</span>' . \Carbon\Carbon::parse($createdAt)->format('d M Y');
+                    return $formattedCreatedAt;
+                })
+                ->addColumn('status', function ($invoice) {
+                    $totalAmount = $invoice->total_amount;
+                    $panjarAmount = $invoice->panjar_amount;
+                    $dueDate = \Carbon\Carbon::parse($invoice->due_date);
+                    $currentDate = \Carbon\Carbon::now();
+                    $badgeClass = 'bg-label-info';
+                    $status = 'Draft';
+                
+                    if ($invoice->status == 0) {
+                        if ($panjarAmount > 0 && $currentDate->isBefore($dueDate)) {
+                            $badgeClass = 'bg-label-primary';
+                            $status = 'Panjar';
+                        } elseif ($totalAmount > 0 && $currentDate->isBefore($dueDate)) {
+                            $badgeClass = 'bg-label-warning';
+                            $status = 'Belum Bayar';
+                        } elseif ($panjarAmount == 0 && $currentDate->isAfter($dueDate)) {
+                            $badgeClass = 'bg-label-danger';
+                            $status = 'Jatuh Tempo';
+                        } elseif ($currentDate->isAfter($dueDate)) {
+                            $badgeClass = 'bg-label-danger';
+                            $status = 'Kadaluarsa';
+                        }
+                    } elseif ($invoice->status == 1) {
+                        if ($panjarAmount > 0 && $currentDate->isBefore($dueDate)) {
+                            $badgeClass = 'bg-label-primary';
+                            $status = 'Panjar';
+                        } elseif ($panjarAmount == 0 && $currentDate->isBefore($dueDate)) {
+                            $badgeClass = 'bg-label-warning';
+                            $status = 'Belum Bayar';
+                        } elseif ($currentDate->isAfter($dueDate)) {
+                            $badgeClass = 'bg-label-danger';
+                            $status = 'Jatuh Tempo';
+                        }
+                    } elseif ($invoice->status == 2 && $currentDate->isBefore($dueDate)) {
+                        $badgeClass = 'bg-label-success';
+                        $status = 'Lunas';
+                    } elseif ($invoice->status == 2 && $currentDate->isAfter($dueDate)) {
+                        $badgeClass = 'bg-label-success';
+                        $status = 'Lunas';
+                    }
+                
+                    return '<span class="badge ' . $badgeClass . '">' . $status . '</span>';
+                })
+                ->addColumn('action', function ($invoice) {
+                    $invoiceNumber = $invoice->invoice_number;
+                    $uuid = $invoice->customer_uuid;
+                
+                    return '<div class="d-flex align-items-center">' .
+                                '<a href="/invoice/add?invoiceNumber=' . $invoiceNumber . '&customerUuid=' . $uuid . '" data-bs-toggle="tooltip" class="text-body" data-bs-placement="top" title="Edit"><i class="bx bxs-message-square-edit mx-1"></i></a>' .
+                                '<a href="/delete-invoice?invoiceNumber=' . $invoiceNumber . '" data-bs-toggle="tooltip" class="text-body" data-bs-placement="top" title="Hapus" onclick="return confirmDelete(\'/delete-invoice?invoiceNumber=' . $invoiceNumber . '\')"><i class="bx bx-trash mx-1"></i></a>' .
+                                '<div class="dropdown">' .
+                                '<a href="javascript:;" class="btn dropdown-toggle hide-arrow text-body p-0" data-bs-toggle="dropdown"><i class="bx bx-dots-vertical-rounded"></i></a>' .
+                                '<div class="dropdown-menu dropdown-menu-end">' .
+                                '<a href="/print/' . $invoiceNumber .'" class="dropdown-item" target="_blank">Download</a>' .
+                                '<a href="/send-invoice?invoiceNumber=' . $invoiceNumber . '&customerUuid=' . $uuid . '" class="dropdown-item">Kirim Invoice</a>' .                                
+                                '</div>' .
+                                '</div>' .
+                            '</div>';
+                })
+                ->rawColumns(['invoice_number', 'invoice_status', 'customer', 'total', 'laba', 'invoice_date', 'status', 'action'])
+                ->make(true); 
+        }
+    }
 
     public function getInvoiceItems($invNumber) // For Add Item Blade
     {
@@ -533,6 +788,151 @@ class InvoiceController extends Controller
         return view('Konten/Invoice/invoicelist', $additionalData);        
     }
 
+    public function showProject(Request $request)
+    {
+        //System
+            //Check Access
+            $requestedUrl = $request->path();      
+            $urlParts = explode('/', $requestedUrl);
+            $urlPart = $urlParts[0]; // Ambil bagian pertama dari URL    
+            $menuSub = MenuSub::where('url', $urlPart)->first();
+            
+            if ($menuSub) {
+                $menuSubId = $menuSub->id;
+                $userRole = session('user_role');
+                $accessSub = AccessSub::where('role_id', $userRole)
+                                        ->where('submenu_id', $menuSubId)
+                                        ->first();
+                if (!$accessSub) {
+                    return redirect()->route('user.profile')->with([
+                        'response' => [
+                            'success' => false,
+                            'title' => 'Eror',
+                            'message' => 'Anda Tidak Memiliki Akses!',
+                        ],
+                    ]);
+                }                  
+            } else {
+                return redirect()->route('user.profile')->with([
+                    'response' => [
+                        'success' => false,
+                        'title' => 'Eror',
+                        'message' => 'URL tidak ditemukan!',
+                    ],
+                ]);
+            }
+            //!Check Access
+            // Check Subs Child Access
+            $requestedUrl = $request->path();       
+            $routes = Route::getRoutes();
+            $matchedRouteName = null;
+                    
+            foreach ($routes as $route) {
+                if ($route->uri() == $requestedUrl) {
+                    // Jika cocok, simpan nama rute dan keluar dari loop
+                    $matchedRouteName = $route->getName();
+                    break;
+                }
+            }
+        
+            if ($matchedRouteName) {
+                $url = $matchedRouteName;
+                $menuChildSub = MenuSubsChild::where('url', $url)->first();         
+                $userRole = session('user_role');
+                $accChildSub = AccessSubChild::where('role_id', $userRole)
+                                ->where('childsubmenu_id', $menuChildSub->id)
+                                ->first();
+        
+                if (!$accChildSub) {
+                    return redirect()->route('user.profile')->with([
+                        'response' => [
+                            'success' => false,
+                            'title' => 'Eror',
+                            'message' => 'Anda Tidak Memiliki Akses!',
+                        ],
+                    ]);
+                }       
+            } else {
+                return redirect()->route('user.profile')->with([
+                    'response' => [
+                        'success' => false,
+                        'title' => 'Eror',
+                        'message' => 'Anda Tidak Memiliki Akses!',
+                    ],
+                ]);
+            }
+            //! Check Subs Child Access
+        
+            $user = Auth::user();
+            if (!$user) {
+                return redirect('/login');
+            }
+        
+            $accessMenus = AccessMenu::where('user_id', $user->role)->pluck('menu_id');
+            $accessSubmenus = AccessSub::where('role_id', $user->role)->pluck('submenu_id');
+            $accessChildren = AccessSubChild::where('role_id', $user->role)->pluck('childsubmenu_id');
+        
+            // Mengambil data berdasarkan hak akses
+            $menus = Menu::whereIn('id', $accessMenus)->get();
+            $subMenus = MenuSub::whereIn('id', $accessSubmenus)->get();
+            $childSubMenus = MenuSubsChild::whereIn('id', $accessChildren)->get();
+            $roleData = UserRole::where('id', $user->role)->first();
+        //!System
+    
+        // Cek apakah ada query parameters invoiceNumber dan customerUuid
+        $invoiceNumber = $request->query('invoiceNumber');
+        $customerUuid = $request->query('customerUuid');
+    
+        if ($invoiceNumber && $customerUuid) {
+            $invoice            = Invoice::where('invoice_number', $invoiceNumber)->first();
+            $ProjectDetail      = ProjectDetail::where('invoice_number', $invoiceNumber)->first();
+            $projectDetails     = ProjectDetail::where('invoice_number', $invoiceNumber)->get();
+            $totalAmount        = intval($invoice->total_amount); 
+            $panjar_amount      = intval($invoice->panjar_amount); 
+            $belanjaBahan       = ProjectDetail::where('invoice_number', $invoiceNumber)
+                                ->where('type', 1)
+                                ->sum('jumlah');
+            $upahProject        = ProjectDetail::where('invoice_number', $invoiceNumber)
+                                ->where('type', 2)
+                                ->sum('jumlah');
+
+            $belanjaBahan       = intval($belanjaBahan);
+            $upahProject        = intval($upahProject);
+            // dd($totalAmount);
+            $additionalData = [
+                'title' => 'Project Detail',
+                'subtitle' => 'Invoice Detail',
+                'user' => $user,
+                'role' => $roleData,
+                'menus' => $menus,
+                'subMenus' => $subMenus,
+                'childSubMenus' => $childSubMenus,
+                'invoiceNumber' => $invoiceNumber,
+                'customerUuid' => $customerUuid,
+                'invoice' => $invoice,
+                'ProjectDetail' => $ProjectDetail,
+                'projectDetails' => $projectDetails,
+                'totalAmount' => $totalAmount,
+                'panjar_amount' => $panjar_amount,
+                'belanjaBahan' => $belanjaBahan,
+                'upahProject' => $upahProject,
+            ];
+            return view('Konten/Invoice/projectDetail', $additionalData);
+        } else {
+            // Jika tidak ada query parameters, kirim ke view default
+            $additionalData = [
+                'title' => 'Project',
+                'subtitle' => 'List',
+                'user' => $user,
+                'role' => $roleData,
+                'menus' => $menus,
+                'subMenus' => $subMenus,
+                'childSubMenus' => $childSubMenus,
+            ];
+            return view('Konten/Invoice/project', $additionalData);        
+        }
+    }
+    
     public function addItem(Request $request)
     {
         //System
@@ -720,6 +1120,7 @@ class InvoiceController extends Controller
             $projectDetail->invoice_number = $request->input('invoiceNumber');
             $projectDetail->keperluan = $request->input('keperluan');
             $projectDetail->tanggal = $request->input('tanggal');
+            $projectDetail->type = $request->input('type');
             $projectDetail->jumlah = $jumlah;
             $projectDetail->save();
 
@@ -729,9 +1130,9 @@ class InvoiceController extends Controller
                 'title' => 'Berhasil',
                 'message' => 'Rincian project berhasil ditambahkan'
             ];
-
+            
             // Redirect to the specified URL with a success message
-            $url = url("/invoice/add?invoiceNumber=" . $request->input('invoiceNumber') . "&customerUuid=" . $request->input('customerUuid'));
+            $url = url("/" . $request->input('url') . "?invoiceNumber=" . $request->input('invoiceNumber') . "&customerUuid=" . $request->input('customerUuid'));
             return redirect($url)->with('response', $response);
         } catch (\Exception $e) {
             // Prepare error response
@@ -742,7 +1143,7 @@ class InvoiceController extends Controller
             ];
 
             // Redirect to the specified URL with an error message
-            $url = url("/invoice/add?invoiceNumber=" . $request->input('invoiceNumber') . "&customerUuid=" . $request->input('customerUuid'));
+            $url = url("/" . $request->input('url') . "?invoiceNumber=" . $request->input('invoiceNumber') . "&customerUuid=" . $request->input('customerUuid'));
             return redirect($url)->with('response', $response);
         }
     }

@@ -17,6 +17,7 @@ use App\Http\Controllers\Portal\kirimWhatsapp;
 use App\Http\Controllers\Portal\LaporanController;
 
 
+
 Route::get('/',                         [AuthController::class, 'showLoginPage'])->name('login');
 Route::get('/login',                    [AuthController::class, 'showLoginPage'])->name('login');
 Route::post('/login',                   [AuthController::class, 'login'])->name('login.post');
@@ -44,7 +45,8 @@ Route::middleware(['auth'])->group(function () {
     //!custumer fix route
 
     //invoice fix route
-        Route::get('/get-all-invoice',      [InvoiceController::class, 'getAllInvoices'])->name('getAllInvoices');
+        Route::get('/get-all-invoice',          [InvoiceController::class, 'getAllInvoices'])->name('getAllInvoices');
+        Route::get('/get-all-invoice-project',  [InvoiceController::class, 'getAllInvoicesProject'])->name('getAllInvoicesProject');
         Route::get('invoice/list',          [InvoiceController::class, 'showInvoiceIndex'])->name('invoice.list');
         Route::get('invoice/add',           [InvoiceController::class, 'addItem'])->name('invoice.add');
         Route::get('delete-invoice',        [InvoiceController::class, 'deleteInvoice'])->name('deleteInvoice');
@@ -89,6 +91,10 @@ Route::middleware(['auth'])->group(function () {
         Route::get('laporan/bulanan',               [LaporanController::class, 'laporanBulanan'])->name('laporan.bulanan');
         Route::get('laporan/tahunan',               [LaporanController::class, 'laporanTahunan'])->name('laporan.tahunan');
     //!Laporan
+
+    Route::get('/project',                           [InvoiceController::class, 'showProject'])->name('project');
+
+
 
     //Product fix route
     Route::get('product',                           [ProductController::class, 'index'])->name('product');

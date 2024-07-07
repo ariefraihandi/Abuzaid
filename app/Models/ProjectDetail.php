@@ -16,5 +16,6 @@ class ProjectDetail extends Model
         'keperluan',
         'tanggal',
         'jumlah',
+        'type',
     ];
 }

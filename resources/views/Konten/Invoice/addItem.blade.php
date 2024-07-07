@@ -129,54 +129,7 @@
                   </div>
               </div>
               <hr class="my-4 mx-n4" />
-            @endif
-            @if ($invoiceNumber && strpos($invoiceNumber, 'P') === 0)
-            <div class="card">
-                <div class="card-header">
-                    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#myModal">
-                        Tambah Rincian Project
-                    </button>
-                </div>
-                <div class="card-datatable table-responsive">
-                    @if ($projectDetails->isNotEmpty())
-                        <table class="table border-top" style="text-align: center; font-size: 0.8rem;">
-                            <thead>
-                                <tr>
-                                    <th>No</th>
-                                    <th>Keperluan</th>
-                                    <th>Tanggal</th>
-                                    <th>Jumlah</th>                                
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach ($projectDetails as $detail)
-                                    <tr>
-                                        <td>{{ $loop->iteration }}</td>
-                                        <td>{{ $detail->keperluan }}</td>
-                                        <td>{{ $detail->tanggal }}</td>
-                                        <td>Rp. {{ number_format($detail->jumlah, 0) }}</td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                            <tfoot>
-                              <tr>
-                                  <td colspan="3" style="text-align: right;"><strong>Laba:</strong></td>
-                                  <td>{{ $laba }}</td>
-                              </tr>
-                            </tfoot>
-                            <tfoot>
-                              <tr>
-                                  <td colspan="3" style="text-align: right;"><strong>Jumlah:</strong></td>
-                                  <td>Rp. {{ number_format($projectDetails->sum('jumlah'), 0) }}</td>
-                              </tr>
-                          </tfoot>
-                        </table>
-                    @endif
-                </div>
-            </div>
-            <hr class="my-4 mx-n4" />
-          @endif
-        
+            @endif      
 
               
             <form class="source-item py-sm-3" id="myForm" action="{{ route('addItemInvoice') }}" method="post">
@@ -249,6 +202,64 @@
             </form>
             
             <hr class="my-4" />
+
+            @if ($invoiceNumber && strpos($invoiceNumber, 'P') === 0)
+            <div class="card">
+                <div class="card-header">
+                    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#myModal">
+                        Tambah Rincian Project
+                    </button>
+                </div>
+                <div class="card-datatable table-responsive">
+                    @if ($projectDetails->isNotEmpty())
+                        <table class="table border-top" style="text-align: center; font-size: 0.8rem;">
+                            <thead>
+                                <tr>
+                                    <th>No</th>
+                                    <th>Keperluan</th>
+                                    <th>Type</th>
+                                    <th>Tanggal</th>
+                                    <th>Jumlah</th>                                
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($projectDetails as $detail)
+                                    <tr>
+                                        <td>{{ $loop->iteration }}</td>
+                                        <td>{{ $detail->keperluan }}</td>
+                                        <td>
+                                          @if($detail->type == 1)
+                                              Belanja bahan
+                                          @elseif($detail->type == 2)
+                                              Upah
+                                          @else
+                                              {{ $detail->type }} <!-- In case there are other types -->
+                                          @endif
+                                        </td>
+                                        <td>{{ $detail->tanggal }}</td>
+                                        <td>Rp. {{ number_format($detail->jumlah, 0) }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                            <tfoot>
+                              <tr>
+                                  <td colspan="4" style="text-align: right;"><strong>Laba:</strong></td>
+                                  <td>{{ $laba }}</td>
+                              </tr>
+                            </tfoot>
+                            <tfoot>
+                              <tr>
+                                  <td colspan="4" style="text-align: right;"><strong>Jumlah:</strong></td>
+                                  <td>Rp. {{ number_format($projectDetails->sum('jumlah'), 0) }}</td>
+                              </tr>
+                          </tfoot>
+                        </table>
+                    @endif
+                </div>
+            </div>
+            <hr class="my-4 mx-n4" />
+          @endif
+
             <div class="row py-sm-3">
               <div class="col-md-6 mb-md-0 mb-3">
                 <input
@@ -401,7 +412,6 @@
                           @else
                           <h3>Tagihan Rp. {{ number_format($data->total_amount - $data->panjar_amount, 0, ',', '.') }}</h3>
                           @endif
-                
                     </div>
                     
                     <form id="cashForm{{ $data->invoice_number }}" action="{{ route('bayarInvoice') }}" method="POST">
@@ -480,11 +490,19 @@
                       <input type="date" class="form-control" id="tanggal" name="tanggal">
                   </div>
                   <div class="mb-3">
+                    <label for="type" class="form-label">Type</label>
+                    <select class="form-control" id="type" name="type">
+                        <option value="1">Belanja bahan</option>
+                        <option value="2">Upah</option>
+                    </select>
+                  </div>
+                  <div class="mb-3">
                     <label for="jumlah" class="form-label">Jumlah</label>
                     <input type="text" class="form-control" id="jumlah" name="jumlah" oninput="formatCurrency(this, 'jumlah')">
-                </div>
+                  </div>
                 <input type="hidden" name="invoiceNumber" id="invoiceNumber" value="{{$invoiceNumber}}">
-                <input type="hidden" name="customerUuid" id="customerUuid" value="{{$customerUuid}}">
+                <input type="hidden" name="customerUuid" id="customerUuid" value="{{$customerUuid}}">                
+                <input type="hidden" name="url" id="url" value="invoice/add">
                   <button type="submit" class="btn btn-primary">Simpan</button>
               </form>
           </div>
