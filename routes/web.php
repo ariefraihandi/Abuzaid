@@ -68,7 +68,9 @@ Route::middleware(['auth'])->group(function () {
         Route::get('itemData/{ItemId}',         [InvoiceController::class, 'getInvoiceItemData'])->name('getId.Item');
         Route::post('/project/details',         [InvoiceController::class, 'projectDetailsStore'])->name('project.details.store');
         Route::post('/project/update',          [InvoiceController::class, 'updateDetailsProject'])->name('project.details.update');
-        Route::get('project/details/delete/{id}', [InvoiceController::class, 'destroyDetilsProject'])->name('project.details.delete');
+        Route::get('project/details/delete',    [InvoiceController::class, 'destroyDetilsProject'])->name('project.details.delete');
+
+
 
 
     //!!item fix route

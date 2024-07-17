@@ -1176,11 +1176,10 @@ class InvoiceController extends Controller
             ]);
         }
     }
-    
-    
 
-    public function destroyDetilsProject($id)
+    public function destroyDetilsProject(Request $request)
     {
+        $id = $request->query('id');        
         $detail = ProjectDetail::find($id);
     
         if ($detail) {
@@ -1203,7 +1202,6 @@ class InvoiceController extends Controller
         }
     }
     
-
 
     public function editItem(Request $request)
     {

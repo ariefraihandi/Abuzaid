@@ -281,13 +281,12 @@
             modal.find('#edit-jumlah').val(formatNumber(jumlah));
             modal.find('#edit-type').val(type);
         });
-    
-        // SweetAlert for delete confirmation
+        
         $('.delete-detail').on('click', function (e) {
             e.preventDefault();
             var id = $(this).data('id');
-            var url = "{{ url('project/details/delete') }}/" + id;
-    
+            var url = "{{ url('project/details/delete/?id=') }}" + id;
+
             Swal.fire({
                 title: 'Apakah Anda yakin?',
                 text: "Data yang dihapus tidak dapat dikembalikan!",
@@ -298,31 +297,11 @@
                 confirmButtonText: 'Ya, hapus!'
             }).then((result) => {
                 if (result.isConfirmed) {
-                    var form = $('<form>', {
-                        'method': 'POST',
-                        'action': url
-                    });
-    
-                    var token = $('meta[name="csrf-token"]').attr('content');
-                    var hiddenField = $('<input>', {
-                        'type': 'hidden',
-                        'name': '_token',
-                        'value': token
-                    });
-                    form.append(hiddenField);
-    
-                    var methodField = $('<input>', {
-                        'type': 'hidden',
-                        'name': '_method',
-                        'value': 'DELETE'
-                    });
-                    form.append(methodField);
-    
-                    $('body').append(form);
-                    form.submit();
+                    window.location.href = url;
                 }
             });
         });
+
     </script>
     <script>         
         @if(session('response'))

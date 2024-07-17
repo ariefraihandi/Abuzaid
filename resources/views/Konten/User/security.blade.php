@@ -125,7 +125,7 @@
                     <span>Gunakan Kombinasi Symbol & Angka</span>
                 </div>             
                 <div class="mb-3 col-12 col-sm-12 form-password-toggle">
-                    <label class="form-label" for="newPassword">Password Lama</label>
+                    <label class="form-label" for="oldPassword">Password Lama</label>
                     <div class="input-group input-group-merge">
                       <input
                         class="form-control"
