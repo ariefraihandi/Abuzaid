@@ -105,8 +105,10 @@
                             <strong>Tagihan:</strong><br>
                             Total Tagihan: {{$subtotal}}<br>
                             Bank: Bank Syariah Indonesia (BSI)<br>
-                            A.N: Dedy Maulana<br>
-                            No Rek: 7222377848
+                            No Rek: 7222377848<br>
+                            Bank: Bank Aceh Syariah<br>
+                            No Rek: 62002209116621<br>
+                            A.N: Dedy Maulana
                         </td>
                     </tr>
                 </tbody>
@@ -194,7 +196,7 @@
                                 <img src="{{ $stemp }}" alt="Stamp Image" class="stamp">
                             <!-- Konten -->
                             Lhokseumawe<br><strong>Aceh Mediatama Indonesia</strong><br><br><br><br>
-                            <span style="text-decoration: underline;">Nishra ilkhalissia</span><br>Kasir
+                            <span style="text-decoration: underline;">EKA NAZILA</span><br>Kasir
                         </td>
                     </tr>
                 </thead>                         
