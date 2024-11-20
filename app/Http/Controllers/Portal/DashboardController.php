@@ -15,6 +15,7 @@ use App\Models\UserRole;
 use App\Models\AccessMenu;
 use App\Models\AccessSub;
 use App\Models\AccessSubChild;
+use App\Models\Dashboard;
 use Carbon\Carbon;
 
 
@@ -605,6 +606,108 @@ class DashboardController extends Controller
         ];
 
         return view('Konten/Portal/dashboard', $data);
+    }
+
+    public function dashv(Request $request)
+    {
+        //Menus
+            $user = Auth::user();
+            if (!$user) {
+            
+                return redirect('/login');
+            }                
+
+            $accessMenus    = AccessMenu::where('user_id', $user->role)->pluck('menu_id');
+            $accessSubmenus = AccessSub::where('role_id', $user->role)->pluck('submenu_id');
+            $accessChildren = AccessSubChild::where('role_id', $user->role)->pluck('childsubmenu_id');
+
+            $menus              = Menu::whereIn('id', $accessMenus)->get();
+            $subMenus           = MenuSub::whereIn('id', $accessSubmenus)->get();
+            $childSubMenus      = MenuSubsChild::whereIn('id', $accessChildren)->get();
+            $roleData           = UserRole::where('id', $user->role)->first();
+        //Menus
+
+        //Date Configuration
+            $bulan              = Carbon::now()->locale('id')->monthName;        
+            $bulanLalu          = Carbon::now()->subMonth()->locale('id')->monthName;
+            $duaBulanLalu       = Carbon::now()->subMonths(2)->locale('id')->monthName;
+            $startingYear       = Carbon::now()->startOfYear();
+            $yearStart          = $startingYear->toDateString();
+            $today              = Carbon::now();
+            $yesterday          = $today->copy()->subDay();
+
+            //Mingguan
+                $seninDate      = $today->copy()->startOfWeek();
+                $selasaDate     = $seninDate->copy()->addDay();
+                $rabuDate       = $seninDate->copy()->addDays(2);
+                $kamisDate      = $seninDate->copy()->addDays(3);
+                $jumatDate      = $seninDate->copy()->addDays(4);
+                $sabtuDate      = $seninDate->copy()->addDays(5);
+                $startLast      = $seninDate->copy()->subWeek();
+                $endLast        = $sabtuDate->copy()->subWeek();
+            //!Mingguan
+        //Date Configuration
+
+        $totalInvPaid       = Invoice::getInvPaid($startingMonth, $today);               
+        $totalInvMouthly    = Invoice::getInv($startingMonth, $today)->sum('total_amount');
+        $totalInvLastMouth  = Invoice::getInv($startPastMonth, $endPastMonth)->sum('total_amount');
+        $totalBonMonthly    = Invoice::getBon($startingMonth, $today);
+
+        $incomeToday        = Dashboard::getTransactionAmount($today);
+        $incomeTotalYes     = Dashboard::getTransactionAmount($yesterday);
+        $totIncomeSen       = Dashboard::getTransactionAmount($seninDate);
+        $totIncomeSel       = Dashboard::getTransactionAmount($selasaDate);
+        $totIncomeRab       = Dashboard::getTransactionAmount($rabuDate);
+        $totIncomeKam       = Dashboard::getTransactionAmount($kamisDate);
+        $totIncomeJum       = Dashboard::getTransactionAmount($jumatDate);
+        $totIncomeSab       = Dashboard::getTransactionAmount($sabtuDate);
+
+        $totOutcomeSen      = Dashboard::getOutTransactionAmount($seninDate);
+        $totOutcomeSel      = Dashboard::getOutTransactionAmount($selasaDate);
+        $totOutcomeRab      = Dashboard::getOutTransactionAmount($rabuDate);
+        $totOutcomeKam      = Dashboard::getOutTransactionAmount($kamisDate);
+        $totOutcomeJum      = Dashboard::getOutTransactionAmount($jumatDate);
+        $totOutcomeSab      = Dashboard::getOutTransactionAmount($sabtuDate);
+
+        $incomelastWeek     = Dashboard::getIncomeRangeAmount($startLast, $endLast);
+        $incomeWeekly       = Dashboard::getIncomeRangeAmount($seninDate, $sabtuDate);
+        $outcomeWeekly      = Dashboard::getOutTransAmountByRange($seninDate, $sabtuDate);
+        $outcomelastWeek    = Dashboard::getOutTransAmountByRange($startLast, $endLast);  
+
+        $data = [           
+            'title'             => 'Dashboard',
+            'subtitle'          => 'Analytics',
+            'user'              => $user,
+            'role'              => $roleData,
+            'menus'             => $menus,
+            'subMenus'          => $subMenus,
+            'childSubMenus'     => $childSubMenus,
+
+            'bulan'             => $bulan,
+
+            'income'            => $incomeToday,
+            'incomeTotalYes'    => $incomeTotalYes,
+            'incomeLastWeek'    => $incomelastWeek,
+            'incomeWeekly'      => $incomeWeekly,
+            'outcomelastWeek'   => $outcomelastWeek,
+            'outcomeWeekly'     => $outcomeWeekly,
+
+            'totIncomeSen'      => $totIncomeSen,
+            'totIncomeSel'      => $totIncomeSel,
+            'totIncomeRab'      => $totIncomeRab,
+            'totIncomeKam'      => $totIncomeKam,
+            'totIncomeJum'      => $totIncomeJum,
+            'totIncomeSab'      => $totIncomeSab,
+
+            'totOutcomeSen'     => $totOutcomeSen,
+            'totOutcomeSel'     => $totOutcomeSel,
+            'totOutcomeRab'     => $totOutcomeRab,
+            'totOutcomeKam'     => $totOutcomeKam,
+            'totOutcomeJum'     => $totOutcomeJum,
+            'totOutcomeSab'     => $totOutcomeSab,
+        ];
+
+        return view('Konten/Portal/dashv', $data);
     }
 
 

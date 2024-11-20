@@ -31,6 +31,7 @@ Route::get('/send-invoice',             [DownloadController::class, 'sendInvoice
 
 
 Route::middleware(['auth'])->group(function () {
+    // Route::get('dashboard/a',                 [DashboardController::class, 'dashv'])->name('dashboard'); //done
     Route::get('dashboard',                 [DashboardController::class, 'showPortalPage'])->name('dashboard'); //done
     
 

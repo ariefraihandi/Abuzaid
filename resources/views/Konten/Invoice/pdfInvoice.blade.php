@@ -85,12 +85,13 @@
                         </td>
                         <td colspan="2" style="width: 50%; vertical-align: top;"> <!-- Bagian kanan untuk Tagihan -->
                             <strong>Tagihan:</strong><br>
-                            Total Tagihan: {{$subtotal}}<br>
-                            Bank: Bank Syariah Indonesia (BSI)<br>
-                            No Rek: 7222377848<br>
-                            Bank: Bank Aceh Syariah<br>
-                            No Rek: 62002209116621<br>
-                            A.N: Dedy Maulana
+                            &nbsp;&nbsp;&nbsp;<strong> {{$subtotal}}</strong> <br>
+                            <strong>Rekening:</strong><br>
+                            &nbsp;&nbsp;&nbsp;Bank Syariah Indonesia (BSI)<br>                            
+                            &nbsp;&nbsp;&nbsp;No Rek: 7222377848<br>
+                            &nbsp;&nbsp;&nbsp;Bank: Bank Aceh Syariah<br>
+                            &nbsp;&nbsp;&nbsp;No Rek: 62002209116621<br>
+                            &nbsp;&nbsp;&nbsp;<strong>A.N. Dedy Maulana</strong> 
                         </td>
                     </tr>
                 </tbody>

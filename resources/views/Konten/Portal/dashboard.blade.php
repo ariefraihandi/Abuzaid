@@ -125,227 +125,9 @@
           </div>
         </div>
       </div>
-    </div>
-    <!--/ New Visitors & Activity -->
-
+    </div>   
     <div class="col-md-12 col-lg-4">
-      <div class="row">
-        <div class="col-12 col-md-6 col-lg-12 mb-4">
-          <div class="card">
-            <div class="card-body">
-              <div class="d-flex justify-content-between gap-3">
-                <div class="d-flex align-items-start flex-column justify-content-between">
-                  <div class="card-title">
-                    <h5 class="mb-0">Income Inv {{$bulan}}</h5>
-                  </div>
-                  <div class="d-flex justify-content-between">
-                    <div class="mt-auto">
-                      <h5 class="mb-0">{{ number_format($totalInvMouthly, 0, ',', '.') }}</h5>
-                      @php
-                      if ($totalInvLastMouth != 0) {
-                          $percentChange = ($totalInvMouthly - $totalInvLastMouth) / $totalInvLastMouth * 100;
-                      } else {
-                          $percentChange = 0;
-                      }
-                      $arrowIcon = $percentChange >= 0 ? 'bx bx-up-arrow-alt' : 'bx bx-down-arrow-alt';
-                      $textColorClass = $percentChange >= 0 ? 'text-success' : 'text-danger';
-                      @endphp
-                      <small class="{{ $textColorClass }} text-nowrap fw-medium"><i class="{{ $arrowIcon }}"></i> {{ number_format($percentChange, 2) }}%</small>
-                    </div>
-                  </div>
-                  <span class="badge bg-label-secondary rounded-pill">{{$bulan}}</span>
-                </div>
-                <div id="pendapatanBarChart"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="col-lg-6 col-md-3 col-6 mb-4">
-          <div class="card">
-            <div class="card-body">
-              <div class="card-title d-flex align-items-start justify-content-between">
-                <div class="avatar flex-shrink-0">
-                  <img
-                    src="{{ asset('assets') }}/img/icons/unicons/inv-success.png"
-                    alt="Credit Card"
-                    class="rounded" />
-                </div>
-                <div class="dropdown">
-                  <button class="btn p-0" type="button" id="cardOpt6" data-bs-toggle="dropdown" aria-haspopup="true"aria-expanded="false"><i class="bx bx-dots-vertical-rounded"></i></button>
-                  <div class="dropdown-menu" aria-labelledby="cardOpt6">
-                    <a class="dropdown-item" href="{{ url('/laporan/bulanan') }}?startDate={{ date('Y-m-d', strtotime($startingMonth)) }}&endDate={{ date('Y-m-d', strtotime($endMonth)) }}" target="_blank">Lihat Laporan</a>
-                  </div>
-                </div>
-              </div>
-              <span class="d-block">Paid Inv {{$bulan}}</span>
-              <h6 class="card-title mb-1">Rp. {{ number_format($totalInvPaid, 0, ',', '.') }}</h6>                            
-                @php
-                  $incomeMounthlyPercentage = ($totalInvMouthly == 0) ? 0 : ($totalInvPaid / $totalInvMouthly) * 100;
-                @endphp                 
-                <div id="incomeMonthlyChart" class="mb-2"></div>            
-              </div>
-          </div>
-        </div>
-        <div class="col-lg-6 col-md-3 col-6 mb-4">
-          <div class="card">
-            <div class="card-body">
-              <div class="card-title d-flex align-items-start justify-content-between">
-                <div class="avatar flex-shrink-0">
-                  <img
-                    src="{{ asset('assets') }}/img/icons/unicons/inv-danger.png"
-                    alt="Credit Card"
-                    class="rounded" />
-                </div>
-                <div class="dropdown">
-                  <button
-                    class="btn p-0"
-                    type="button"
-                    id="cardOpt6"
-                    data-bs-toggle="dropdown"
-                    aria-haspopup="true"
-                    aria-expanded="false">
-                    <i class="bx bx-dots-vertical-rounded"></i>
-                  </button>
-                  <div class="dropdown-menu" aria-labelledby="cardOpt6">
-                    <a class="dropdown-item" href="{{ url('/laporan/bulanan') }}?startDate={{ date('Y-m-d', strtotime($startingMonth)) }}&endDate={{ date('Y-m-d', strtotime($endMonth)) }}" target="_blank">Lihat Laporan</a>
-                  </div>
-                </div>
-              </div>
-              @php
-                $bonMonthlyPercentage = ($totalInvMouthly == 0) ? 0 : ($totalBonMonthly / $totalInvMouthly) * 100;
-              @endphp                          
-              <span class="d-block">Unpaid Inv {{$bulan}}</span>
-              <h6 class="card-title mb-1">Rp. {{ number_format($totalBonMonthly, 0, ',', '.') }}</h6>
-              <div id="bonMonthlyChart" class="mb-2"></div>          
-            </div>
-          </div>
-        </div>
-        
-      </div>
-    </div>    
-     <!-- Conversion rate -->
-     <div class="col-md-6 col-lg-4 mb-4">
-      <div class="card h-100">
-        <div class="card-header d-flex align-items-center justify-content-between">
-          <div class="card-title mb-0">
-            <h5 class="m-0 me-2">Total Pendapatan {{$bulan}}</h5>
-            <small class="text-muted">Compared To Last Month</small>
-          </div>
-          <div class="dropdown">
-            <button
-              class="btn p-0"
-              type="button"
-              id="conversionRate"
-              data-bs-toggle="dropdown"
-              aria-haspopup="true"
-              aria-expanded="false">
-              <i class="bx bx-dots-vertical-rounded"></i>
-            </button>
-            <div class="dropdown-menu dropdown-menu-end" aria-labelledby="conversionRate">
-              <a class="dropdown-item" href="{{ url('/laporan/bulanan') }}?startDate={{ date('Y-m-d', strtotime($startingMonth)) }}&endDate={{ date('Y-m-d', strtotime($endMonth)) }}" target="_blank">Lihat Laporan</a>
-            </div>
-          </div>
-        </div>
-        <div class="card-body">
-          <div class="d-flex justify-content-between align-items-center">
-            <div class="d-flex flex-row align-items-center gap-1 mb-4">
-              <h4 class="mb-2">{{ number_format($incomeThisMonth, 0, ',', '.') }}</h4>
-              @php
-                $incomeGrowthPercentage = ($incomeLastMonth == 0) ? 0 : (($incomeThisMonth - $incomeLastMonth) / $incomeLastMonth) * 100;
-                $iconClass = ($incomeGrowthPercentage >= 0) ? 'bx-chevron-up text-success' : 'bx-chevron-down text-danger';
-                $growthPercentage = abs($incomeGrowthPercentage); 
-              @endphp
-              <small class="fw-medium">
-                <i class="bx {{ $iconClass }}"></i>
-                {{ number_format($growthPercentage, 1) }}%
-              </small>
-            </div>
-            <div id="conversionRateChart"></div>
-          </div>
-          <ul class="p-0 m-0">
-            @php
-              $OprPercentage = ($operationalLastMo == 0) ? 0 : (($operationalThisMo - $operationalLastMo) / $operationalLastMo) * 100;
-            @endphp
-            <li class="d-flex mb-4">
-              <div class="d-flex w-100 flex-wrap justify-content-between gap-2">
-                  <div class="me-2">
-                      <h6 class="mb-0">Operational {{$bulan}}</h6>
-                      <small class="text-muted">Rp. {{ number_format($operationalThisMo, 0, ',', '.') }}</small>
-                  </div>
-                  <div class="user-progress">                  
-                      @if($OprPercentage >= 0)
-                          <i class="bx bx-up-arrow-alt text-success me-2"></i>
-                      @else
-                          <i class="bx bx-down-arrow-alt text-danger me-2"></i>
-                      @endif
-                      <span>{{ number_format(abs($OprPercentage), 1) }}%</span>
-                  </div>
-              </div>
-            </li>
-            @php
-              $topUpPercentage = ($topUpLastMonth == 0) ? 0 : (($topUpMonthly - $topUpLastMonth) / $topUpLastMonth) * 100;
-            @endphp
-            <li class="d-flex mb-4">
-              <div class="d-flex w-100 flex-wrap justify-content-between gap-2">
-                  <div class="me-2">
-                      <h6 class="mb-0">Top Up {{$bulan}}</h6>
-                      <small class="text-muted">Rp. {{ number_format($topUpMonthly, 0, ',', '.') }}</small>
-                  </div>
-                  <div class="user-progress">
-                      @if($topUpPercentage >= 0)
-                          <i class="bx bx-up-arrow-alt text-success me-2"></i>
-                      @else
-                          <i class="bx bx-down-arrow-alt text-danger me-2"></i>
-                      @endif
-                      <span>{{ number_format(abs($topUpPercentage), 1) }}%</span>
-                  </div>
-              </div>
-            </li>
-            @php
-              $outcomePercentage = ($outcomeLastMount == 0) ? 0 : (($outcomeMountly - $outcomeLastMount) / $outcomeLastMount) * 100;
-            @endphp
-            <li class="d-flex mb-4">
-              <div class="d-flex w-100 flex-wrap justify-content-between gap-2">
-                <div class="me-2">
-                  <h6 class="mb-0">Pengeluaran {{$bulan}}</h6>
-                  <small class="text-muted">Rp. {{ number_format($outcomeMountly, 0, ',', '.') }}</small>
-                </div>
-                <div class="user-progress">
-                  @if($outcomePercentage >= 0)
-                      <i class="bx bx-up-arrow-alt text-danger me-2"></i>
-                  @else
-                      <i class="bx bx-down-arrow-alt text-success me-2"></i>
-                  @endif
-                  <span>{{ number_format(abs($outcomePercentage), 1) }}%</span>
-                </div>
-              </div>
-            </li>  
-            @php
-              $setorkasPercentage = ($setorKasLastMonth == 0) ? 0 : (($setorKasMonthly - $setorKasLastMonth) / $setorKasLastMonth) * 100;
-            @endphp          
-            <li class="d-flex mb-4">
-              <div class="d-flex w-100 flex-wrap justify-content-between gap-2">
-                <div class="me-2">
-                  <h6 class="mb-0">Setor Kas {{$bulan}}</h6>
-                  <small class="text-muted">Rp. {{ number_format($setorKasMonthly, 0, ',', '.') }}</small>
-                </div>
-                <div class="user-progress">
-                  @if($setorkasPercentage >= 0)
-                      <i class="bx bx-up-arrow-alt text-danger me-2"></i>
-                  @else
-                      <i class="bx bx-down-arrow-alt text-success me-2"></i>
-                  @endif
-                  <span>{{ number_format(abs($setorkasPercentage), 1) }}%</span>
-                </div>
-              </div>
-            </li>            
-          </ul>
-        </div>
-      </div>
-    </div>
-    <!--/ Conversion rate -->
-    <div class="col-md-12 col-lg-4">
-      <div class="row">  
+      <div class="row">     
         <div class="col-lg-6 col-md-3 col-6 mb-4">
           <div class="card">
             <div class="card-body">
@@ -384,7 +166,7 @@
             <div id="marginChart" class="mb-2"></div>
             </div>
           </div>
-        </div>      
+        </div>  
         <div class="col-lg-6 col-md-3 col-6 mb-4">
           <div class="card">
             <div class="card-body">
@@ -410,7 +192,7 @@
                   </div>
                 </div>
               </div>
-              <span class="d-block">Sisa Kas {{$bulan}}</span>
+              <span class="d-block">Kas {{$bulan}}</span>
               <h6 class="card-title mb-1">Rp. {{ number_format($sisaSaldo, 0, ',', '.') }}</h6>   
                 @php
                   $sisaSaldoPercentage = ($sisaSaldoPast == 0) ? 0 : (($sisaSaldo - $sisaSaldoPast) / $sisaSaldoPast) * 100;
@@ -419,42 +201,7 @@
             </div>
           </div>
         </div>
-        <div class="col-12 col-md-6 col-lg-12 mb-4">
-          <div class="card">
-            <div class="card-body">
-              <div class="d-flex justify-content-between gap-3">
-                <div class="d-flex align-items-start flex-column justify-content-between">
-                  <div class="card-title">
-                    <h5 class="mb-0">Margin Mingguan</h5>
-                  </div>
-                  <div class="d-flex justify-content-between">
-                    <div class="mt-auto">
-                      <h5 class="mb-0">{{ number_format($incomeWeekly, 0, ',', '.') }}</h5>
-                      @php
-                        if ($incomeLastWeek != 0) {
-                                $percentChange = ($incomeWeekly - $incomeLastWeek) / $incomeLastWeek * 100;
-                            } else {
-                                $percentChange = 0; // Atau nilai default yang Anda tentukan
-                        }
-                        
-                        $arrowIcon = $percentChange >= 0 ? 'bx bx-up-arrow-alt' : 'bx bx-down-arrow-alt';
-                        $textColorClass = $percentChange >= 0 ? 'text-success' : 'text-danger';
-                      @endphp
-                  
-                  <small class="{{ $textColorClass }} text-nowrap fw-medium"><i class="{{ $arrowIcon }}"></i> {{ number_format($percentChange, 2) }}%</small>
-                    </div>
-                  </div>
-                  <span class="badge bg-label-secondary rounded-pill">{{$bulan}}</span>
-                </div>
-                <div id="marginBarChart"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="col-md-12 col-lg-4">
-      <div class="row">
+      
         <div class="col-lg-6 col-md-3 col-6 mb-4">
           <div class="card">
             <div class="card-body">
@@ -531,7 +278,71 @@
             </div>
           </div>
         </div>
-        
+      </div>
+    </div>    
+
+    <div class="col-md-12 col-lg-4">
+      <div class="row">
+        <div class="col-lg-6 col-md-3 col-6 mb-4">
+          <div class="card">
+            <div class="card-body">
+              <div class="card-title d-flex align-items-start justify-content-between">
+                <div class="avatar flex-shrink-0">
+                  <img
+                    src="{{ asset('assets') }}/img/icons/unicons/inv-success.png"
+                    alt="Credit Card"
+                    class="rounded" />
+                </div>
+                <div class="dropdown">
+                  <button class="btn p-0" type="button" id="cardOpt6" data-bs-toggle="dropdown" aria-haspopup="true"aria-expanded="false"><i class="bx bx-dots-vertical-rounded"></i></button>
+                  <div class="dropdown-menu" aria-labelledby="cardOpt6">
+                    <a class="dropdown-item" href="{{ url('/laporan/bulanan') }}?startDate={{ date('Y-m-d', strtotime($startingMonth)) }}&endDate={{ date('Y-m-d', strtotime($endMonth)) }}" target="_blank">Lihat Laporan</a>
+                  </div>
+                </div>
+              </div>
+              <span class="d-block">Paid Inv {{$bulan}}</span>
+              <h6 class="card-title mb-1">Rp. {{ number_format($totalInvPaid, 0, ',', '.') }}</h6>                            
+                @php
+                  $incomeMounthlyPercentage = ($totalInvMouthly == 0) ? 0 : ($totalInvPaid / $totalInvMouthly) * 100;
+                @endphp                 
+                <div id="incomeMonthlyChart" class="mb-2"></div>            
+              </div>
+          </div>
+        </div>
+        <div class="col-lg-6 col-md-3 col-6 mb-4">
+          <div class="card">
+            <div class="card-body">
+              <div class="card-title d-flex align-items-start justify-content-between">
+                <div class="avatar flex-shrink-0">
+                  <img
+                    src="{{ asset('assets') }}/img/icons/unicons/inv-danger.png"
+                    alt="Credit Card"
+                    class="rounded" />
+                </div>
+                <div class="dropdown">
+                  <button
+                    class="btn p-0"
+                    type="button"
+                    id="cardOpt6"
+                    data-bs-toggle="dropdown"
+                    aria-haspopup="true"
+                    aria-expanded="false">
+                    <i class="bx bx-dots-vertical-rounded"></i>
+                  </button>
+                  <div class="dropdown-menu" aria-labelledby="cardOpt6">
+                    <a class="dropdown-item" href="{{ url('/laporan/bulanan') }}?startDate={{ date('Y-m-d', strtotime($startingMonth)) }}&endDate={{ date('Y-m-d', strtotime($endMonth)) }}" target="_blank">Lihat Laporan</a>
+                  </div>
+                </div>
+              </div>
+              @php
+                $bonMonthlyPercentage = ($totalInvMouthly == 0) ? 0 : ($totalBonMonthly / $totalInvMouthly) * 100;
+              @endphp                          
+              <span class="d-block">Unpaid {{$bulan}}</span>
+              <h6 class="card-title mb-1">Rp. {{ number_format($totalBonMonthly, 0, ',', '.') }}</h6>
+              <div id="bonMonthlyChart" class="mb-2"></div>          
+            </div>
+          </div>
+        </div>   
         <div class="col-lg-6 col-md-3 col-6 mb-4">
           <div class="card">
             <div class="card-body">
@@ -569,47 +380,117 @@
             </div>
           </div>
         </div>
-      <div class="col-lg-6 col-md-3 col-6 mb-4">
-        <div class="card">
-          <div class="card-body">
-            <div class="card-title d-flex align-items-start justify-content-between">
-              <div class="avatar flex-shrink-0">
-                <img
-                  src="{{ asset('assets') }}/img/icons/unicons/inv-danger.png"
-                  alt="Credit Card"
-                  class="rounded" />
-              </div>
-              <div class="dropdown">
-                <button
-                  class="btn p-0"
-                  type="button"
-                  id="cardOpt1"
-                  data-bs-toggle="dropdown"
-                  aria-haspopup="true"
-                  aria-expanded="false">
-                  <i class="bx bx-dots-vertical-rounded"></i>
-                </button>
-                <div class="dropdown-menu dropdown-menu-end" aria-labelledby="cardOpt1">
-                  <a class="dropdown-item" href="{{ url('/laporan/tahunan') }}?startDate={{ date('Y-m-d', strtotime($startingYear)) }}&endDate={{ date('Y-m-d', strtotime($endingYear)) }}" target="_blank">Lihat Laporan</a>
+        <div class="col-lg-6 col-md-3 col-6 mb-4">
+          <div class="card">
+            <div class="card-body">
+              <div class="card-title d-flex align-items-start justify-content-between">
+                <div class="avatar flex-shrink-0">
+                  <img
+                    src="{{ asset('assets') }}/img/icons/unicons/inv-danger.png"
+                    alt="Credit Card"
+                    class="rounded" />
+                </div>
+                <div class="dropdown">
+                  <button
+                    class="btn p-0"
+                    type="button"
+                    id="cardOpt1"
+                    data-bs-toggle="dropdown"
+                    aria-haspopup="true"
+                    aria-expanded="false">
+                    <i class="bx bx-dots-vertical-rounded"></i>
+                  </button>
+                  <div class="dropdown-menu dropdown-menu-end" aria-labelledby="cardOpt1">
+                    <a class="dropdown-item" href="{{ url('/laporan/tahunan') }}?startDate={{ date('Y-m-d', strtotime($startingYear)) }}&endDate={{ date('Y-m-d', strtotime($endingYear)) }}" target="_blank">Lihat Laporan</a>
+                  </div>
                 </div>
               </div>
+              <span class="d-block">Invoice Bon {{$currentYear}}</span>
+              <h4 class="card-title mb-1">{{$invBonYear}} Invoice</h4>
+              <small class="text-success fw-medium"><i class="bx bx-up-arrow-alt"></i> +28.14%</small>
             </div>
-            <span class="d-block">Invoice Bon {{$currentYear}}</span>
-            <h4 class="card-title mb-1">{{$invBonYear}} Invoice</h4>
-            <small class="text-success fw-medium"><i class="bx bx-up-arrow-alt"></i> +28.14%</small>
           </div>
         </div>
       </div>
     </div>
+    <!--/ Conversion rate -->
+
+    <div class="col-md-12 col-lg-4">
+      <div class="row">  
+          <div class="col-12 col-md-6 col-lg-12 mb-4">
+            <div class="card">
+              <div class="card-body">
+                <div class="d-flex justify-content-between gap-3">
+                  <div class="d-flex align-items-start flex-column justify-content-between">
+                    <div class="card-title">
+                      <h5 class="mb-0">Income Inv {{$bulan}}</h5>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                      <div class="mt-auto">
+                        <h5 class="mb-0">{{ number_format($totalInvMouthly, 0, ',', '.') }}</h5>
+                        @php
+                        if ($totalInvLastMouth != 0) {
+                            $percentChange = ($totalInvMouthly - $totalInvLastMouth) / $totalInvLastMouth * 100;
+                        } else {
+                            $percentChange = 0;
+                        }
+                        $arrowIcon = $percentChange >= 0 ? 'bx bx-up-arrow-alt' : 'bx bx-down-arrow-alt';
+                        $textColorClass = $percentChange >= 0 ? 'text-success' : 'text-danger';
+                        @endphp
+                        <small class="{{ $textColorClass }} text-nowrap fw-medium"><i class="{{ $arrowIcon }}"></i> {{ number_format($percentChange, 2) }}%</small>
+                      </div>
+                    </div>
+                    <span class="badge bg-label-secondary rounded-pill">{{$bulan}}</span>
+                  </div>
+                  <div id="pendapatanBarChart"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-12 col-md-6 col-lg-12 mb-4">
+            <div class="card">
+              <div class="card-body">
+                <div class="d-flex justify-content-between gap-3">
+                  <div class="d-flex align-items-start flex-column justify-content-between">
+                    <div class="card-title">
+                      <h5 class="mb-0">Margin Mingguan</h5>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                      <div class="mt-auto">
+                        <h5 class="mb-0">{{ number_format($incomeWeekly, 0, ',', '.') }}</h5>
+                        @php
+                          if ($incomeLastWeek != 0) {
+                                  $percentChange = ($incomeWeekly - $incomeLastWeek) / $incomeLastWeek * 100;
+                              } else {
+                                  $percentChange = 0; // Atau nilai default yang Anda tentukan
+                          }
+                          
+                          $arrowIcon = $percentChange >= 0 ? 'bx bx-up-arrow-alt' : 'bx bx-down-arrow-alt';
+                          $textColorClass = $percentChange >= 0 ? 'text-success' : 'text-danger';
+                        @endphp
+                    
+                    <small class="{{ $textColorClass }} text-nowrap fw-medium"><i class="{{ $arrowIcon }}"></i> {{ number_format($percentChange, 2) }}%</small>
+                      </div>
+                    </div>
+                    <span class="badge bg-label-secondary rounded-pill">{{$bulan}}</span>
+                  </div>
+                  <div id="marginBarChart"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+      </div>
     </div>
-    <!-- Total Income -->
+  </div>
+  
+  <div class="row">
     <div class="col-md-12 col-lg-8 mb-4">
       <div class="card">
         <div class="row row-bordered g-0">
           <div class="col-md-8">
             <div class="card-header">
               <h5 class="card-title mb-0">Total Income</h5>
-              <small class="card-subtitle">Yearly report overview</small>
+              <small class="card-subtitle">Ringkasan Pendapatan Tahunan</small>
             </div>
             <div class="card-body">
               <div id="totalIncomeChart"></div>
@@ -618,25 +499,9 @@
           <div class="col-md-4">
             <div class="card-header d-flex justify-content-between">
               <div>
-                <h5 class="card-title mb-0">Report</h5>
+                <h5 class="card-title mb-0">Laporan</h5>
                 <small class="card-subtitle">Monthly Avg. Rp. {{ number_format($rataIncome, 0) }},-</small>
-              </div>
-              <div class="dropdown">
-                <button
-                  class="btn p-0"
-                  type="button"
-                  id="totalIncome"
-                  data-bs-toggle="dropdown"
-                  aria-haspopup="true"
-                  aria-expanded="false">
-                  <i class="bx bx-dots-vertical-rounded"></i>
-                </button>
-                <div class="dropdown-menu dropdown-menu-end" aria-labelledby="totalIncome">
-                  <a class="dropdown-item" href="javascript:void(0);">Last 28 Days</a>
-                  <a class="dropdown-item" href="javascript:void(0);">Last Month</a>
-                  <a class="dropdown-item" href="javascript:void(0);">Last Year</a>
-                </div>
-              </div>
+              </div>              
             </div>
             <div class="card-body">
               <div class="report-list">
@@ -645,6 +510,23 @@
                     <div class="report-list-icon shadow-sm me-2">
                       <img
                         src="{{ asset('assets') }}/svg/icons/wallet-icon.svg"
+                        width="22"
+                        height="22"
+                        alt="Wallet" />
+                    </div>
+                    <div class="d-flex justify-content-between align-items-end w-100 flex-wrap gap-2">
+                      <div class="d-flex flex-column">
+                        <span>Pendapatan Kotor</span>
+                        <h5 class="mb-0">{{ number_format($incomeThisYear+$totalBonYearly, 0) }},-</h5>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="report-list-item rounded-2 mb-3">
+                  <div class="d-flex align-items-start">
+                    <div class="report-list-icon shadow-sm me-2">
+                      <img
+                        src="{{ asset('assets') }}/svg/icons/wallet.svg"
                         width="22"
                         height="22"
                         alt="Wallet" />
@@ -699,10 +581,54 @@
       </div>
       <!--/ Total Income -->
     </div>
+    <div class="col-md-6 col-lg-4 mb-4">
+      <div class="card h-100">
+        <div class="card-header d-flex align-items-center justify-content-between">
+          <h5 class="card-title m-0 me-2">Grafik Invoice</h5>         
+        </div>
+        <div class="card-body">
+          <div class="d-flex justify-content-start">
+            <div class="d-flex pe-4">
+              <div class="me-3">
+                <span class="badge bg-label-success p-2"><i class="bx bx-wallet text-success"></i></span>
+              </div>
+              <div>
+                <h5 class="card-title mb-1">{{ number_format($totalInvPaidYear, 0, ',', '.') }},-</h5>     
+                <small>Paid</small>
+              </div>
+            </div>
+            <div class="d-flex">
+              <div class="me-3">
+                <span class="badge bg-label-danger p-2"
+                  ><i class="bx bx-dollar text-danger"></i
+                ></span>
+              </div>
+              <div>
+                <h5 class="card-title mb-1">{{ number_format($totalBonYearly, 0, ',', '.') }}</h5>
+                <small>Unpaid</small>
+              </div>
+            </div>
+          </div>
+          <div id="totalBalanceChart" class="border-bottom mb-3"></div>
+          {{-- <div class="d-flex justify-content-between">
+            <small class="text-muted"
+              >You have done <span class="fw-medium">57.6%</span> more sales.<br />Check your new badge in
+              your profile.</small
+            >
+            <div>
+              <span class="badge bg-label-warning p-2"
+                ><i class="bx bx-chevron-right text-warning scaleX-n1-rtl"></i
+              ></span>
+            </div>
+          </div> --}}
+        </div>
+      </div>
+    </div>
     <!--/ Total Income -->
   </div>
+
   <div class="row">
-    <div class="col-md-6 col-lg-8 mb-4 mb-md-0">
+    <div class="col-md-6 col-lg-12 mb-4 mb-md-0">
       <div class="card">
         <div class="table-responsive text-nowrap">
           <table class="table text-nowrap">
@@ -805,67 +731,7 @@
         </div>
       </div>
     </div>
-    <!-- Total Balance -->
-    <div class="col-md-6 col-lg-4">
-      <div class="card h-100">
-        <div class="card-header d-flex align-items-center justify-content-between">
-          <h5 class="card-title m-0 me-2">Grafik Invoice</h5>
-          <div class="dropdown">
-            <button
-              class="btn p-0"
-              type="button"
-              id="totalBalance"
-              data-bs-toggle="dropdown"
-              aria-haspopup="true"
-              aria-expanded="false">
-              <i class="bx bx-dots-vertical-rounded"></i>
-            </button>
-            <div class="dropdown-menu dropdown-menu-end" aria-labelledby="totalBalance">
-              <a class="dropdown-item" href="javascript:void(0);">Last 28 Days</a>
-              <a class="dropdown-item" href="javascript:void(0);">Last Month</a>
-              <a class="dropdown-item" href="javascript:void(0);">Last Year</a>
-            </div>
-          </div>
-        </div>
-        <div class="card-body">
-          <div class="d-flex justify-content-start">
-            <div class="d-flex pe-4">
-              <div class="me-3">
-                <span class="badge bg-label-success p-2"><i class="bx bx-wallet text-success"></i></span>
-              </div>
-              <div>
-                <h5 class="card-title mb-1">{{ number_format($totalInvPaidYear, 0, ',', '.') }},-</h5>     
-                <small>Paid</small>
-              </div>
-            </div>
-            <div class="d-flex">
-              <div class="me-3">
-                <span class="badge bg-label-danger p-2"
-                  ><i class="bx bx-dollar text-danger"></i
-                ></span>
-              </div>
-              <div>
-                <h5 class="card-title mb-1">{{ number_format($totalBonYearly, 0, ',', '.') }}</h5>
-                <small>Unpaid</small>
-              </div>
-            </div>
-          </div>
-          <div id="totalBalanceChart" class="border-bottom mb-3"></div>
-          {{-- <div class="d-flex justify-content-between">
-            <small class="text-muted"
-              >You have done <span class="fw-medium">57.6%</span> more sales.<br />Check your new badge in
-              your profile.</small
-            >
-            <div>
-              <span class="badge bg-label-warning p-2"
-                ><i class="bx bx-chevron-right text-warning scaleX-n1-rtl"></i
-              ></span>
-            </div>
-          </div> --}}
-        </div>
-      </div>
-    </div>
-    <!--/ Total Balance -->
+  
   </div>
 </div>
 @endsection
@@ -951,7 +817,7 @@
   var sisaSaldoPercen     = {{ number_format($sisaSaldoPercentage, 0, '.', '') }};
   var incomeMonthly     = {{ number_format($incomeMounthlyPercentage, 0, '.', '') }};
   var bonMonthly        = {{ number_format($bonMonthlyPercentage, 0, '.', '') }};
-  var setorkasMonthly   = {{ number_format($setorkasPercentage, 0, '.', '') }};
+  
   var margin            = {{ number_format($marginPercentage, 0, '.', '') }};
   
   

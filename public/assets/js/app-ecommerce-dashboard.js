@@ -936,7 +936,7 @@
   const totalIncomeEl = document.querySelector('#totalIncomeChart'),
     totalIncomeConfig = {
       chart: {
-        height: 250,
+        height: 300,
         type: 'area',
         toolbar: false,
         dropShadow: {
@@ -1016,8 +1016,8 @@
           }
         },
         min: -20000000,
-        max: 50000000,
-        tickAmount: 5
+        max: 80000000,
+        tickAmount: 8
       }
     };
   if (typeof totalIncomeEl !== undefined && totalIncomeEl !== null) {
