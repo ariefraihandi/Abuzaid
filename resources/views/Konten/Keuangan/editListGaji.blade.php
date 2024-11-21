@@ -54,7 +54,7 @@
                             <th>Action</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    {{-- <tbody>
                         @foreach($users as $u)
                             <tr>
                                 <td>
@@ -100,7 +100,85 @@
                                 </td>
                             </tr>
                         @endforeach
-                    </tbody>
+                    </tbody> --}}
+                    <tbody>
+                      @php
+                          $activeUsers = $users->filter(function($user) {
+                              return $user->status == 1;
+                          });
+                          $inactiveUsers = $users->filter(function($user) {
+                              return $user->status == 0;
+                          });
+                      @endphp
+                  
+                      {{-- Loop untuk user dengan status = 1 --}}
+                      @foreach($activeUsers as $u)
+                          <tr>
+                              <td>
+                                  <div class="d-flex justify-content-start align-items-center customer-name">
+                                      <div class="avatar-wrapper">
+                                          <div class="avatar me-2">
+                                              @if($u->image)
+                                              <img src="{{ asset('assets/img/staff/' . $u->image) }}" alt="Avatar" class="rounded-circle">
+                                              @else
+                                                  <span class="avatar-initial rounded-circle bg-primary">{{ strtoupper(substr($u->name, 0, 1)) }}</span>
+                                              @endif
+                                          </div>
+                                      </div>
+                                      <div class="d-flex flex-column">
+                                          <span class="fw-medium">{{ $u->name }}</span>
+                                          <span class="text-muted">{{ $u->email }}</span>
+                                      </div>
+                                  </div>
+                              </td>
+                              <td>
+                                  <span class="badge bg-success">Karyawan Tetap</span>
+                              </td>
+                              <td>Bulanan</td>
+                              <td>Rp. {{ number_format($u->salary),0 }},-</td>
+                              <td>{{ $u->rekening }}</td>
+                              <td>
+                                  <a href="#" class="text-body" data-bs-toggle="modal" data-bs-target="#editUserModal{{ $u->id }}">
+                                      <i class="bx bxs-message-square-edit mx-1"></i>Edit
+                                  </a>
+                              </td>
+                          </tr>
+                      @endforeach
+                  
+                      {{-- Loop untuk user dengan status = 0 --}}
+                      @foreach($inactiveUsers as $u)
+                          <tr>
+                              <td>
+                                  <div class="d-flex justify-content-start align-items-center customer-name">
+                                      <div class="avatar-wrapper">
+                                          <div class="avatar me-2">
+                                              @if($u->image)
+                                              <img src="{{ asset('assets/img/staff/' . $u->image) }}" alt="Avatar" class="rounded-circle">
+                                              @else
+                                                  <span class="avatar-initial rounded-circle bg-primary">{{ strtoupper(substr($u->name, 0, 1)) }}</span>
+                                              @endif
+                                          </div>
+                                      </div>
+                                      <div class="d-flex flex-column">
+                                          <span class="fw-medium">{{ $u->name }}</span>
+                                          <span class="text-muted">{{ $u->email }}</span>
+                                      </div>
+                                  </div>
+                              </td>
+                              <td>
+                                  <span class="badge bg-danger">Inactive</span>
+                              </td>
+                              <td>Bulanan</td>
+                              <td>Rp. {{ number_format($u->salary),0 }},-</td>
+                              <td>{{ $u->rekening }}</td>
+                              <td>
+                                  <a href="#" class="text-body" data-bs-toggle="modal" data-bs-target="#editUserModal{{ $u->id }}">
+                                      <i class="bx bxs-message-square-edit mx-1"></i>Edit
+                                  </a>
+                              </td>
+                          </tr>
+                      @endforeach
+                  </tbody>
                 </table>
             </div>
         </div>     

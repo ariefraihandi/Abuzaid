@@ -297,7 +297,7 @@
 
     <div class="col-12">
       <div class="row">
-          <div class="col-6">
+          <div class="col-12">
             <h4>Keungan Data 💸</h4>  
               <div class="col-xl-12">
                   <div class="nav-align-top mb-4">
@@ -493,7 +493,11 @@
                   </div>
               </div>
           </div>
-          <div class="col-6">
+        </div>
+      </div>
+      <div class="col-12">
+        <div class="row">
+          <div class="col-12">
             <h4>Invoice Data 📋</h4>  
               <div class="col-xl-12">
                   <div class="nav-align-top mb-4">
