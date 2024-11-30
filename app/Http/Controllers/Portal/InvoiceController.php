@@ -190,76 +190,76 @@ class InvoiceController extends Controller
                     '</div>';
                     return $output;
                 })
-                // ->addColumn('total', function ($invoice) {
-                //     $totalAmount = $invoice->total_amount;
-                //     $panjarAmount = $invoice->panjar_amount;
-                //     $formattedTotalAmount = number_format($totalAmount, 0, ',', '.');
-                    
-                //     // Check if total_amount is greater than panjar_amount
-                //     if ($totalAmount > $panjarAmount) {
-                //         $sisa = $totalAmount - $panjarAmount;
-                //         $formattedSisa = number_format($sisa, 0, ',', '.');
-                //         $sisaHtml = '<small class="text-muted">Sisa: Rp. ' . $formattedSisa . '</small>';
-                //         return $formattedTotalAmount . '<br>' . $sisaHtml;
-                //     } else {                        
-                //         return 'Rp.' . $formattedTotalAmount;
-                //     }
-                // })
                 ->addColumn('total', function ($invoice) {
                     $totalAmount = $invoice->total_amount;
                     $panjarAmount = $invoice->panjar_amount;
                     $formattedTotalAmount = number_format($totalAmount, 0, ',', '.');
                     
-                    // Mengambil riwayat pembayaran berdasarkan reference_number (invoice_number)
-                    $paymentHistory = FinancialTransaction::where('reference_number', $invoice->invoice_number)
-                                                          ->orderBy('transaction_date', 'asc') // Urutkan berdasarkan tanggal transaksi
-                                                          ->get();
-                    
-                    // Menghitung total pembayaran
-                    $totalPaid = $paymentHistory->sum('transaction_amount');
-                    
-                    // Menentukan warna berdasarkan perbandingan total pembayaran dan total amount
-                    $totalPaidFormatted = number_format($totalPaid, 0, ',', '.');
-                    $colorClass = 'text-warning'; // Default warna kuning (jika kurang)
-                    
-                    if ($totalPaid > $totalAmount) {
-                        // Jika pembayaran lebih besar dari totalAmount
-                        $colorClass = 'text-danger'; // Merah
-                    } elseif ($totalPaid == $totalAmount) {
-                        // Jika pembayaran sama dengan totalAmount
-                        $colorClass = 'text-success'; // Hijau
-                    }
-                    
-                    // Inisialisasi HTML untuk riwayat pembayaran
-                    $paymentHistoryHtml = '<ul class="list-unstyled">';
-                    
-                    foreach ($paymentHistory as $transaction) {
-                        // Format jumlah transaksi dan tanggal transaksi
-                        $formattedTransactionAmount = number_format($transaction->transaction_amount, 0, ',', '.');
-                        $transactionDate = \Carbon\Carbon::parse($transaction->transaction_date)->format('d M Y');
-                        
-                        // Tambahkan setiap transaksi ke dalam daftar
-                        $paymentHistoryHtml .= '<li><small class="text-muted">Tgl: ' . $transactionDate . ' | Rp. ' . $formattedTransactionAmount . '</small></li>';
-                    }
-                    
-                    // Tutup tag <ul> setelah daftar pembayaran
-                    $paymentHistoryHtml .= '</ul>';
-                    
-                    // Cek apakah total_amount lebih besar dari panjar_amount
+                    // Check if total_amount is greater than panjar_amount
                     if ($totalAmount > $panjarAmount) {
-                        // Hitung sisa pembayaran
-                        $sisa = $totalAmount - $totalPaid;
+                        $sisa = $totalAmount - $panjarAmount;
                         $formattedSisa = number_format($sisa, 0, ',', '.');
-                        // HTML untuk menampilkan sisa pembayaran
-                        $sisaHtml = '<p class="text-muted">Sisa: Rp. ' . $formattedSisa . '</p>';
-                        
-                        // Return total amount dengan pewarnaan sesuai kondisi
-                        return '<stong class="' . $colorClass . '">' . 'Rp. ' . $formattedTotalAmount . '</stong><br>' . $sisaHtml . $paymentHistoryHtml;
-                    } else {
-                        // Return total amount dengan pewarnaan sesuai kondisi
-                        return '<strong class="' . $colorClass . '">' . 'Rp. ' . $formattedTotalAmount . '</strong><br>' . $paymentHistoryHtml;
+                        $sisaHtml = '<small class="text-muted">Sisa: Rp. ' . $formattedSisa . '</small>';
+                        return $formattedTotalAmount . '<br>' . $sisaHtml;
+                    } else {                        
+                        return 'Rp.' . $formattedTotalAmount;
                     }
                 })
+                // ->addColumn('total', function ($invoice) {
+                //     $totalAmount = $invoice->total_amount;
+                //     $panjarAmount = $invoice->panjar_amount;
+                //     $formattedTotalAmount = number_format($totalAmount, 0, ',', '.');
+                    
+                //     // Mengambil riwayat pembayaran berdasarkan reference_number (invoice_number)
+                //     $paymentHistory = FinancialTransaction::where('reference_number', $invoice->invoice_number)
+                //                                           ->orderBy('transaction_date', 'asc') // Urutkan berdasarkan tanggal transaksi
+                //                                           ->get();
+                    
+                //     // Menghitung total pembayaran
+                //     $totalPaid = $paymentHistory->sum('transaction_amount');
+                    
+                //     // Menentukan warna berdasarkan perbandingan total pembayaran dan total amount
+                //     $totalPaidFormatted = number_format($totalPaid, 0, ',', '.');
+                //     $colorClass = 'text-warning'; // Default warna kuning (jika kurang)
+                    
+                //     if ($totalPaid > $totalAmount) {
+                //         // Jika pembayaran lebih besar dari totalAmount
+                //         $colorClass = 'text-danger'; // Merah
+                //     } elseif ($totalPaid == $totalAmount) {
+                //         // Jika pembayaran sama dengan totalAmount
+                //         $colorClass = 'text-success'; // Hijau
+                //     }
+                    
+                //     // Inisialisasi HTML untuk riwayat pembayaran
+                //     $paymentHistoryHtml = '<ul class="list-unstyled">';
+                    
+                //     foreach ($paymentHistory as $transaction) {
+                //         // Format jumlah transaksi dan tanggal transaksi
+                //         $formattedTransactionAmount = number_format($transaction->transaction_amount, 0, ',', '.');
+                //         $transactionDate = \Carbon\Carbon::parse($transaction->transaction_date)->format('d M Y');
+                        
+                //         // Tambahkan setiap transaksi ke dalam daftar
+                //         $paymentHistoryHtml .= '<li><small class="text-muted">Tgl: ' . $transactionDate . ' | Rp. ' . $formattedTransactionAmount . '</small></li>';
+                //     }
+                    
+                //     // Tutup tag <ul> setelah daftar pembayaran
+                //     $paymentHistoryHtml .= '</ul>';
+                    
+                //     // Cek apakah total_amount lebih besar dari panjar_amount
+                //     if ($totalAmount > $panjarAmount) {
+                //         // Hitung sisa pembayaran
+                //         $sisa = $totalAmount - $totalPaid;
+                //         $formattedSisa = number_format($sisa, 0, ',', '.');
+                //         // HTML untuk menampilkan sisa pembayaran
+                //         $sisaHtml = '<p class="text-muted">Sisa: Rp. ' . $formattedSisa . '</p>';
+                        
+                //         // Return total amount dengan pewarnaan sesuai kondisi
+                //         return '<stong class="' . $colorClass . '">' . 'Rp. ' . $formattedTotalAmount . '</stong><br>' . $sisaHtml . $paymentHistoryHtml;
+                //     } else {
+                //         // Return total amount dengan pewarnaan sesuai kondisi
+                //         return '<strong class="' . $colorClass . '">' . 'Rp. ' . $formattedTotalAmount . '</strong><br>' . $paymentHistoryHtml;
+                //     }
+                // })
                 
                 
                 
