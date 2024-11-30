@@ -58,7 +58,7 @@ class InvoiceController extends Controller
         
             if ($status != '') {
                 if ($status == 'LUNAS') {
-                    $query->whereIn('status', [2]); // Status 2 untuk 'LUNAS'
+                    $query->whereIn('status', [2]);
                 } elseif ($status == 'PANJAR') {        
                     $query->where(function($query) {
                         $query->where('status', 0)
@@ -108,8 +108,8 @@ class InvoiceController extends Controller
             $counter = 0; // Initialize counter variable
             return DataTables::of($invoices)
                 ->addColumn('no', function ($invoice) use (&$counter) {
-                    $counter++; // Increment the counter for each row
-                    return $counter; // Return the current value of the counter
+                    $counter++;
+                    return $counter;
                 })
                 ->addColumn('invoice_number', function ($invoice) {
                     $invoice_number = $invoice->invoice_number;
@@ -190,22 +190,79 @@ class InvoiceController extends Controller
                     '</div>';
                     return $output;
                 })
+                // ->addColumn('total', function ($invoice) {
+                //     $totalAmount = $invoice->total_amount;
+                //     $panjarAmount = $invoice->panjar_amount;
+                //     $formattedTotalAmount = number_format($totalAmount, 0, ',', '.');
+                    
+                //     // Check if total_amount is greater than panjar_amount
+                //     if ($totalAmount > $panjarAmount) {
+                //         $sisa = $totalAmount - $panjarAmount;
+                //         $formattedSisa = number_format($sisa, 0, ',', '.');
+                //         $sisaHtml = '<small class="text-muted">Sisa: Rp. ' . $formattedSisa . '</small>';
+                //         return $formattedTotalAmount . '<br>' . $sisaHtml;
+                //     } else {                        
+                //         return 'Rp.' . $formattedTotalAmount;
+                //     }
+                // })
                 ->addColumn('total', function ($invoice) {
                     $totalAmount = $invoice->total_amount;
                     $panjarAmount = $invoice->panjar_amount;
                     $formattedTotalAmount = number_format($totalAmount, 0, ',', '.');
                     
-                    // Check if total_amount is greater than panjar_amount
+                    // Mengambil riwayat pembayaran berdasarkan reference_number (invoice_number)
+                    $paymentHistory = FinancialTransaction::where('reference_number', $invoice->invoice_number)
+                                                          ->orderBy('transaction_date', 'asc') // Urutkan berdasarkan tanggal transaksi
+                                                          ->get();
+                    
+                    // Menghitung total pembayaran
+                    $totalPaid = $paymentHistory->sum('transaction_amount');
+                    
+                    // Menentukan warna berdasarkan perbandingan total pembayaran dan total amount
+                    $totalPaidFormatted = number_format($totalPaid, 0, ',', '.');
+                    $colorClass = 'text-warning'; // Default warna kuning (jika kurang)
+                    
+                    if ($totalPaid > $totalAmount) {
+                        // Jika pembayaran lebih besar dari totalAmount
+                        $colorClass = 'text-danger'; // Merah
+                    } elseif ($totalPaid == $totalAmount) {
+                        // Jika pembayaran sama dengan totalAmount
+                        $colorClass = 'text-success'; // Hijau
+                    }
+                    
+                    // Inisialisasi HTML untuk riwayat pembayaran
+                    $paymentHistoryHtml = '<ul class="list-unstyled">';
+                    
+                    foreach ($paymentHistory as $transaction) {
+                        // Format jumlah transaksi dan tanggal transaksi
+                        $formattedTransactionAmount = number_format($transaction->transaction_amount, 0, ',', '.');
+                        $transactionDate = \Carbon\Carbon::parse($transaction->transaction_date)->format('d M Y');
+                        
+                        // Tambahkan setiap transaksi ke dalam daftar
+                        $paymentHistoryHtml .= '<li><small class="text-muted">Tgl: ' . $transactionDate . ' | Rp. ' . $formattedTransactionAmount . '</small></li>';
+                    }
+                    
+                    // Tutup tag <ul> setelah daftar pembayaran
+                    $paymentHistoryHtml .= '</ul>';
+                    
+                    // Cek apakah total_amount lebih besar dari panjar_amount
                     if ($totalAmount > $panjarAmount) {
-                        $sisa = $totalAmount - $panjarAmount;
+                        // Hitung sisa pembayaran
+                        $sisa = $totalAmount - $totalPaid;
                         $formattedSisa = number_format($sisa, 0, ',', '.');
-                        $sisaHtml = '<small class="text-muted">Sisa: Rp. ' . $formattedSisa . '</small>';
-                        return $formattedTotalAmount . '<br>' . $sisaHtml;
+                        // HTML untuk menampilkan sisa pembayaran
+                        $sisaHtml = '<p class="text-muted">Sisa: Rp. ' . $formattedSisa . '</p>';
+                        
+                        // Return total amount dengan pewarnaan sesuai kondisi
+                        return '<stong class="' . $colorClass . '">' . 'Rp. ' . $formattedTotalAmount . '</stong><br>' . $sisaHtml . $paymentHistoryHtml;
                     } else {
-                        // If total_amount is less than or equal to panjar_amount, don't display "Sisa"
-                        return 'Rp.' . $formattedTotalAmount;
+                        // Return total amount dengan pewarnaan sesuai kondisi
+                        return '<strong class="' . $colorClass . '">' . 'Rp. ' . $formattedTotalAmount . '</strong><br>' . $paymentHistoryHtml;
                     }
                 })
+                
+                
+                
                 ->addColumn('invoice_date', function ($invoice) {
                     $createdAt = $invoice->created_at;
                     $formattedCreatedAt = '<span class="d-none">' . \Carbon\Carbon::parse($createdAt)->format('Ymd') . '</span>' . \Carbon\Carbon::parse($createdAt)->format('d M Y');

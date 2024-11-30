@@ -32,8 +32,6 @@ class Invoice extends Model
 
 
 
-
-
     /////////////////////////////////////
     public static function getInv($startDate, $endDate)
     {

@@ -516,7 +516,7 @@
                     </div>
                     <div class="d-flex justify-content-between align-items-end w-100 flex-wrap gap-2">
                       <div class="d-flex flex-column">
-                        <span>Pendapatan Kotor</span>
+                        <span>Omset {{$currentYear}}</span>
                         <h5 class="mb-0">{{ number_format($incomeThisYear+$totalBonYearly, 0) }},-</h5>
                       </div>
                     </div>
