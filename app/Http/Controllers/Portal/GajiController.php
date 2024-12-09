@@ -236,7 +236,7 @@ class GajiController extends Controller
 
             // Ambil data pengguna yang aktif
             $userActive = User::where('status', '!=', 0)
-                ->get(['id', 'name', 'salary', 'status', 'masa_kerja']);
+                ->get(['id', 'name', 'salary', 'status', 'jabatan', 'masa_kerja']);
             
             // Menyiapkan data untuk view
             $gajiData = [];
@@ -278,6 +278,7 @@ class GajiController extends Controller
                 // Simpan data gaji, ambilan, bonus, dan transaction_date untuk dikirim ke view
                 $gajiData[] = [
                     'nama' => $user->name,
+                    'jabatan' => $user->jabatan,
                     'total_gaji' => $user->salary,                    
                     'gaji_bersih' => $user->salary + $totalBonus - $totalAmbilan,  // Total gaji dikurangi potongan, ditambah bonus dan dikurangi ambilan
                     'bulan' => $bulan,

@@ -72,6 +72,10 @@
                                 <td class="inner-td-name">Nama</td>                                  
                                 <td class="inner-td-name">{{ $kotak['nama'] }}</td>  
                             </tr>
+                            <tr>
+                                <td class="inner-td-name">Jabatan</td>                                  
+                                <td class="inner-td-name">{{ ucwords(strtolower($kotak['jabatan'])) }}</td>
+                            </tr>
                             <tr style="background-color: #007bff; color: white;">
                                 <td class="inner-td-name">Gaji Pokok</td>                                  
                                 <td class="inner-td-name">{{ number_format($kotak['total_gaji'], 0, ',', '.') }}</td>  
