@@ -90,7 +90,9 @@ Route::middleware(['auth'])->group(function () {
     // !!fix keuangan
 
     //Karyawan For Gaji
-        Route::get('gaji',                         [GajiController::class, 'showKaryawanEditForGaji'])->name('gaji');        
+        Route::get('gaji',                          [GajiController::class, 'showKaryawanEditForGaji'])->name('gaji');        
+        Route::get('slip/gaji',                     [GajiController::class, 'showSlipForGaji'])->name('slip.gaji');        
+        Route::post('/check/slip/gaji',             [GajiController::class, 'checkSlipGaji'])->name('checkSlipGaji');
     //!Karyawan For Gaji
 
     //Laporan

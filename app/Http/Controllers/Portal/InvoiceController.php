@@ -646,40 +646,7 @@ class InvoiceController extends Controller
         } catch (\Exception $e) {
             return response()->json(['error' => $e->getMessage()], 500);
         }
-    }
-
-    // public function getInvoiceItemData($itemId)
-    // {
-    //     try {
-    //         // Mengambil data item berdasarkan ID
-    //         $item = ItemInvoice::findOrFail($itemId);
-
-    //         // Mengembalikan data dalam bentuk JSON
-    //         return response()->json([
-    //             'success' => true,
-    //             'data' => $item,
-    //         ]);
-    //     } catch (\Exception $e) {
-    //         // Mengembalikan respon kesalahan jika terjadi masalah
-    //         return response()->json([
-    //             'success' => false,
-    //             'message' => 'Error: ' . $e->getMessage(),
-    //         ], 500);
-    //     }
-    // }
-   
-    // public function getItemById($itemId)
-    // {
-    //     // Fetch item details by ID        
-    //     $item = ItemInvoice::where('id', $itemId)->first();
-    
-    //     if (!$item) {
-    //         return response()->json(['success' => false, 'message' => 'Item not found'], 404);
-    //     }
-    
-    //     // Return the item data as JSON response
-    //     return response()->json(['data' => $item]);
-    // }
+    }    
 //!Get
 
 //View
@@ -1157,7 +1124,6 @@ class InvoiceController extends Controller
         return view('Konten/Invoice/addItem', $additionalData);
     }
     
-
     public function projectDetailsStore (Request $request)
     {
         try {

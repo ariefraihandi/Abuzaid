@@ -20,19 +20,24 @@
                 <div class="d-flex justify-content-between align-items-center">
                     <div class="col-12">
                         <div class="row">
-                            <div class="col-4">
+                            <div class="col-3">
                                 <a  style="width: 100%"  href="{{ url('/keuangan') }}" class="btn btn-secondary me-2 btn-block"> 
                                     <i class="bx bx-wallet"></i> Keuangan
                                 </a>
                             </div>
-                            <div class="col-4">
+                            <div class="col-3">
                                 <button type="button" class="btn btn-primary btn-block"  style="width: 100%"  data-bs-toggle="modal" data-bs-target="#addUsers">
                                     <i class="bx bx-plus"></i> Tambah User Baru
                                 </button>
                             </div>
-                            <div class="col-4">
+                            <div class="col-3">
+                                <button type="button" class="btn btn-success btn-block" style="width: 100%" data-bs-toggle="modal" data-bs-target="#cetakSlip">
+                                    <i class='bx bx-receipt'></i> Cetak Slip Pembayaran
+                                </button>
+                            </div>
+                            <div class="col-3">
                                 <button type="button" class="btn btn-warning btn-block" style="width: 100%" data-bs-toggle="modal" data-bs-target="#modalBayarGaji">
-                                    <i class="bx bx-plus"></i> Bayar Gaji
+                                    <i class='bx bxs-bank'></i> Bayar Gaji
                                 </button>                                
                             </div>
                         </div>
@@ -102,14 +107,14 @@
                         @endforeach
                     </tbody> --}}
                     <tbody>
-                      @php
-                          $activeUsers = $users->filter(function($user) {
-                              return $user->status == 1;
-                          });
-                          $inactiveUsers = $users->filter(function($user) {
-                              return $user->status == 0;
-                          });
-                      @endphp
+                        @php
+                        $activeUsers = $users->filter(function($user) {
+                            return $user->status == 1;
+                        })->sortByDesc('salary'); // Urutkan berdasarkan salary terbesar
+                        $inactiveUsers = $users->filter(function($user) {
+                            return $user->status == 0;
+                        });
+                    @endphp
                   
                       {{-- Loop untuk user dengan status = 1 --}}
                       @foreach($activeUsers as $u)
@@ -178,7 +183,7 @@
                               </td>
                           </tr>
                       @endforeach
-                  </tbody>
+                    </tbody>
                 </table>
             </div>
         </div>     
@@ -370,29 +375,32 @@
               </thead>
               <tbody>
                 @unless($gajiSudahDibayar)
+                @php                    
+                    $userActive = $userActive->sortByDesc('salary');
+                @endphp
                   @foreach($userActive as $key => $u)
                     <tr>
-                      <td>{{ $key + 1 }}</td>
-                      <td>{{ ucfirst($u->name) }}</td>
-                      <td>
-                          @if($u->status == 1)
-                              Karyawan Tetap
-                          @elseif($u->status == 2)
-                              {{$u->masa_kerja}} Hari
-                          @else
-                              Unknown Status
-                          @endif
-                      </td>
-                      <td><span class="badge bg-label-primary">Rp. {{ number_format($u->salary),0 }},-</span></td>
-                      <td><span class="badge bg-label-danger">Rp. {{ number_format($u->totalAmbilan),0 }},-</span></td>
-                      <td><span class="badge bg-label-info">Rp. {{ number_format($u->totalBonus),0 }},-</span></td>
-                      <td>
-                        <span class="badge bg-label-success">Rp. 
-                            {{ $u->status == 2 ? number_format($u->salary * $u->masa_kerja - $u->totalAmbilan + $u->totalBonus, 0) : number_format($u->salary - $u->totalAmbilan + $u->totalBonus, 0) }},-
-                        </span>
-                      </td>
+                        <td>{{ $loop->iteration }}</td>
+                        <td>{{ ucfirst($u->name) }}</td>
+                        <td>
+                            @if($u->status == 1)
+                                Karyawan Tetap
+                            @elseif($u->status == 2)
+                                {{$u->masa_kerja}} Hari
+                            @else
+                                Unknown Status
+                            @endif
+                        </td>
+                        <td><span class="badge bg-label-primary">Rp. {{ number_format($u->salary),0 }},-</span></td>
+                        <td><span class="badge bg-label-danger">Rp. {{ number_format($u->totalAmbilan),0 }},-</span></td>
+                        <td><span class="badge bg-label-info">Rp. {{ number_format($u->totalBonus),0 }},-</span></td>
+                        <td>
+                            <span class="badge bg-label-success">Rp. 
+                                {{ $u->status == 2 ? number_format($u->salary * $u->masa_kerja - $u->totalAmbilan + $u->totalBonus, 0) : number_format($u->salary - $u->totalAmbilan + $u->totalBonus, 0) }},-
+                            </span>
+                        </td>
                     
-                    </tr>
+                    </tr>  
                    
                     <input type="hidden" name="users[{{$key}}][id]" value="{{$u->id}}">
                     <input type="hidden" name="users[{{$key}}][salary]" value="{{ $u->status == 2 ? $u->salary * $u->masa_kerja : $u->salary }}" placeholder="Salary">
@@ -425,8 +433,56 @@
         </form>
       </div>
     </div>
-  </div>
-  <!--/ Modal Bayar Gaji -->
+</div>
+<!--/ Modal Bayar Gaji -->
+
+<div class="modal fade" id="cetakSlip" tabindex="-1" aria-labelledby="cetakSlipLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="cetakSlipLabel">Pilih Tahun dan Bulan</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Form untuk memilih bulan dan tahun -->
+                <form id="formCetakSlip">
+                    <div class="row">
+                        <!-- Tahun -->
+                        <div class="col-6">
+                            <label for="year" class="form-label">Tahun</label>
+                            <select id="year" name="year" class="form-select">
+                                <!-- Opsi Tahun akan di-generate dengan JS -->
+                            </select>
+                        </div>
+                        
+                        <!-- Bulan -->
+                        <div class="col-6">
+                            <label for="month" class="form-label">Bulan</label>
+                            <select id="month" name="month" class="form-select">
+                                <option value="1">Januari</option>
+                                <option value="2">Februari</option>
+                                <option value="3">Maret</option>
+                                <option value="4">April</option>
+                                <option value="5">Mei</option>
+                                <option value="6">Juni</option>
+                                <option value="7">Juli</option>
+                                <option value="8">Agustus</option>
+                                <option value="9">September</option>
+                                <option value="10">Oktober</option>
+                                <option value="11">November</option>
+                                <option value="12">Desember</option>
+                            </select>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+                <button type="button" class="btn btn-primary" id="btnCetak">Cetak Slip</button>
+            </div>
+        </div>
+    </div>
+</div>
 
 @endsection
 
@@ -437,11 +493,110 @@
 @endpush
 
 @push('footer-Sec-script')
-  <script src="{{ asset('assets') }}/js/gaji-list.js"></script>
-  <script>
-    @if(session('response'))
-        var response = @json(session('response'));
-        showSweetAlert(response);
-    @endif
-  </script>  
+    <script src="{{ asset('assets') }}/js/gaji-list.js"></script>
+    <script>
+        @if(session('response'))
+            var response = @json(session('response'));
+            showSweetAlert(response);
+        @endif
+    </script>  
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // Mengisi tahun dengan default tahun ini dan 10 tahun ke belakang
+        const yearSelect = document.getElementById('year');
+        const currentYear = new Date().getFullYear();
+        
+        // Menambahkan opsi tahun
+        for (let i = 0; i <= 10; i++) {
+            let yearOption = document.createElement('option');
+            yearOption.value = currentYear - i;
+            yearOption.textContent = currentYear - i;
+            if (i === 0) {
+                yearOption.selected = true; // Set default ke tahun ini
+            }
+            yearSelect.appendChild(yearOption);
+        }
+
+        // Menangani klik tombol Cetak Slip     
+        document.getElementById('btnCetak').addEventListener('click', function () {
+            const selectedYear = document.getElementById('year').value;
+            const selectedMonth = document.getElementById('month').value;
+
+            // Menyiapkan data untuk dikirim
+            const formData = {
+                year: selectedYear,
+                month: selectedMonth,
+            };
+
+            // Menampilkan SweetAlert "Processing" sebelum pengiriman data
+            const loadingAlert = Swal.fire({
+                title: 'Processing...',
+                text: 'Sedang memproses permintaan Anda...',
+                icon: 'info',
+                allowOutsideClick: false,
+                showConfirmButton: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+
+            // Mengirim data ke controller menggunakan AJAX (Fetch API)
+            fetch('/check/slip/gaji', {  // Pastikan rute sudah benar
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}',  // Pastikan CSRF token disertakan
+                },
+                body: JSON.stringify(formData),
+            })
+            .then(response => response.json())
+            .then(data => {
+                // Menutup SweetAlert "Processing"
+                loadingAlert.close();
+
+                // Cek apakah ada response sukses atau error
+                if (data.success) {
+                    // Menampilkan SweetAlert dengan tombol "Cetak Slip Gaji"
+                    Swal.fire({
+                        title: 'Berhasil!',
+                        text: data.message,
+                        icon: 'success',
+                        confirmButtonText: 'Cetak Slip Gaji',
+                        showCancelButton: true,
+                        cancelButtonText: 'Batal',
+                        // Menambahkan URL untuk cetak slip gaji
+                        preConfirm: () => {
+                            // Membuka URL di tab baru (target="_blank")
+                            window.open(data.url, '_blank');
+                        }
+                    });
+                } else {
+                    // Menampilkan SweetAlert jika ada error
+                    Swal.fire({
+                        title: 'Gagal!',
+                        text: data.message,
+                        icon: 'error',
+                        confirmButtonText: 'Coba Lagi'
+                    });
+                }
+            })
+            .catch(error => {
+                // Menutup SweetAlert "Processing" jika terjadi error
+                loadingAlert.close();
+
+                // Menangani error jika ada masalah pada pengiriman AJAX
+                Swal.fire({
+                    title: 'Error!',
+                    text: error.message || 'Terjadi masalah saat mengirim data.',
+                    icon: 'error',
+                    confirmButtonText: 'Tutup'
+                });
+            });
+        });
+
+    });
+</script>
+
+
+    
 @endpush
