@@ -79,8 +79,7 @@
                             <tr style="background-color: #007bff; color: white;">
                                 <td class="inner-td-name">Gaji Pokok</td>                                  
                                 <td class="inner-td-name">{{ number_format($kotak['total_gaji'], 0, ',', '.') }}</td>  
-                            </tr>
-                                                                              
+                            </tr>                                
                             <tr style="background-color: #dc3545; color: white;">
                                 <td class="inner-td-name">Ambilan</td>
                                 <td class="inner-td-name">{{ number_format($kotak['total_ambilan'], 0, ',', '.') }}</td>
@@ -92,7 +91,7 @@
                             </tr>
                             
                             <tr style="background-color: #28a745; color: white;">
-                                <td class="inner-td-name">Gaji Bersih</td>
+                                <td class="inner-td-name">Gaji Diterima</td>
                                 <td class="inner-td-name">
                                     {{ number_format($kotak['total_gaji'] + $kotak['total_bonus'] - $kotak['total_ambilan'], 0, ',', '.') }}
                                 </td>  
