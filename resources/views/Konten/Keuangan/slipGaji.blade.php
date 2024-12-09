@@ -101,8 +101,8 @@
                         <table>
                             <tr>
                                 <td>
-                                    <div style="margin-left: 180px; font-size: 12px;">Lhokseumawe, {{ $kotak['transaction_date'] }}</div>
-                                    <div style="margin-left: 180px; font-size: 12px;">Kasir<br><br><br><br>
+                                    <div style="margin-left: 170px; font-size: 13px;">Lhokseumawe, {{ $kotak['transaction_date'] }}</div>
+                                    <div style="margin-left: 170px; font-size: 13px;">Kasir<br><br><br><br>
                                         EKA NAZILA
                                     </div>
                                 </td>
