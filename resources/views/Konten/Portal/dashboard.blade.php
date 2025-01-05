@@ -581,7 +581,7 @@
       </div>
       <!--/ Total Income -->
     </div>
-    <div class="col-md-6 col-lg-4 mb-4">
+    <div class="col-md-12 col-lg-4 mb-4">
       <div class="card h-100">
         <div class="card-header d-flex align-items-center justify-content-between">
           <h5 class="card-title m-0 me-2">Grafik Invoice</h5>         
