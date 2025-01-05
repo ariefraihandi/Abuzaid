@@ -628,7 +628,7 @@
   </div>
 
   <div class="row">
-    <div class="col-md-6 col-lg-12 mb-4 mb-md-0">
+    <div class="col-md-12 col-lg-12 mb-4 mb-md-0">
       <div class="card">
         <div class="table-responsive text-nowrap">
           <table class="table text-nowrap">
