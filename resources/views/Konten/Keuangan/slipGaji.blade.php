@@ -107,10 +107,7 @@
                                     </div>
                                 </td>
                             </tr>
-                        </table>
-                        
-                        
-                        
+                        </table>                                                
                     </td>
                 @endforeach
             </tr>

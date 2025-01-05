@@ -102,7 +102,7 @@ class DashboardController extends Controller
             
                 return redirect('/login');
             }                
-
+        
             $accessMenus    = AccessMenu::where('user_id', $user->role)->pluck('menu_id');
             $accessSubmenus = AccessSub::where('role_id', $user->role)->pluck('submenu_id');
             $accessChildren = AccessSubChild::where('role_id', $user->role)->pluck('childsubmenu_id');
@@ -455,7 +455,7 @@ class DashboardController extends Controller
         //!Geting Saldo Sisa This Month
        
         //GetInvoice
-            $invoiceData         = Invoice::getInvPanBon($startingYear, $today);
+            $invoiceData         = Invoice::getInvPanBon($starting, $today);
         //!GetInvoice
         $data = [
         //Sistem
@@ -634,6 +634,7 @@ class DashboardController extends Controller
             $startingYear       = Carbon::now()->startOfYear();
             $yearStart          = $startingYear->toDateString();
             $today              = Carbon::now();
+            
             $yesterday          = $today->copy()->subDay();
 
             //Mingguan
