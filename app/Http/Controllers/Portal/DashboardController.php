@@ -468,6 +468,25 @@ class DashboardController extends Controller
 
                 // Hitung rata-rata pendapatan sampai sekarang
                 $averageIncomeTillNow = $totalIncomeTillNow / $currentMonth;
+
+              
+                $totalIncomeLastYear = 
+                $incomeJanLastYear +
+                $incomeFebLastYear +
+                $incomeMarLastYear +
+                $incomeAprLastYear +
+                $incomeMayLastYear +
+                $incomeJunLastYear +
+                $incomeJulLastYear +
+                $incomeAugLastYear +
+                $incomeSepLastYear +
+                $incomeOctLastYear +
+                $incomeNovLastYear +
+                $incomeDecLastYear;
+
+            // Hitung rata-rata pendapatan untuk tahun lalu
+            $averageIncomeLastYear = $totalIncomeLastYear / 12;
+                           
             //Average
         //!Bulanan
 
@@ -585,6 +604,7 @@ class DashboardController extends Controller
             'totalInvLastMouth' => $totalInvLastMouth,
             'invoiceData'       => $invoiceData,
             'rataIncome'        => $averageIncomeTillNow,
+            'rataIncomeLast'    => $averageIncomeLastYear,
             
             'sisaSaldo'         => $sisaSaldo,
             'sisaSaldoPast'     => $sisaSaldoPast,

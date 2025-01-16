@@ -500,7 +500,7 @@
             <div class="col-md-4">
               <div class="card-header d-flex justify-content-between">
                 <div>
-                  <h5 class="card-title mb-0">Laporan</h5>
+                  <h5 class="card-title mb-0">Laporan {{$currentYear}}</h5>
                   <small class="card-subtitle">Monthly Avg. Rp. {{ number_format($rataIncome, 0) }},-</small>
                 </div>              
               </div>
@@ -636,8 +636,8 @@
             <div class="col-md-4">
               <div class="card-header d-flex justify-content-between">
                 <div>
-                  <h5 class="card-title mb-0">Laporan</h5>
-                  <small class="card-subtitle">Monthly Avg. Rp. {{ number_format($rataIncome, 0) }},-</small>
+                  <h5 class="card-title mb-0">Laporan {{$lastYear}}</h5>
+                  <small class="card-subtitle">Monthly Avg. Rp. {{ number_format($rataIncomeLast, 0) }},-</small>
                 </div>              
               </div>
               <div class="card-body">
