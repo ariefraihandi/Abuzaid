@@ -48,12 +48,12 @@ Route::middleware(['auth'])->group(function () {
     //invoice fix route
         Route::get('/get-all-invoice',          [InvoiceController::class, 'getAllInvoices'])->name('getAllInvoices');
         Route::get('/get-all-invoice-project',  [InvoiceController::class, 'getAllInvoicesProject'])->name('getAllInvoicesProject');
-        Route::get('invoice/list',          [InvoiceController::class, 'showInvoiceIndex'])->name('invoice.list');
-        Route::get('invoice/add',           [InvoiceController::class, 'addItem'])->name('invoice.add');
-        Route::get('delete-invoice',        [InvoiceController::class, 'deleteInvoice'])->name('deleteInvoice');
-        
-        Route::post('add-invoice',          [InvoiceController::class, 'store'])->name('add.invoice');
-        Route::post('bayarInvoice',         [InvoiceController::class, 'bayarInvoice'])->name('bayarInvoice');    
+        Route::get('invoice/list',              [InvoiceController::class, 'showInvoiceIndex'])->name('invoice.list');
+        Route::get('invoice/add',               [InvoiceController::class, 'addItem'])->name('invoice.add');
+        Route::get('delete-invoice',            [InvoiceController::class, 'deleteInvoice'])->name('deleteInvoice');
+            
+        Route::post('add-invoice',              [InvoiceController::class, 'store'])->name('add.invoice');
+        Route::post('bayarInvoice',             [InvoiceController::class, 'bayarInvoice'])->name('bayarInvoice');    
         
         Route::post('/update-invoice-dates',[InvoiceController::class, 'updateInvoiceDates'])->name('updateInvoiceDates');
     //!!invoice fix route

@@ -483,149 +483,287 @@
     </div>
   </div>
   
-  <div class="row">
-    <div class="col-md-12 col-lg-8 mb-4">
-      <div class="card">
-        <div class="row row-bordered g-0">
-          <div class="col-md-8">
-            <div class="card-header">
-              <h5 class="card-title mb-0">Total Income</h5>
-              <small class="card-subtitle">Ringkasan Pendapatan Tahunan</small>
+  {{-- Data This Year --}}
+    <div class="row">
+      <div class="col-md-12 col-lg-8 mb-4">
+        <div class="card">
+          <div class="row row-bordered g-0">
+            <div class="col-md-8">
+              <div class="card-header">
+                <h5 class="card-title mb-0">Total Income {{$currentYear}}</h5>
+                <small class="card-subtitle">Ringkasan Pendapatan Tahun {{$currentYear}}</small>
+              </div>
+              <div class="card-body">
+                <div id="totalIncomeChart"></div>
+              </div>
             </div>
-            <div class="card-body">
-              <div id="totalIncomeChart"></div>
-            </div>
-          </div>
-          <div class="col-md-4">
-            <div class="card-header d-flex justify-content-between">
-              <div>
-                <h5 class="card-title mb-0">Laporan</h5>
-                <small class="card-subtitle">Monthly Avg. Rp. {{ number_format($rataIncome, 0) }},-</small>
-              </div>              
-            </div>
-            <div class="card-body">
-              <div class="report-list">
-                <div class="report-list-item rounded-2 mb-3">
-                  <div class="d-flex align-items-start">
-                    <div class="report-list-icon shadow-sm me-2">
-                      <img
-                        src="{{ asset('assets') }}/svg/icons/wallet-icon.svg"
-                        width="22"
-                        height="22"
-                        alt="Wallet" />
-                    </div>
-                    <div class="d-flex justify-content-between align-items-end w-100 flex-wrap gap-2">
-                      <div class="d-flex flex-column">
-                        <span>Omset {{$currentYear}}</span>
-                        <h5 class="mb-0">{{ number_format($incomeThisYear+$totalBonYearly, 0) }},-</h5>
+            <div class="col-md-4">
+              <div class="card-header d-flex justify-content-between">
+                <div>
+                  <h5 class="card-title mb-0">Laporan</h5>
+                  <small class="card-subtitle">Monthly Avg. Rp. {{ number_format($rataIncome, 0) }},-</small>
+                </div>              
+              </div>
+              <div class="card-body">
+                <div class="report-list">
+                  <div class="report-list-item rounded-2 mb-3">
+                    <div class="d-flex align-items-start">
+                      <div class="report-list-icon shadow-sm me-2">
+                        <img
+                          src="{{ asset('assets') }}/svg/icons/wallet-icon.svg"
+                          width="22"
+                          height="22"
+                          alt="Wallet" />
+                      </div>
+                      <div class="d-flex justify-content-between align-items-end w-100 flex-wrap gap-2">
+                        <div class="d-flex flex-column">
+                          <span>Omset {{$currentYear}}</span>
+                          <h5 class="mb-0">{{ number_format($incomeThisYear+$totalBonYearly, 0) }},-</h5>
+                        </div>
                       </div>
                     </div>
                   </div>
-                </div>
-                <div class="report-list-item rounded-2 mb-3">
-                  <div class="d-flex align-items-start">
-                    <div class="report-list-icon shadow-sm me-2">
-                      <img
-                        src="{{ asset('assets') }}/svg/icons/wallet.svg"
-                        width="22"
-                        height="22"
-                        alt="Wallet" />
-                    </div>
-                    <div class="d-flex justify-content-between align-items-end w-100 flex-wrap gap-2">
-                      <div class="d-flex flex-column">
-                        <span>Pemasukan</span>
-                        <h5 class="mb-0">{{ number_format($incomeThisYear, 0) }},-</h5>
+                  <div class="report-list-item rounded-2 mb-3">
+                    <div class="d-flex align-items-start">
+                      <div class="report-list-icon shadow-sm me-2">
+                        <img
+                          src="{{ asset('assets') }}/svg/icons/wallet.svg"
+                          width="22"
+                          height="22"
+                          alt="Wallet" />
+                      </div>
+                      <div class="d-flex justify-content-between align-items-end w-100 flex-wrap gap-2">
+                        <div class="d-flex flex-column">
+                          <span>Pemasukan</span>
+                          <h5 class="mb-0">{{ number_format($incomeThisYear, 0) }},-</h5>
+                        </div>
                       </div>
                     </div>
                   </div>
-                </div>
-                <div class="report-list-item rounded-2 mb-3">
-                  <div class="d-flex align-items-start">
-                    <div class="report-list-icon shadow-sm me-2">
-                      <img                      
-                        src="{{ asset('assets') }}/img/icons/unicons/outcome.png"
-                        width="22"
-                        height="22"
-                        alt="Pengeluaran" />
-                    </div>
-                    <div class="d-flex justify-content-between align-items-end w-100 flex-wrap gap-2">
-                      <div class="d-flex flex-column">
-                        <span>Pengeluaran</span>
-                        <h5 class="mb-0">{{ number_format($outcomeYear, 0) }},-</h5>
-                      </div>                     
+                  <div class="report-list-item rounded-2 mb-3">
+                    <div class="d-flex align-items-start">
+                      <div class="report-list-icon shadow-sm me-2">
+                        <img                      
+                          src="{{ asset('assets') }}/img/icons/unicons/outcome.png"
+                          width="22"
+                          height="22"
+                          alt="Pengeluaran" />
+                      </div>
+                      <div class="d-flex justify-content-between align-items-end w-100 flex-wrap gap-2">
+                        <div class="d-flex flex-column">
+                          <span>Pengeluaran</span>
+                          <h5 class="mb-0">{{ number_format($outcomeYear, 0) }},-</h5>
+                        </div>                     
+                      </div>
                     </div>
                   </div>
-                </div>
-                <div class="report-list-item rounded-2">
-                  <div class="d-flex align-items-start">
-                    <div class="report-list-icon shadow-sm me-2">
-                      <img                      
-                        src="{{ asset('assets') }}/img/icons/unicons/margin.png"
-                        width="22"
-                        height="22"
-                        alt="Margin" />
-                    </div>
-                    <div class="d-flex justify-content-between align-items-end w-100 flex-wrap gap-2">
-                      <div class="d-flex flex-column">
-                    
-                        <span>Margin</span>
-                        <h5 class="mb-0">{{ number_format($marginYear, 0) }},-</h5>
-                      </div>                    
+                  <div class="report-list-item rounded-2">
+                    <div class="d-flex align-items-start">
+                      <div class="report-list-icon shadow-sm me-2">
+                        <img                      
+                          src="{{ asset('assets') }}/img/icons/unicons/margin.png"
+                          width="22"
+                          height="22"
+                          alt="Margin" />
+                      </div>
+                      <div class="d-flex justify-content-between align-items-end w-100 flex-wrap gap-2">
+                        <div class="d-flex flex-column">
+                      
+                          <span>Margin</span>
+                          <h5 class="mb-0">{{ number_format($marginYear, 0) }},-</h5>
+                        </div>                    
+                      </div>
                     </div>
                   </div>
                 </div>
               </div>
             </div>
+          </div>
+        </div>
+        <!--/ Total Income -->
+      </div>
+      <div class="col-md-12 col-lg-4 mb-4">
+        <div class="card h-100">
+          <div class="card-header d-flex align-items-center justify-content-between">
+            <h5 class="card-title m-0 me-2">Grafik Invoice {{$currentYear}}</h5>         
+          </div>
+          <div class="card-body">
+            <div class="d-flex justify-content-start">
+              <div class="d-flex pe-4">
+                <div class="me-3">
+                  <span class="badge bg-label-success p-2"><i class="bx bx-wallet text-success"></i></span>
+                </div>
+                <div>
+                  <h5 class="card-title mb-1">{{ number_format($totalInvPaidYear, 0, ',', '.') }},-</h5>     
+                  <small>Paid</small>
+                </div>
+              </div>
+              <div class="d-flex">
+                <div class="me-3">
+                  <span class="badge bg-label-danger p-2"
+                    ><i class="bx bx-dollar text-danger"></i
+                  ></span>
+                </div>
+                <div>
+                  <h5 class="card-title mb-1">{{ number_format($totalBonYearly, 0, ',', '.') }}</h5>
+                  <small>Unpaid</small>
+                </div>
+              </div>
+            </div>
+            <div id="totalBalanceChart" class="border-bottom mb-3"></div>
+            
           </div>
         </div>
       </div>
       <!--/ Total Income -->
     </div>
-    <div class="col-md-12 col-lg-4 mb-4">
-      <div class="card h-100">
-        <div class="card-header d-flex align-items-center justify-content-between">
-          <h5 class="card-title m-0 me-2">Grafik Invoice</h5>         
-        </div>
-        <div class="card-body">
-          <div class="d-flex justify-content-start">
-            <div class="d-flex pe-4">
-              <div class="me-3">
-                <span class="badge bg-label-success p-2"><i class="bx bx-wallet text-success"></i></span>
+  {{-- Data This Year --}}
+
+  {{-- Data Last Year --}}
+    <div class="row">
+      <div class="col-md-12 col-lg-8 mb-4">
+        <div class="card">
+          <div class="row row-bordered g-0">
+            <div class="col-md-8">
+              <div class="card-header">
+                <h5 class="card-title mb-0">Total Income {{$lastYear}}</h5>
+                <small class="card-subtitle">Ringkasan Pendapatan Tahun {{$lastYear}}</small>
               </div>
-              <div>
-                <h5 class="card-title mb-1">{{ number_format($totalInvPaidYear, 0, ',', '.') }},-</h5>     
-                <small>Paid</small>
+              <div class="card-body">
+                <div id="totalIncomeChartlast"></div>
               </div>
             </div>
-            <div class="d-flex">
-              <div class="me-3">
-                <span class="badge bg-label-danger p-2"
-                  ><i class="bx bx-dollar text-danger"></i
-                ></span>
+            <div class="col-md-4">
+              <div class="card-header d-flex justify-content-between">
+                <div>
+                  <h5 class="card-title mb-0">Laporan</h5>
+                  <small class="card-subtitle">Monthly Avg. Rp. {{ number_format($rataIncome, 0) }},-</small>
+                </div>              
               </div>
-              <div>
-                <h5 class="card-title mb-1">{{ number_format($totalBonYearly, 0, ',', '.') }}</h5>
-                <small>Unpaid</small>
+              <div class="card-body">
+                <div class="report-list">
+                  <div class="report-list-item rounded-2 mb-3">
+                    <div class="d-flex align-items-start">
+                      <div class="report-list-icon shadow-sm me-2">
+                        <img
+                          src="{{ asset('assets') }}/svg/icons/wallet-icon.svg"
+                          width="22"
+                          height="22"
+                          alt="Wallet" />
+                      </div>
+                      <div class="d-flex justify-content-between align-items-end w-100 flex-wrap gap-2">
+                        <div class="d-flex flex-column">
+                          <span>Omset {{$lastYear}}</span>
+                          <h5 class="mb-0">{{ number_format($incomeLastYear+$totalBonLastYear, 0) }},-</h5>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="report-list-item rounded-2 mb-3">
+                    <div class="d-flex align-items-start">
+                      <div class="report-list-icon shadow-sm me-2">
+                        <img
+                          src="{{ asset('assets') }}/svg/icons/wallet.svg"
+                          width="22"
+                          height="22"
+                          alt="Wallet" />
+                      </div>
+                      <div class="d-flex justify-content-between align-items-end w-100 flex-wrap gap-2">
+                        <div class="d-flex flex-column">
+                          <span>Pemasukan</span>
+                          <h5 class="mb-0">{{ number_format($incomeLastYear, 0) }},-</h5>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="report-list-item rounded-2 mb-3">
+                    <div class="d-flex align-items-start">
+                      <div class="report-list-icon shadow-sm me-2">
+                        <img                      
+                          src="{{ asset('assets') }}/img/icons/unicons/outcome.png"
+                          width="22"
+                          height="22"
+                          alt="Pengeluaran" />
+                      </div>
+                      <div class="d-flex justify-content-between align-items-end w-100 flex-wrap gap-2">
+                        <div class="d-flex flex-column">
+                          <span>Pengeluaran</span>
+                          <h5 class="mb-0">{{ number_format($outcomeLastYear, 0) }},-</h5>
+                        </div>                     
+                      </div>
+                    </div>
+                  </div>
+                  <div class="report-list-item rounded-2">
+                    <div class="d-flex align-items-start">
+                      <div class="report-list-icon shadow-sm me-2">
+                        <img                      
+                          src="{{ asset('assets') }}/img/icons/unicons/margin.png"
+                          width="22"
+                          height="22"
+                          alt="Margin" />
+                      </div>
+                      <div class="d-flex justify-content-between align-items-end w-100 flex-wrap gap-2">
+                        <div class="d-flex flex-column">
+                      
+                          <span>Margin</span>
+                          <h5 class="mb-0">{{ number_format($marginLastYear, 0) }},-</h5>
+                        </div>                    
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
-          <div id="totalBalanceChart" class="border-bottom mb-3"></div>
-          {{-- <div class="d-flex justify-content-between">
-            <small class="text-muted"
-              >You have done <span class="fw-medium">57.6%</span> more sales.<br />Check your new badge in
-              your profile.</small
-            >
-            <div>
-              <span class="badge bg-label-warning p-2"
-                ><i class="bx bx-chevron-right text-warning scaleX-n1-rtl"></i
-              ></span>
+        </div>
+        <!--/ Total Income -->
+      </div>
+      <div class="col-md-12 col-lg-4 mb-4">
+        <div class="card h-100">
+          <div class="card-header d-flex align-items-center justify-content-between">
+            <h5 class="card-title m-0 me-2">Grafik Invoice {{$lastYear}}</h5>         
+          </div>
+          <div class="card-body">
+            <div class="d-flex justify-content-start">
+              <div class="d-flex pe-4">
+                <div class="me-3">
+                  <span class="badge bg-label-success p-2"><i class="bx bx-wallet text-success"></i></span>
+                </div>
+                <div>
+                  <h5 class="card-title mb-1">{{ number_format($totalInvPaidLastYear, 0, ',', '.') }},-</h5>     
+                  <small>Paid</small>
+                </div>
+              </div>
+              <div class="d-flex">
+                <div class="me-3">
+                  <span class="badge bg-label-danger p-2"
+                    ><i class="bx bx-dollar text-danger"></i
+                  ></span>
+                </div>
+                <div>
+                  <h5 class="card-title mb-1">{{ number_format($totalBonLastYear, 0, ',', '.') }}</h5>
+                  <small>Unpaid</small>
+                </div>
+              </div>
             </div>
-          </div> --}}
+            <div id="totalBalanceChartLastYear" class="border-bottom mb-3"></div>
+            {{-- <div class="d-flex justify-content-between">
+              <small class="text-muted"
+                >You have done <span class="fw-medium">57.6%</span> more sales.<br />Check your new badge in
+                your profile.</small
+              >
+              <div>
+                <span class="badge bg-label-warning p-2"
+                  ><i class="bx bx-chevron-right text-warning scaleX-n1-rtl"></i
+                ></span>
+              </div>
+            </div> --}}
+          </div>
         </div>
       </div>
+      <!--/ Total Income -->
     </div>
-    <!--/ Total Income -->
-  </div>
+  {{-- Data Last Year --}}
 
   <div class="row">
     <div class="col-md-12 col-lg-12 mb-4 mb-md-0">
@@ -656,7 +794,7 @@
                           @endphp
                           <img src="{{ asset('assets/img/icons/unicons/' . $imagePath) }}" alt="{{ $invoice->invoice_number }}" height="32" width="32" class="me-2" />
                           <div class="d-flex flex-column">
-                              <span class="fw-medium lh-1">{{ $invoice->invoice_number }}</span>
+                            <span class="fw-medium lh-1">{{ $invoice->invoice_number }} - {{ \Carbon\Carbon::parse($invoice->created_at)->format('Y') }}</span>
                               <small class="text-muted">{{ $invoice->invoice_name }}</small>
                           </div>
                       </div>
@@ -768,7 +906,20 @@
   var incomeSepYear   = {{ $incomeSepYear }};   
   var incomeOctYear   = {{ $incomeOctYear }};   
   var incomeNovYear   = {{ $incomeNovYear }};   
-  var incomeDecYear   = {{ $incomeDecYear }};   
+  var incomeDecYear   = {{ $incomeDecYear }}; 
+  
+  var incomeJanLastYear   = {{ $incomeJanLastYear }};   
+  var incomeFebLastYear   = {{ $incomeFebLastYear }};   
+  var incomeMarLastYear   = {{ $incomeMarLastYear }};   
+  var incomeAprLastYear   = {{ $incomeAprLastYear }};   
+  var incomeMayLastYear   = {{ $incomeMayLastYear }};   
+  var incomeJunLastYear   = {{ $incomeJunLastYear }};   
+  var incomeJulLastYear   = {{ $incomeJulLastYear }};   
+  var incomeAugLastYear   = {{ $incomeAugLastYear }};   
+  var incomeSepLastYear   = {{ $incomeSepLastYear }};   
+  var incomeOctLastYear   = {{ $incomeOctLastYear }};   
+  var incomeNovLastYear   = {{ $incomeNovLastYear }};   
+  var incomeDecLastYear   = {{ $incomeDecLastYear }};
   
   var invoiceJan = {{ $countInvJan }};
   var invoiceFeb = {{ $countInvFeb }};
@@ -783,6 +934,18 @@
   var invoiceNov = {{ $countInvNov }};
   var invoiceDec = {{ $countInvDec }};
 
+  var invoiceJanLast = {{ $countInvLastJan }};
+  var invoiceFebLast = {{ $countInvLastFeb }};
+  var invoiceMarLast = {{ $countInvLastMar }};
+  var invoiceAprLast = {{ $countInvLastApr }};
+  var invoiceMayLast = {{ $countInvLastMay }};
+  var invoiceJunLast = {{ $countInvLastJun }};
+  var invoiceJulLast = {{ $countInvLastJul }};
+  var invoiceAugLast = {{ $countInvLastAug }};
+  var invoiceSepLast = {{ $countInvLastSep }};
+  var invoiceOctLast = {{ $countInvLastOct }};
+  var invoiceNovLast = {{ $countInvLastNov }};
+  var invoiceDecLast = {{ $countInvLastDec }};
   
   var bulan           = {!! json_encode($bulan) !!};
   var bulanLalu       = {!! json_encode($bulanLalu) !!};

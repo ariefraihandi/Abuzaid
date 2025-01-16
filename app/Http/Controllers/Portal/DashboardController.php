@@ -117,6 +117,8 @@ class DashboardController extends Controller
             $bulanLalu          = Carbon::now()->subMonth()->locale('id')->monthName;
             $duaBulanLalu       = Carbon::now()->subMonths(2)->locale('id')->monthName;
             $startingYear       = Carbon::now()->startOfYear();
+            $startingLastYear   = Carbon::now()->subYear()->startOfYear();
+            $endingLastYear     = Carbon::now()->subYear()->endOfYear();
             $endingYear         = Carbon::now()->endOfYear();
             $startingLastYear   = Carbon::now()->startOfYear()->subYear();
             $endingLastYear     = Carbon::now()->endOfYear()->subYear();
@@ -236,6 +238,42 @@ class DashboardController extends Controller
     
                     $decStartDateLastYear   = Carbon::create($lastYear, 12, 1)->toDateString();
                     $decEndDateLastYear     = Carbon::create($lastYear, 12, 1)->endOfMonth()->toDateString();
+
+                    $janStartDateLastYear = Carbon::create($currentYear - 1, 1, 1)->toDateString();
+                    $janEndDateLastYear = Carbon::create($currentYear - 1, 1, 1)->endOfMonth()->toDateString();
+
+                    $febStartDateLastYear = Carbon::create($currentYear - 1, 2, 1)->toDateString();
+                    $febEndDateLastYear = Carbon::create($currentYear - 1, 2, 1)->endOfMonth()->toDateString();
+
+                    $marStartDateLastYear = Carbon::create($currentYear - 1, 3, 1)->toDateString();
+                    $marEndDateLastYear = Carbon::create($currentYear - 1, 3, 1)->endOfMonth()->toDateString();
+
+                    $aprStartDateLastYear = Carbon::create($currentYear - 1, 4, 1)->toDateString();
+                    $aprEndDateLastYear = Carbon::create($currentYear - 1, 4, 1)->endOfMonth()->toDateString();
+
+                    $mayStartDateLastYear = Carbon::create($currentYear - 1, 5, 1)->toDateString();
+                    $mayEndDateLastYear = Carbon::create($currentYear - 1, 5, 1)->endOfMonth()->toDateString();
+
+                    $junStartDateLastYear = Carbon::create($currentYear - 1, 6, 1)->toDateString();
+                    $junEndDateLastYear = Carbon::create($currentYear - 1, 6, 1)->endOfMonth()->toDateString();
+
+                    $julStartDateLastYear = Carbon::create($currentYear - 1, 7, 1)->toDateString();
+                    $julEndDateLastYear = Carbon::create($currentYear - 1, 7, 1)->endOfMonth()->toDateString();
+
+                    $augStartDateLastYear = Carbon::create($currentYear - 1, 8, 1)->toDateString();
+                    $augEndDateLastYear = Carbon::create($currentYear - 1, 8, 1)->endOfMonth()->toDateString();
+
+                    $sepStartDateLastYear = Carbon::create($currentYear - 1, 9, 1)->toDateString();
+                    $sepEndDateLastYear = Carbon::create($currentYear - 1, 9, 1)->endOfMonth()->toDateString();
+
+                    $octStartDateLastYear = Carbon::create($currentYear - 1, 10, 1)->toDateString();
+                    $octEndDateLastYear = Carbon::create($currentYear - 1, 10, 1)->endOfMonth()->toDateString();
+
+                    $novStartDateLastYear = Carbon::create($currentYear - 1, 11, 1)->toDateString();
+                    $novEndDateLastYear = Carbon::create($currentYear - 1, 11, 1)->endOfMonth()->toDateString();
+
+                    $decStartDateLastYear = Carbon::create($currentYear - 1, 12, 1)->toDateString();
+                    $decEndDateLastYear = Carbon::create($currentYear - 1, 12, 1)->endOfMonth()->toDateString();
                 //!Bulanan
             //!Date Configuration           
         //!Syistem        
@@ -331,7 +369,20 @@ class DashboardController extends Controller
                 $countInvSep = Invoice::getInv($sepStartDateYear, $sepEndDateYear)->count();
                 $countInvOct = Invoice::getInv($octStartDateYear, $octEndDateYear)->count();
                 $countInvNov = Invoice::getInv($novStartDateYear, $novEndDateYear)->count();
-                $countInvDec = Invoice::getInv($decStartDateYear, $decEndDateYear)->count();          
+                $countInvDec = Invoice::getInv($decStartDateYear, $decEndDateYear)->count();  
+                
+                $countInvLastJan = Invoice::getInv($janStartDateLastYear, $janEndDateLastYear)->count();
+                $countInvLastFeb = Invoice::getInv($febStartDateLastYear, $febEndDateLastYear)->count();
+                $countInvLastMar = Invoice::getInv($marStartDateLastYear, $marEndDateLastYear)->count();
+                $countInvLastApr = Invoice::getInv($aprStartDateLastYear, $aprEndDateLastYear)->count();
+                $countInvLastMay = Invoice::getInv($mayStartDateLastYear, $mayEndDateLastYear)->count();
+                $countInvLastJun = Invoice::getInv($junStartDateLastYear, $junEndDateLastYear)->count();
+                $countInvLastJul = Invoice::getInv($julStartDateLastYear, $julEndDateLastYear)->count();
+                $countInvLastAug = Invoice::getInv($augStartDateLastYear, $augEndDateLastYear)->count();
+                $countInvLastSep = Invoice::getInv($sepStartDateLastYear, $sepEndDateLastYear)->count();
+                $countInvLastOct = Invoice::getInv($octStartDateLastYear, $octEndDateLastYear)->count();
+                $countInvLastNov = Invoice::getInv($novStartDateLastYear, $novEndDateLastYear)->count();
+                $countInvLastDec = Invoice::getInv($decStartDateLastYear, $decEndDateLastYear)->count();
             //!Count
             //Monthly Income
                 $incomeJanYear      = FinancialTransaction::getMarginByRange($janStartDateYear, $janEndDateYear);
@@ -422,11 +473,15 @@ class DashboardController extends Controller
 
         //Tahunan
             $incomeThisYear         = FinancialTransaction::getIncomeRangeAmount($startingYear, $today);
+            $incomeLastYear         = FinancialTransaction::getIncomeRangeAmount($startingLastYear, $endingLastYear); 
             $outcomeYear            = FinancialTransaction::getOutTransAmountByRange($startingYear, $today);  
+            $outcomeLastYear        = FinancialTransaction::getOutTransAmountByRange($startingLastYear, $endingLastYear);  
             $totalInvPaidYear       = Invoice::getInvPaid($startingYear, $today);   
             $totalInvPaidLastYear   = Invoice::getInvPaid($startingLastYear, $endingLastYear);   
             $totalBonYearly         = Invoice::getBon($startingYear, $today);
+            $totalBonLastYear       = Invoice::getBon($startingLastYear, $endingLastYear);
             $marginYear             = FinancialTransaction::getMarginByRange($startingYear, $today);
+            $marginLastYear         = FinancialTransaction::getMarginByRange($startingLastYear, $endingLastYear);
             $invLunYear             = Invoice::getCountInvLun($startingYear, $today);
             $invPanYear             = Invoice::getCountInvPan($startingYear, $today);
             $invBonYear             = Invoice::getCountInvBon($startingYear, $today);
@@ -557,38 +612,64 @@ class DashboardController extends Controller
             'marginLastMonth'   => $marginLastMonth,
             
             //Count Inv
-                'countInvJan' => $countInvJan,
-                'countInvFeb' => $countInvFeb,
-                'countInvMar' => $countInvMar,
-                'countInvApr' => $countInvApr,
-                'countInvMay' => $countInvMay,
-                'countInvJun' => $countInvJun,
-                'countInvJul' => $countInvJul,
-                'countInvAug' => $countInvAug,
-                'countInvSep' => $countInvSep,
-                'countInvOct' => $countInvOct,
-                'countInvNov' => $countInvNov,
-                'countInvDec' => $countInvDec,
+                'countInvJan'       => $countInvJan,
+                'countInvFeb'       => $countInvFeb,
+                'countInvMar'       => $countInvMar,
+                'countInvApr'       => $countInvApr,
+                'countInvMay'       => $countInvMay,
+                'countInvJun'       => $countInvJun,
+                'countInvJul'       => $countInvJul,
+                'countInvAug'       => $countInvAug,
+                'countInvSep'       => $countInvSep,
+                'countInvOct'       => $countInvOct,
+                'countInvNov'       => $countInvNov,
+                'countInvDec'       => $countInvDec,
+
+                'countInvLastJan'   => $countInvLastJan,
+                'countInvLastFeb'   => $countInvLastFeb,
+                'countInvLastMar'   => $countInvLastMar,
+                'countInvLastApr'   => $countInvLastApr,
+                'countInvLastMay'   => $countInvLastMay,
+                'countInvLastJun'   => $countInvLastJun,
+                'countInvLastJul'   => $countInvLastJul,
+                'countInvLastAug'   => $countInvLastAug,
+                'countInvLastSep'   => $countInvLastSep,
+                'countInvLastOct'   => $countInvLastOct,
+                'countInvLastNov'   => $countInvLastNov,
+                'countInvLastDec'   => $countInvLastDec,
             //!Count Inv
             
             //icomeMonthlyYear
-                'incomeJanYear'  => $incomeJanYear, 
-                'incomeFebYear'  => $incomeFebYear, 
-                'incomeMarYear'  => $incomeMarYear, 
-                'incomeAprYear'  => $incomeAprYear, 
-                'incomeMayYear'  => $incomeMayYear, 
-                'incomeJunYear'  => $incomeJunYear, 
-                'incomeJulYear'  => $incomeJulYear, 
-                'incomeAugYear'  => $incomeAugYear, 
-                'incomeSepYear'  => $incomeSepYear, 
-                'incomeOctYear'  => $incomeOctYear, 
-                'incomeNovYear'  => $incomeNovYear, 
-                'incomeDecYear'  => $incomeDecYear, 
+                'incomeJanYear'         => $incomeJanYear, 
+                'incomeFebYear'         => $incomeFebYear, 
+                'incomeMarYear'         => $incomeMarYear, 
+                'incomeAprYear'         => $incomeAprYear, 
+                'incomeMayYear'         => $incomeMayYear, 
+                'incomeJunYear'         => $incomeJunYear, 
+                'incomeJulYear'         => $incomeJulYear, 
+                'incomeAugYear'         => $incomeAugYear, 
+                'incomeSepYear'         => $incomeSepYear, 
+                'incomeOctYear'         => $incomeOctYear, 
+                'incomeNovYear'         => $incomeNovYear, 
+                'incomeDecYear'         => $incomeDecYear, 
+                'incomeJanLastYear'     => $incomeJanLastYear, 
+                'incomeFebLastYear'     => $incomeFebLastYear, 
+                'incomeMarLastYear'     => $incomeMarLastYear, 
+                'incomeAprLastYear'     => $incomeAprLastYear, 
+                'incomeMayLastYear'     => $incomeMayLastYear, 
+                'incomeJunLastYear'     => $incomeJunLastYear, 
+                'incomeJulLastYear'     => $incomeJulLastYear, 
+                'incomeAugLastYear'     => $incomeAugLastYear, 
+                'incomeSepLastYear'     => $incomeSepLastYear, 
+                'incomeOctLastYear'     => $incomeOctLastYear, 
+                'incomeNovLastYear'     => $incomeNovLastYear, 
+                'incomeDecLastYear'     => $incomeDecLastYear,
             //!icomeMonthlyYear
         //! Data Bulanan 
         
         // Data Tahunan 
             'currentYear'           => $currentYear,
+            'lastYear'              => $lastYear,
             'startingYear'          => $startingYear,
             'endingYear'            => $endingYear,
             'invYear'               => $invYear,
@@ -597,10 +678,14 @@ class DashboardController extends Controller
             'totalInvPaidYear'      => $totalInvPaidYear,
             'totalInvPaidLastYear'  => $totalInvPaidLastYear,
             'marginYear'            => $marginYear,
+            'marginLastYear'        => $marginLastYear,
             'incomeThisYear'        => $incomeThisYear,
+            'incomeLastYear'        => $incomeLastYear,
             'outcomeYear'           => $outcomeYear,
+            'outcomeLastYear'       => $outcomeLastYear,
             
             'totalBonYearly'        => $totalBonYearly,
+            'totalBonLastYear'      => $totalBonLastYear,
             
         //! Data Tahunan            
         ];
@@ -608,108 +693,108 @@ class DashboardController extends Controller
         return view('Konten/Portal/dashboard', $data);
     }
 
-    public function dashv(Request $request)
-    {
-        //Menus
-            $user = Auth::user();
-            if (!$user) {
+    // public function dashv(Request $request)
+    // {
+    //     //Menus
+    //         $user = Auth::user();
+    //         if (!$user) {
             
-                return redirect('/login');
-            }                
+    //             return redirect('/login');
+    //         }                
 
-            $accessMenus    = AccessMenu::where('user_id', $user->role)->pluck('menu_id');
-            $accessSubmenus = AccessSub::where('role_id', $user->role)->pluck('submenu_id');
-            $accessChildren = AccessSubChild::where('role_id', $user->role)->pluck('childsubmenu_id');
+    //         $accessMenus    = AccessMenu::where('user_id', $user->role)->pluck('menu_id');
+    //         $accessSubmenus = AccessSub::where('role_id', $user->role)->pluck('submenu_id');
+    //         $accessChildren = AccessSubChild::where('role_id', $user->role)->pluck('childsubmenu_id');
 
-            $menus              = Menu::whereIn('id', $accessMenus)->get();
-            $subMenus           = MenuSub::whereIn('id', $accessSubmenus)->get();
-            $childSubMenus      = MenuSubsChild::whereIn('id', $accessChildren)->get();
-            $roleData           = UserRole::where('id', $user->role)->first();
-        //Menus
+    //         $menus              = Menu::whereIn('id', $accessMenus)->get();
+    //         $subMenus           = MenuSub::whereIn('id', $accessSubmenus)->get();
+    //         $childSubMenus      = MenuSubsChild::whereIn('id', $accessChildren)->get();
+    //         $roleData           = UserRole::where('id', $user->role)->first();
+    //     //Menus
 
-        //Date Configuration
-            $bulan              = Carbon::now()->locale('id')->monthName;        
-            $bulanLalu          = Carbon::now()->subMonth()->locale('id')->monthName;
-            $duaBulanLalu       = Carbon::now()->subMonths(2)->locale('id')->monthName;
-            $startingYear       = Carbon::now()->startOfYear();
-            $yearStart          = $startingYear->toDateString();
-            $today              = Carbon::now();
+    //     //Date Configuration
+    //         $bulan              = Carbon::now()->locale('id')->monthName;        
+    //         $bulanLalu          = Carbon::now()->subMonth()->locale('id')->monthName;
+    //         $duaBulanLalu       = Carbon::now()->subMonths(2)->locale('id')->monthName;
+    //         $startingYear       = Carbon::now()->startOfYear();
+    //         $yearStart          = $startingYear->toDateString();
+    //         $today              = Carbon::now();
             
-            $yesterday          = $today->copy()->subDay();
+    //         $yesterday          = $today->copy()->subDay();
 
-            //Mingguan
-                $seninDate      = $today->copy()->startOfWeek();
-                $selasaDate     = $seninDate->copy()->addDay();
-                $rabuDate       = $seninDate->copy()->addDays(2);
-                $kamisDate      = $seninDate->copy()->addDays(3);
-                $jumatDate      = $seninDate->copy()->addDays(4);
-                $sabtuDate      = $seninDate->copy()->addDays(5);
-                $startLast      = $seninDate->copy()->subWeek();
-                $endLast        = $sabtuDate->copy()->subWeek();
-            //!Mingguan
-        //Date Configuration
+    //         //Mingguan
+    //             $seninDate      = $today->copy()->startOfWeek();
+    //             $selasaDate     = $seninDate->copy()->addDay();
+    //             $rabuDate       = $seninDate->copy()->addDays(2);
+    //             $kamisDate      = $seninDate->copy()->addDays(3);
+    //             $jumatDate      = $seninDate->copy()->addDays(4);
+    //             $sabtuDate      = $seninDate->copy()->addDays(5);
+    //             $startLast      = $seninDate->copy()->subWeek();
+    //             $endLast        = $sabtuDate->copy()->subWeek();
+    //         //!Mingguan
+    //     //Date Configuration
 
-        $totalInvPaid       = Invoice::getInvPaid($startingMonth, $today);               
-        $totalInvMouthly    = Invoice::getInv($startingMonth, $today)->sum('total_amount');
-        $totalInvLastMouth  = Invoice::getInv($startPastMonth, $endPastMonth)->sum('total_amount');
-        $totalBonMonthly    = Invoice::getBon($startingMonth, $today);
+    //     $totalInvPaid       = Invoice::getInvPaid($startingMonth, $today);               
+    //     $totalInvMouthly    = Invoice::getInv($startingMonth, $today)->sum('total_amount');
+    //     $totalInvLastMouth  = Invoice::getInv($startPastMonth, $endPastMonth)->sum('total_amount');
+    //     $totalBonMonthly    = Invoice::getBon($startingMonth, $today);
 
-        $incomeToday        = Dashboard::getTransactionAmount($today);
-        $incomeTotalYes     = Dashboard::getTransactionAmount($yesterday);
-        $totIncomeSen       = Dashboard::getTransactionAmount($seninDate);
-        $totIncomeSel       = Dashboard::getTransactionAmount($selasaDate);
-        $totIncomeRab       = Dashboard::getTransactionAmount($rabuDate);
-        $totIncomeKam       = Dashboard::getTransactionAmount($kamisDate);
-        $totIncomeJum       = Dashboard::getTransactionAmount($jumatDate);
-        $totIncomeSab       = Dashboard::getTransactionAmount($sabtuDate);
+    //     $incomeToday        = Dashboard::getTransactionAmount($today);
+    //     $incomeTotalYes     = Dashboard::getTransactionAmount($yesterday);
+    //     $totIncomeSen       = Dashboard::getTransactionAmount($seninDate);
+    //     $totIncomeSel       = Dashboard::getTransactionAmount($selasaDate);
+    //     $totIncomeRab       = Dashboard::getTransactionAmount($rabuDate);
+    //     $totIncomeKam       = Dashboard::getTransactionAmount($kamisDate);
+    //     $totIncomeJum       = Dashboard::getTransactionAmount($jumatDate);
+    //     $totIncomeSab       = Dashboard::getTransactionAmount($sabtuDate);
 
-        $totOutcomeSen      = Dashboard::getOutTransactionAmount($seninDate);
-        $totOutcomeSel      = Dashboard::getOutTransactionAmount($selasaDate);
-        $totOutcomeRab      = Dashboard::getOutTransactionAmount($rabuDate);
-        $totOutcomeKam      = Dashboard::getOutTransactionAmount($kamisDate);
-        $totOutcomeJum      = Dashboard::getOutTransactionAmount($jumatDate);
-        $totOutcomeSab      = Dashboard::getOutTransactionAmount($sabtuDate);
+    //     $totOutcomeSen      = Dashboard::getOutTransactionAmount($seninDate);
+    //     $totOutcomeSel      = Dashboard::getOutTransactionAmount($selasaDate);
+    //     $totOutcomeRab      = Dashboard::getOutTransactionAmount($rabuDate);
+    //     $totOutcomeKam      = Dashboard::getOutTransactionAmount($kamisDate);
+    //     $totOutcomeJum      = Dashboard::getOutTransactionAmount($jumatDate);
+    //     $totOutcomeSab      = Dashboard::getOutTransactionAmount($sabtuDate);
 
-        $incomelastWeek     = Dashboard::getIncomeRangeAmount($startLast, $endLast);
-        $incomeWeekly       = Dashboard::getIncomeRangeAmount($seninDate, $sabtuDate);
-        $outcomeWeekly      = Dashboard::getOutTransAmountByRange($seninDate, $sabtuDate);
-        $outcomelastWeek    = Dashboard::getOutTransAmountByRange($startLast, $endLast);  
+    //     $incomelastWeek     = Dashboard::getIncomeRangeAmount($startLast, $endLast);
+    //     $incomeWeekly       = Dashboard::getIncomeRangeAmount($seninDate, $sabtuDate);
+    //     $outcomeWeekly      = Dashboard::getOutTransAmountByRange($seninDate, $sabtuDate);
+    //     $outcomelastWeek    = Dashboard::getOutTransAmountByRange($startLast, $endLast);  
 
-        $data = [           
-            'title'             => 'Dashboard',
-            'subtitle'          => 'Analytics',
-            'user'              => $user,
-            'role'              => $roleData,
-            'menus'             => $menus,
-            'subMenus'          => $subMenus,
-            'childSubMenus'     => $childSubMenus,
+    //     $data = [           
+    //         'title'             => 'Dashboard',
+    //         'subtitle'          => 'Analytics',
+    //         'user'              => $user,
+    //         'role'              => $roleData,
+    //         'menus'             => $menus,
+    //         'subMenus'          => $subMenus,
+    //         'childSubMenus'     => $childSubMenus,
 
-            'bulan'             => $bulan,
+    //         'bulan'             => $bulan,
 
-            'income'            => $incomeToday,
-            'incomeTotalYes'    => $incomeTotalYes,
-            'incomeLastWeek'    => $incomelastWeek,
-            'incomeWeekly'      => $incomeWeekly,
-            'outcomelastWeek'   => $outcomelastWeek,
-            'outcomeWeekly'     => $outcomeWeekly,
+    //         'income'            => $incomeToday,
+    //         'incomeTotalYes'    => $incomeTotalYes,
+    //         'incomeLastWeek'    => $incomelastWeek,
+    //         'incomeWeekly'      => $incomeWeekly,
+    //         'outcomelastWeek'   => $outcomelastWeek,
+    //         'outcomeWeekly'     => $outcomeWeekly,
 
-            'totIncomeSen'      => $totIncomeSen,
-            'totIncomeSel'      => $totIncomeSel,
-            'totIncomeRab'      => $totIncomeRab,
-            'totIncomeKam'      => $totIncomeKam,
-            'totIncomeJum'      => $totIncomeJum,
-            'totIncomeSab'      => $totIncomeSab,
+    //         'totIncomeSen'      => $totIncomeSen,
+    //         'totIncomeSel'      => $totIncomeSel,
+    //         'totIncomeRab'      => $totIncomeRab,
+    //         'totIncomeKam'      => $totIncomeKam,
+    //         'totIncomeJum'      => $totIncomeJum,
+    //         'totIncomeSab'      => $totIncomeSab,
 
-            'totOutcomeSen'     => $totOutcomeSen,
-            'totOutcomeSel'     => $totOutcomeSel,
-            'totOutcomeRab'     => $totOutcomeRab,
-            'totOutcomeKam'     => $totOutcomeKam,
-            'totOutcomeJum'     => $totOutcomeJum,
-            'totOutcomeSab'     => $totOutcomeSab,
-        ];
+    //         'totOutcomeSen'     => $totOutcomeSen,
+    //         'totOutcomeSel'     => $totOutcomeSel,
+    //         'totOutcomeRab'     => $totOutcomeRab,
+    //         'totOutcomeKam'     => $totOutcomeKam,
+    //         'totOutcomeJum'     => $totOutcomeJum,
+    //         'totOutcomeSab'     => $totOutcomeSab,
+    //     ];
 
-        return view('Konten/Portal/dashv', $data);
-    }
+    //     return view('Konten/Portal/dashv', $data);
+    // }
 
 
     private function formatCurrency($value)

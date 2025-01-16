@@ -1024,6 +1024,98 @@
     const totalIncome = new ApexCharts(totalIncomeEl, totalIncomeConfig);
     totalIncome.render();
   }
+  
+  const totalIncomelast = document.querySelector('#totalIncomeChartlast'),
+    totalIncomelastConfig = {
+      chart: {
+        height: 300,
+        type: 'area',
+        toolbar: false,
+        dropShadow: {
+          enabled: true,
+          top: 14,
+          left: 2,
+          blur: 3,
+          color: config.colors.primary,
+          opacity: 0.15
+        }
+      },
+    
+      series: [
+        {
+          name: 'Margin',
+          data: [incomeJanLastYear, incomeFebLastYear, incomeMarLastYear, incomeAprLastYear, incomeMayLastYear, incomeJunLastYear, incomeJulLastYear, incomeAugLastYear, incomeSepLastYear, incomeOctLastYear, incomeNovLastYear, incomeDecLastYear]
+        }
+      ],
+   
+      dataLabels: {
+        enabled: false
+      },
+      stroke: {
+        width: 3,
+        curve: 'straight'
+      },
+      colors: [config.colors.primary],
+      fill: {
+        type: 'gradient',
+        gradient: {
+          shade: shadeColor,
+          shadeIntensity: 0.8,
+          opacityFrom: 0.7,
+          opacityTo: 0.25,
+          stops: [0, 95, 100]
+        }
+      },
+      grid: {
+        show: true,
+        borderColor: borderColor,
+        padding: {
+          top: -15,
+          bottom: -10,
+          left: 0,
+          right: 0
+        }
+      },
+      xaxis: {
+        categories: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+        labels: {
+          offsetX: 0,
+          style: {
+            colors: labelColor,
+            fontSize: '13px'
+          }
+        },
+        axisBorder: {
+          show: false
+        },
+        axisTicks: {
+          show: false
+        },
+        lines: {
+          show: false
+        }
+      },
+      yaxis: {
+        labels: {
+          offsetX: -15,
+          formatter: function(val) {
+              // Format angka ke dalam format mata uang rupiah (Rp.)
+              return 'Rp.' + val.toLocaleString('id-ID') + ',-';
+          },
+          style: {
+            fontSize: '13px',
+            colors: labelColor
+          }
+        },
+        min: -20000000,
+        max: 80000000,
+        tickAmount: 8
+      }
+    };
+  if (typeof totalIncomelast !== undefined && totalIncomelast !== null) {
+    const totalIncome = new ApexCharts(totalIncomelast, totalIncomelastConfig);
+    totalIncome.render();
+  }
 
   // Performance - Radar Chart
   // --------------------------------------------------------------------
@@ -1301,6 +1393,98 @@
     };
   if (typeof totalBalanceChartEl !== undefined && totalBalanceChartEl !== null) {
     const totalBalanceChart = new ApexCharts(totalBalanceChartEl, totalBalanceChartConfig);
+    totalBalanceChart.render();
+  }
+  
+  const totalBalanceChartElLastYear = document.querySelector('#totalBalanceChartLastYear'),
+    totalBalanceChartConfigLastYear = {
+      series: [
+        {
+          name: 'Invoice',
+          data: [invoiceJanLast, invoiceFebLast, invoiceMarLast, invoiceAprLast, invoiceMayLast, invoiceJunLast, invoiceJulLast, invoiceAugLast, invoiceSepLast, invoiceOctLast, invoiceNovLast, invoiceDecLast]
+        }
+      ],
+      chart: {
+        height: 250,
+        parentHeightOffset: 0,
+        parentWidthOffset: 0,
+        type: 'line',
+        dropShadow: {
+          enabled: true,
+          top: 10,
+          left: 5,
+          blur: 3,
+          color: config.colors.warning,
+          opacity: 0.15
+        },
+        toolbar: {
+          show: false
+        }
+      },
+      dataLabels: {
+        enabled: true
+      },
+      stroke: {
+        width: 4,
+        curve: 'smooth'
+      },
+      legend: {
+        show: false
+      },
+      colors: [config.colors.warning],
+      markers: {
+        size: 6,
+        colors: 'transparent',
+        strokeColors: 'transparent',
+        strokeWidth: 4,
+        discrete: [
+          {
+            fillColor: config.colors.white,
+            seriesIndex: 0,
+            dataPointIndex: 5,
+            strokeColor: config.colors.warning,
+            strokeWidth: 8,
+            size: 6,
+            radius: 8
+          }
+        ],
+        hover: {
+          size: 7
+        }
+      },
+      grid: {
+        show: false,
+        padding: {
+          top: -10,
+          left: 0,
+          right: 0,
+          bottom: 10
+        }
+      },
+      xaxis: {
+        categories: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+        axisBorder: {
+          show: false
+        },
+        axisTicks: {
+          show: false
+        },
+        labels: {
+          show: true,
+          style: {
+            fontSize: '13px',
+            colors: labelColor
+          }
+        }
+      },
+      yaxis: {
+        labels: {
+          show: false
+        }
+      }
+    };
+  if (typeof totalBalanceChartElLastYear !== undefined && totalBalanceChartElLastYear !== null) {
+    const totalBalanceChart = new ApexCharts(totalBalanceChartElLastYear, totalBalanceChartConfigLastYear);
     totalBalanceChart.render();
   }
 })();
