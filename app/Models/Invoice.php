@@ -91,6 +91,7 @@ class Invoice extends Model
         return self::whereBetween('created_at', [$startDate, $endDate])
                 ->whereIn('status', [0, 1])
                 ->where('total_amount', '!=', 0.00)
+                ->orderBy('created_at', 'desc')
                 ->get();
     }
    
