@@ -81,14 +81,14 @@ class DownloadController extends Controller
             writer: new PngWriter(),
             writerOptions: [],
             validateResult: false,
-            data: 'http://127.0.0.1:8000/invoice/status/' . $invoiceNumber,  // Dynamic URL
+            data: 'https://apps.atjehmediatama.co.id/invoice/status/' . $invoiceNumber,  // Dynamic URL
             encoding: new Encoding('UTF-8'),
             errorCorrectionLevel: ErrorCorrectionLevel::High,
             size: 150,
             margin: 10,
             roundBlockSizeMode: RoundBlockSizeMode::Margin,
             logoPath: public_path('assets/img/report/amilogo.png'), // Path to the logo image
-            logoResizeToWidth: 90, // Resize logo to width 50px
+            logoResizeToWidth: 60, // Resize logo to width 50px
             logoPunchoutBackground: false, // Optional: this removes the background of the logo
         );
 
@@ -188,14 +188,14 @@ class DownloadController extends Controller
                 writer: new PngWriter(),
                 writerOptions: [],
                 validateResult: false,
-                data: 'http://127.0.0.1:8000/invoice/status/' . $invoiceNumber,  // Dynamic URL
+                data: 'https://apps.atjehmediatama.co.id/invoice/status/' . $invoiceNumber,  // Dynamic URL
                 encoding: new Encoding('UTF-8'),
                 errorCorrectionLevel: ErrorCorrectionLevel::High,
                 size: 150,
                 margin: 10,
                 roundBlockSizeMode: RoundBlockSizeMode::Margin,
                 logoPath: public_path('assets/img/report/amilogo.png'), // Path to the logo image
-                logoResizeToWidth: 90, // Resize logo to width 50px
+                logoResizeToWidth: 60, // Resize logo to width 50px
                 logoPunchoutBackground: false, // Optional: this removes the background of the logo
             );
     
