@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="{{ asset('assets') }}/vendor/libs/animate-css/animate.css" />
 <link rel="stylesheet" href="{{ asset('assets') }}/vendor/libs/sweetalert2/sweetalert2.css" />
 @endpush
+{{-- asda --}}
 
 @section('content')
 <div class="container-xxl flex-grow-1 container-p-y">
