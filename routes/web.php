@@ -29,6 +29,7 @@ Route::get('/report',                   [DownloadController::class, 'laporanPdf'
 Route::get('print/{invoiceNumber}',     [DownloadController::class, 'printInvoice'])->name('generatePdf');
 Route::get('/send-invoice',             [DownloadController::class, 'sendInvoice'])->name('send.Invoice');
 
+Route::get('invoice/status/{invoiceNumber}', [InvoiceController::class, 'invoiceStatus'])->name('invoice.status');
 
 Route::middleware(['auth'])->group(function () {
     // Route::get('dashboard/a',                 [DashboardController::class, 'dashv'])->name('dashboard'); //done

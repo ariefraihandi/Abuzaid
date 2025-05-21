@@ -12,10 +12,112 @@ use App\Models\FinancialTransaction;
 use App\Models\ItemInvoice;
 use Carbon\Carbon;
 use Illuminate\Support\Str;
+use Endroid\QrCode\Builder\Builder;
+use Endroid\QrCode\Encoding\Encoding;
+use Endroid\QrCode\ErrorCorrectionLevel;
+use Endroid\QrCode\Label\LabelAlignment;
+use Endroid\QrCode\Label\Font\OpenSans;
+use Endroid\QrCode\RoundBlockSizeMode;
+use Endroid\QrCode\Writer\PngWriter;
 use PDF;
 
 class DownloadController extends Controller
 {
+    public function printInvoice($invoiceNumber)
+    {
+        // Retrieve data from the Invoice model based on $invoiceNumber
+        $invoiceData = Invoice::where('invoice_number', $invoiceNumber)->first();
+
+        if (!$invoiceData) {
+            // Handle the case where the invoice with the provided number is not found
+            abort(404); // You can customize this based on your application's error handling
+        }
+
+        // Retrieve customer data based on the customer_uuid in the invoice
+        $customer = Customer::where('uuid', $invoiceData->customer_uuid)->first();
+
+        // Retrieve item data based on the invoice_id in the ItemInvoice (assuming it might be multiple items)
+        $items = ItemInvoice::where('invoice_id', $invoiceNumber)->get();
+
+        // Set locale to Indonesian
+        app()->setLocale('id');
+
+        $formattedDate = Carbon::parse($invoiceData->created_at)->isoFormat('LL'); // Format "29 Januari 2024"
+
+        $subtotal = $items->sum(function ($item) {
+            return ($item->harga_satuan * $item->qty * $item->ukuran)-$item->discount;
+        });
+       
+        $total = $items->sum(function ($item) {
+            return $item->harga_satuan * $item->qty * $item->ukuran;
+        });
+
+        $discount = $items->sum(function ($item) {
+            return $item->discount;
+        });
+
+        $totaled         = "Rp. " . number_format($total, 0) . ",-";
+        $format_subtotal = "Rp. " . number_format($subtotal, 0) . ",-";
+        $format_discount = "Rp. " . number_format($discount, 0) . ",-";
+
+        $firstItem = $items->first();
+
+        if ($firstItem) {
+            $tax = $firstItem->tax . "%";
+        } else {            
+            $tax = "0%";
+        }
+        
+        $panjar_amount      = $invoiceData->panjar_amount;
+        $total_amount       = $invoiceData->total_amount - $invoiceData->panjar_amount;
+        $format_panjar      = "Rp. " . number_format($panjar_amount, 0) . ",-";
+        $format_total       = "Rp. " . number_format($total_amount, 0) . ",-";
+        $background         = 'bg-report.png';
+        $kopSuratImage      = public_path('assets/img/report/kop.png');                        
+        $logo               = public_path('assets/img/icons/brands/logo-kecil.png');                                             
+        $bgImage            = public_path('assets/img/report/' . $background);      
+                    
+        $builder = new Builder(
+            writer: new PngWriter(),
+            writerOptions: [],
+            validateResult: false,
+            data: 'http://127.0.0.1:8000/invoice/status/' . $invoiceNumber,  // Dynamic URL
+            encoding: new Encoding('UTF-8'),
+            errorCorrectionLevel: ErrorCorrectionLevel::High,
+            size: 150,
+            margin: 10,
+            roundBlockSizeMode: RoundBlockSizeMode::Margin,
+            logoPath: public_path('assets/img/report/amilogo.png'), // Path to the logo image
+            logoResizeToWidth: 90, // Resize logo to width 50px
+            logoPunchoutBackground: false, // Optional: this removes the background of the logo
+        );
+
+        $result = $builder->build();
+        $qrCodeData = $result->getDataUri(); 
+
+        $data = [
+            'title'             => 'Unduh Invoice',
+            'subtitle'          => '#' . $invoiceNumber,
+            'bgImage'           => $bgImage,
+            'kopSuratImage'     => $kopSuratImage,
+            'logo'              => $logo,
+            'formattedDate'     => $formattedDate,
+            'totas'             => $totaled,
+            'subtotal'          => $format_subtotal,
+            'panjar_amount'     => $format_panjar,
+            'discount'          => $format_discount,
+            'total'             => $format_total,
+            'tax'               => $tax,
+            'invoice'           => $invoiceData,
+            'customer'          => $customer,
+            'items'             => $items,
+            'qrCodeData'        => $qrCodeData,
+        ];
+
+        $pdf = PDF::loadView('Konten.Invoice.pdfInvoice', $data);
+        return $pdf->stream('Invoice.pdf');        
+    }
+
     public function unduhInvoice(Request $request)
     {
         // Mengambil nilai invoice_number dan token dari URL
@@ -82,24 +184,43 @@ class DownloadController extends Controller
             $stemp              = public_path('assets/img/report/stemp-ami.png');                           
             $bgImage            = public_path('assets/img/report/' . $background);        
 
+            $builder = new Builder(
+                writer: new PngWriter(),
+                writerOptions: [],
+                validateResult: false,
+                data: 'http://127.0.0.1:8000/invoice/status/' . $invoiceNumber,  // Dynamic URL
+                encoding: new Encoding('UTF-8'),
+                errorCorrectionLevel: ErrorCorrectionLevel::High,
+                size: 150,
+                margin: 10,
+                roundBlockSizeMode: RoundBlockSizeMode::Margin,
+                logoPath: public_path('assets/img/report/amilogo.png'), // Path to the logo image
+                logoResizeToWidth: 90, // Resize logo to width 50px
+                logoPunchoutBackground: false, // Optional: this removes the background of the logo
+            );
+    
+            $result = $builder->build();
+            $qrCodeData = $result->getDataUri(); 
+
             $data = [
-                'title'          => 'Unduh Invoice',
-                'subtitle'       => '#' . $invoiceNumber,
-                'bgImage'        => $bgImage,
-                'kopSuratImage'  => $kopSuratImage,
-                'logo'           => $logo,
-                'stemp'          => $stemp,
-                'logoPath'       => $link,
-                'formattedDate'  => $formattedDate,
-                'totas'          => $totaled,
-                'subtotal'       => $format_subtotal,
-                'panjar_amount'  => $format_panjar,
-                'discount'       => $format_discount,
-                'total'          => $format_total,
-                'tax'            => $tax,
-                'invoice'        => $invoiceData,
-                'customer'       => $customer,
-                'items'          => $items,
+                'title'             => 'Unduh Invoice',
+                'subtitle'          => '#' . $invoiceNumber,
+                'bgImage'           => $bgImage,
+                'kopSuratImage'     => $kopSuratImage,
+                'logo'              => $logo,
+                'stemp'             => $stemp,
+                'logoPath'          => $link,
+                'formattedDate'     => $formattedDate,
+                'totas'             => $totaled,
+                'subtotal'          => $format_subtotal,
+                'panjar_amount'     => $format_panjar,
+                'discount'          => $format_discount,
+                'total'             => $format_total,
+                'tax'               => $tax,
+                'invoice'           => $invoiceData,
+                'customer'          => $customer,
+                'items'             => $items,
+                'qrCodeData'        => $qrCodeData,
             ];
 
             $pdf = PDF::loadView('Konten.Invoice.pdfInvoiceSend', $data);
@@ -161,84 +282,7 @@ class DownloadController extends Controller
         
     }
     
-    public function printInvoice($invoiceNumber)
-    {
-        // Retrieve data from the Invoice model based on $invoiceNumber
-        $invoiceData = Invoice::where('invoice_number', $invoiceNumber)->first();
-
-        if (!$invoiceData) {
-            // Handle the case where the invoice with the provided number is not found
-            abort(404); // You can customize this based on your application's error handling
-        }
-
-        // Retrieve customer data based on the customer_uuid in the invoice
-        $customer = Customer::where('uuid', $invoiceData->customer_uuid)->first();
-
-        // Retrieve item data based on the invoice_id in the ItemInvoice (assuming it might be multiple items)
-        $items = ItemInvoice::where('invoice_id', $invoiceNumber)->get();
-
-        // Set locale to Indonesian
-        app()->setLocale('id');
-
-        $formattedDate = Carbon::parse($invoiceData->created_at)->isoFormat('LL'); // Format "29 Januari 2024"
-
-        $subtotal = $items->sum(function ($item) {
-            return ($item->harga_satuan * $item->qty * $item->ukuran)-$item->discount;
-        });
-       
-        $total = $items->sum(function ($item) {
-            return $item->harga_satuan * $item->qty * $item->ukuran;
-        });
-
-        $discount = $items->sum(function ($item) {
-            return $item->discount;
-        });
-
-        $totaled         = "Rp. " . number_format($total, 0) . ",-";
-        $format_subtotal = "Rp. " . number_format($subtotal, 0) . ",-";
-        $format_discount = "Rp. " . number_format($discount, 0) . ",-";
-
-        $firstItem = $items->first();
-
-        if ($firstItem) {
-            $tax = $firstItem->tax . "%";
-        } else {
-            // Handle the case when no item with the given invoice_id is found
-            // You can set a default tax value or handle it based on your requirements
-            $tax = "0%";
-        }
-
-        
-        $panjar_amount      = $invoiceData->panjar_amount;
-        $total_amount       = $invoiceData->total_amount - $invoiceData->panjar_amount;
-        $format_panjar      = "Rp. " . number_format($panjar_amount, 0) . ",-";
-        $format_total       = "Rp. " . number_format($total_amount, 0) . ",-";
-        $background         = 'bg-report.png';
-        $kopSuratImage      = public_path('assets/img/report/kop.png');                        
-        $logo               = public_path('assets/img/icons/brands/logo-kecil.png');                                             
-        $bgImage            = public_path('assets/img/report/' . $background);                
-
-        $data = [
-            'title'          => 'Unduh Invoice',
-            'subtitle'       => '#' . $invoiceNumber,
-            'bgImage'        => $bgImage,
-            'kopSuratImage'  => $kopSuratImage,
-            'logo'           => $logo,
-            'formattedDate'  => $formattedDate,
-            'totas'          => $totaled,
-            'subtotal'       => $format_subtotal,
-            'panjar_amount'  => $format_panjar,
-            'discount'       => $format_discount,
-            'total'          => $format_total,
-            'tax'            => $tax,
-            'invoice'        => $invoiceData,
-            'customer'       => $customer,
-            'items'          => $items,
-        ];
-
-        $pdf = PDF::loadView('Konten.Invoice.pdfInvoice', $data);
-        return $pdf->stream('Invoice.pdf');        
-    }
+   
 
     public function laporanPdf(Request $request)
     {

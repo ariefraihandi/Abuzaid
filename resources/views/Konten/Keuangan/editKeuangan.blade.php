@@ -55,7 +55,7 @@
             <hr class="my-4 mx-n4" />
             <div class="row p-sm-3 p-0">           
               <form class="source-item py-sm-3" id="myForm" action="{{ route('editTransaction') }}" method="post">
-                @csrf
+                @csrf                
                 <div class="mb-3 d-flex border rounded position-relative pe-0">
                   <div class="row w-100 m-0 p-3">
                     <div class="col-md-12 col-12 mb-md-0 mb-3 ps-md-0">

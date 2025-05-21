@@ -650,6 +650,44 @@ class InvoiceController extends Controller
 //!Get
 
 //View
+
+    public function invoiceStatus($invoiceNumber)
+    {
+        // Ambil data invoice berdasarkan invoiceNumber
+        $invoice = Invoice::where('invoice_number', $invoiceNumber)->first();
+
+        if (!$invoice) {
+            // Jika invoice tidak ditemukan, kirimkan response 404
+            abort(404, 'Invoice not found');
+        }
+
+        // Cek apakah status invoice adalah 2 (Lunas)
+        if ($invoice->status == 2) {
+            // Cari transaksi keuangan dengan reference_number yang sama dengan invoice_number
+            $financialTransaction = FinancialTransaction::where('reference_number', $invoiceNumber)
+                ->where('status', 3) // Pastikan status adalah pelunasan
+                ->first();
+
+            if ($financialTransaction) {
+                // Pastikan bahwa transaction_date adalah objek Carbon, jika belum, konversi ke Carbon
+                $paymentDate = \Carbon\Carbon::parse($financialTransaction->transaction_date)->format('d M Y H:i');
+            } else {
+                // Jika tidak ada transaksi pelunasan ditemukan
+                $paymentDate = 'Belum ada transaksi pelunasan';
+            }
+            
+        } else {
+            $paymentDate = null;  // Jika invoice belum lunas, tidak perlu mencari transaksi
+        }
+
+        // Menampilkan data invoice dan tanggal pembayaran (jika ada)
+        return view('Konten/Invoice/status', [
+            'invoice' => $invoice,
+            'paymentDate' => $paymentDate,
+        ]);
+    }
+
+
     public function showInvoiceIndex(Request $request)
     {     
         //System

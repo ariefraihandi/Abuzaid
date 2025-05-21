@@ -88,7 +88,8 @@
                             &nbsp;&nbsp;&nbsp;<strong> {{$subtotal}}</strong> <br>
                             <strong>Rekening:</strong><br>
                             &nbsp;&nbsp;&nbsp;Bank Syariah Indonesia (BSI)<br>                            
-                            &nbsp;&nbsp;&nbsp;No Rek: 7222377848<br>
+                            &nbsp;&nbsp;&nbsp;No Rek: 6666605053<br>
+                            &nbsp;&nbsp;&nbsp;<strong>A.N. CV ATJEH MEDIATAMA INDONESIA</strong> 
                             &nbsp;&nbsp;&nbsp;Bank: Bank Aceh Syariah<br>
                             &nbsp;&nbsp;&nbsp;No Rek: 62002209116621<br>
                             &nbsp;&nbsp;&nbsp;<strong>A.N. Dedy Maulana</strong> 
@@ -178,16 +179,24 @@
             <table id="dataTable" style="border: none; width: 100%;">
                 <thead>
                     <tr>
-                        
                         <td style="width: 33.33%;"></td>
-                        <td style="width: 33.33%;"></td>                       
+                        <td style="width: 33.33%;"></td>
                         <td style="width: 33.33%; font-size: 14px; text-align: center;">
-                            Lhokseumawe<br><strong>Aceh Mediatama Indonesia</strong><br><br><br><br>
-                            <span style="text-decoration: underline;">EKA NAZILA</span><br>Kasir
-                        </td> 
+                            Lhokseumawe<br><strong>Aceh Mediatama Indonesia</strong>
+        
+                            <!-- Menampilkan QR Code di atas nama kasir -->
+                            <div >
+                                <img src="{{ $qrCodeData }}" alt="QR Code" style="width: 100px; height: auto;">
+                            </div>
+        
+                            <span style="text-decoration: underline;">DEDY MAULANA</span><br>Direktur
+                        </td>
                     </tr>
-                </thead>                         
+                </thead>
             </table>
         </div>
+        
+        
+        
     </body>
 </html>
