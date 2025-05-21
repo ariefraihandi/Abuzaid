@@ -78,7 +78,7 @@
                 <div class="d-flex justify-content-between align-items-start border-end pb-3 pb-sm-0 card-widget-3">
                   <div>
                     <h6 class="mb-2">Total Invoices 2025</h6>
-                    <h4 class="mb-2">Rp.  {{ number_format($totalAmount, 2) }}</h4>
+                    <h4 class="mb-2">Rp.  {{ number_format($totalAmount, 0) }}</h4>
                     @if ($totalPercentage > 0)
                         <span class="badge bg-label-success">+ {{ number_format($totalPercentage, 1) }}% </span>
                       @elseif ($totalPercentage < 0)
@@ -99,7 +99,7 @@
                 <div class="d-flex justify-content-between align-items-start">
                   <div>
                     <h6 class="mb-2">Unpaid Invoices</h6>
-                    <h4 class="mb-2">Rp.  {{ number_format($totalUnAmount, 2) }}</h4>
+                    <h4 class="mb-2">Rp.  {{ number_format($totalUnAmount, 0) }}</h4>
                     <p class="mb-0">
                       @if ($unTotalPercentage < 0)
                       <span class="badge bg-label-success">{{ number_format($unTotalPercentage, 1) }}% </span>
