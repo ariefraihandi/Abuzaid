@@ -28,7 +28,7 @@
                 <div
                   class="d-flex justify-content-between align-items-start card-widget-1 border-end pb-3 pb-sm-0">
                   <div>
-                    <h6 class="mb-2">Jumlah Invoices</h6>
+                    <h6 class="mb-2">Jumlah Invoices 2025</h6>
                     <h4 class="mb-2">{{ $totalInvoices }}</h4>
                     <p class="mb-0">
                       <span class="text-muted me-2">Today {{$totalInvoicesToday}} Invoice</span>

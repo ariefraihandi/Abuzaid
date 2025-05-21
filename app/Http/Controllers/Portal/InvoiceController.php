@@ -781,7 +781,7 @@ class InvoiceController extends Controller
             $roleData = UserRole::where('id', $user->role)->first();
         //!System
 
-        $invoices               = Invoice::with('customer')->get();
+        $invoices               = Invoice::with('customer')->whereDate('created_at', '>=', Carbon::now()->startOfYear())->whereDate('created_at', '<=', Carbon::today())->get();
         $invoicesToday          = Invoice::with('customer')->whereDate('created_at', Carbon::today())->get();
         $invoicesYesterday      = Invoice::with('customer')->whereDate('created_at', Carbon::yesterday())->get();
         $totalAmount            = Invoice::with('customer')->whereDate('created_at', '<=', Carbon::today())->sum('total_amount');
