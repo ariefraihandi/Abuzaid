@@ -53,7 +53,7 @@
                 <div
                   class="d-flex justify-content-between align-items-start card-widget-2 border-end pb-3 pb-sm-0">
                   <div>
-                    <h6 class="mb-2">Jatuh Tempo</h6>
+                    <h6 class="mb-2">Jatuh Tempo 2025</h6>
                     <h4 class="mb-2">{{ $totalInvDueToday }}</h4>
                     <p class="mb-0">
                       <span class="text-muted me-2">Rp. {{ number_format($DueToday, 2) }}</span>
@@ -77,7 +77,7 @@
               <div class="col-sm-6 col-lg-3">
                 <div class="d-flex justify-content-between align-items-start border-end pb-3 pb-sm-0 card-widget-3">
                   <div>
-                    <h6 class="mb-2">Total Invoices</h6>
+                    <h6 class="mb-2">Total Invoices 2025</h6>
                     <h4 class="mb-2">Rp.  {{ number_format($totalAmount, 2) }}</h4>
                     @if ($totalPercentage > 0)
                         <span class="badge bg-label-success">+ {{ number_format($totalPercentage, 1) }}% </span>
