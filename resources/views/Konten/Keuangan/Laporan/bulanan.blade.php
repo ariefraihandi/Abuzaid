@@ -60,8 +60,8 @@
     </head>
     <body style="margin: 0;">  
         <img src="{{ $coverLaporan }}" alt="Kop Surat" class="kop-surat-image" style="position: absolute; top: 0;  width: 114%; left: -45px; top: -45px;">                 
-        <div style="position: absolute; top: 271; left: 240; transform: translateY(-50%); font-size: 70px; color: #ffd304; font-weight: bold; font-family: Helvetica; z-index: 999;">{{$jenis}}</div>
-        <div style="position: absolute; top: 320; left: 43; transform: translateY(-50%); font-size: 45px; color: #ffd304; font-weight: bold; font-family: Helvetica; z-index: 999;">{{$tanggal}}</div>
+        
+        <div style="position: absolute; top: 480; left: 43; transform: translateY(-50%); font-size: 30px; color: #ffffff; font-weight: bold; font-family: Helvetica; z-index: 999;">Bulan {{$tanggal}}</div>
         <div class="page-break"></div>
         <img src="{{ $kopSuratImage }}" alt="Kop Surat" class="kop-surat-image" style="position: absolute; top: -45px; left: -45px; width: 115%; z-index: -1;">
         <img src="{{ $bgImage }}" alt="Background" class="bg-image" style="position: fixed; top: 0;  width: 114%; left: -45px; top: -45px;">

@@ -314,7 +314,7 @@ class DownloadController extends Controller
                 $tanggal        = $startDate->translatedFormat('d F Y');
                 $kopSuratImage  = public_path('assets/img/report/kop.png');   
                 $bgImage        = public_path('assets/img/report/bg-report.png');         
-                $coverLaporan   = public_path('assets/img/report/cover-laporan.png');  
+                $coverLaporan   = public_path('assets/img/report/newCover.jpg');  
 
                 $invoiceData    = Invoice::getInv($startDate, $endDate);
                 $incomeData     = FinancialTransaction::getIncomeForReport($startDate, $endDate);
@@ -398,7 +398,7 @@ class DownloadController extends Controller
 
                 $kopSuratImage  = public_path('assets/img/report/kop.png');   
                 $bgImage        = public_path('assets/img/report/bg-report.png');         
-                $coverLaporan   = public_path('assets/img/report/cover-laporan.png');  
+                $coverLaporan   = public_path('assets/img/report/newCover.jpg');  
 
                 $invoiceData    = Invoice::getInv($startDate, $endDate);
              
@@ -455,7 +455,7 @@ class DownloadController extends Controller
                     //!Keuangan                       
                 ];   
              
-            } elseif ($diffInDays >= 365) {
+            } elseif ($diffInDays >= 364) {
                 $jenis          = 'Tahunan';
                 $dayName        = '';
                 $tahun          = $startDate->year;
@@ -463,7 +463,7 @@ class DownloadController extends Controller
                 $view           ='tahunan';    
                 $kopSuratImage  = public_path('assets/img/report/kop.png');   
                 $bgImage        = public_path('assets/img/report/bg-report.png');         
-                $coverLaporan   = public_path('assets/img/report/cover-laporan.png');                  
+                $coverLaporan   = public_path('assets/img/report/newCover.jpg');                  
                 $dataTahunan    = $this->generateDataTahunan($startDate, $endDate);
                 $tanAwalTahun   = $startDate->copy()->startOfYear();
                 $tanAkhirTahun  = $endDate->copy()->endOfYear();
