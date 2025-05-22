@@ -286,7 +286,7 @@
                                 </div>
                                 <div class="info-row">
                                     <span class="info-label">Tanggal Dibuat</span>
-                                    <span class="info-value">{{ $invoice->created_at->format('d F Y H:i') }}</span>
+                                    <span class="info-value">{{ $invoice->created_at->format('d F Y') }}</span>
                                 </div>
                                 <div class="info-row">
                                     <span class="info-label">Nama Invoice</span>

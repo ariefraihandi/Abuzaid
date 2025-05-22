@@ -670,7 +670,7 @@ class InvoiceController extends Controller
 
             if ($financialTransaction) {
                 // Pastikan bahwa transaction_date adalah objek Carbon, jika belum, konversi ke Carbon
-                $paymentDate = \Carbon\Carbon::parse($financialTransaction->transaction_date)->format('d M Y H:i');
+                $paymentDate = \Carbon\Carbon::parse($financialTransaction->transaction_date)->format('d M Y');
             } else {
                 // Jika tidak ada transaksi pelunasan ditemukan
                 $paymentDate = 'Belum ada transaksi pelunasan';
