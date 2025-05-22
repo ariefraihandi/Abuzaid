@@ -252,7 +252,7 @@
                 </tbody>
                 <tfoot style="font-size: 13px; background-color: #BA0000; color: #E8B014;">
                     <tr>
-                        <td style="text-align: right;" colspan="3"><strong>Total Top Up:</strong></td>
+                        <td style="text-align: right;" colspan="3"><strong>Total Setor Kas:</strong></td>
                         <td style="text-align: center;" colspan="2"><strong>{{ number_format($sumSetor, 0) }},-</strong></td>                                               
                     </tr>
                 </tfoot>
