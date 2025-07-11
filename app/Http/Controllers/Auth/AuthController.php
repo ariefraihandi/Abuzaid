@@ -37,58 +37,70 @@ class AuthController extends Controller
     }
 
     public function login(Request $request)
-    {
-        // Validate the login request
-        $request->validate([
-            'username' => 'required|string',
-            'password' => 'required|string',
-        ]);
+{
+    // Validate the login request
+    $request->validate([
+        'username' => 'required|string',
+        'password' => 'required|string',
+    ]);
 
-        $credentials = [
-            'email' => $request->input('username'),
-            'password' => $request->input('password'),
-        ];
+    $credentials = [
+        'email' => $request->input('username'),
+        'password' => $request->input('password'),
+    ];
 
-        if (Auth::attempt(['email' => $credentials['email'], 'password' => $credentials['password']]) ||
-            Auth::attempt(['username' => $credentials['email'], 'password' => $credentials['password']])) {
+    if (Auth::attempt(['email' => $credentials['email'], 'password' => $credentials['password']]) ||
+        Auth::attempt(['username' => $credentials['email'], 'password' => $credentials['password']])) {
 
-            $user = Auth::user();
+        $user = Auth::user();
 
-            if ($user) {
-                $device = Agent::device();
-                $platform = Agent::platform();
-                $browser = Agent::browser();
-                
-                $userActivity = new UserActivity();
-                $userActivity->user_id = $user->id;
-                $userActivity->activity = 'Logged in';
-                $userActivity->ip_address = $request->ip();
-                $userActivity->device_info = "$device $platform $browser";
-                $userActivity->save();
-                session(['user_id' => $user->id, 'user_role' => $user->role]);
-
-                // Mengarahkan pengguna ke URL sebelumnya jika ada
-                $previousUrl = session()->pull('previous_url', '/user/profile'); // Jika tidak ada URL sebelumnya, arahkan ke halaman utama
-                return redirect($previousUrl);
-            } else {
-                // Kredensial berhasil tetapi status tidak memenuhi syarat
-                Auth::logout();
-                $response = [
-                    'success' => false,
-                    'title' => 'Gagal',
-                    'message' => 'Akun Anda belum diverifikasi.'
-                ];
-                return back()->withInput()->withErrors(['username' => 'Your account is not verified yet.'])->with('response', $response);
-            }
-        } else {
+        // Validasi status user
+        if ($user->status == 0) {
+            Auth::logout();
             $response = [
                 'success' => false,
                 'title' => 'Gagal',
-                'message' => 'Username atau Password Tidak Ditemukan'
+                'message' => 'Akun Anda tidak aktif.'
             ];
-            return back()->with('response', $response);
+            return back()->withInput()->withErrors(['username' => 'Akun Anda tidak aktif.'])->with('response', $response);
         }
+
+        if ($user) {
+            $device = Agent::device();
+            $platform = Agent::platform();
+            $browser = Agent::browser();
+            
+            $userActivity = new UserActivity();
+            $userActivity->user_id = $user->id;
+            $userActivity->activity = 'Logged in';
+            $userActivity->ip_address = $request->ip();
+            $userActivity->device_info = "$device $platform $browser";
+            $userActivity->save();
+            session(['user_id' => $user->id, 'user_role' => $user->role]);
+
+            // Mengarahkan pengguna ke URL sebelumnya jika ada
+            $previousUrl = session()->pull('previous_url', '/user/profile'); // Jika tidak ada URL sebelumnya, arahkan ke halaman utama
+            return redirect($previousUrl);
+        } else {
+            // Kredensial berhasil tetapi status tidak memenuhi syarat
+            Auth::logout();
+            $response = [
+                'success' => false,
+                'title' => 'Gagal',
+                'message' => 'Akun Anda belum diverifikasi.'
+            ];
+            return back()->withInput()->withErrors(['username' => 'Your account is not verified yet.'])->with('response', $response);
+        }
+    } else {
+        $response = [
+            'success' => false,
+            'title' => 'Gagal',
+            'message' => 'Username atau Password Tidak Ditemukan'
+        ];
+        return back()->with('response', $response);
     }
+}
+
 
 
     public function showRegisForm()
