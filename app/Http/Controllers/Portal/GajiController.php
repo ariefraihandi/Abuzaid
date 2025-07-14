@@ -236,8 +236,7 @@ class GajiController extends Controller
 
             $namaBulan = $namaBulan[$bulan] ?? 'Tidak Diketahui';
 
-            // Ambil data pengguna yang aktif
-            $userActive = User::where('status', '!=', 0)
+            $userActive = User::where('status', '=', 1)
                 ->get(['id', 'name', 'salary', 'status', 'jabatan', 'masa_kerja']);
             
             // Menyiapkan data untuk view

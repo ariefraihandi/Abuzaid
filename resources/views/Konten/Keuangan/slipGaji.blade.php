@@ -103,7 +103,7 @@
                                 <td>
                                     <div style="margin-left: 170px; font-size: 13px;">Lhokseumawe, {{ $kotak['transaction_date'] }}</div>
                                     <div style="margin-left: 170px; font-size: 13px;">Kasir<br><br><br><br>
-                                        EKA NAZILA
+                                        DAHLIA SURYANI SIREGAR
                                     </div>
                                 </td>
                             </tr>
