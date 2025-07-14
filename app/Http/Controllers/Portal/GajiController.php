@@ -160,7 +160,9 @@ class GajiController extends Controller
                                             ->whereRaw("SUBSTRING_INDEX(reference_number, '_', 1) = ?", [$referenceNumberToCheck])
                                             ->exists();
 
-            $userActive                    = User::where('status', '!=', 0)->get(['id', 'name', 'salary', 'status', 'masa_kerja']);
+                     $userActive = User::where('status', '=', 1)
+                ->get(['id', 'name', 'salary', 'status', 'jabatan', 'masa_kerja']);
+
             $totalGaji                     = 0;
 
 
@@ -235,9 +237,9 @@ class GajiController extends Controller
             $namaBulan = $namaBulan[$bulan] ?? 'Tidak Diketahui';
 
             // Ambil data pengguna yang aktif
-            $userActive = User::where('status', '=', 1)
+            $userActive = User::where('status', '!=', 0)
                 ->get(['id', 'name', 'salary', 'status', 'jabatan', 'masa_kerja']);
-
+            
             // Menyiapkan data untuk view
             $gajiData = [];
 
