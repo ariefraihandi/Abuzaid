@@ -233,30 +233,29 @@
                                         <tr>
                                             <td>{{ $index + 1 }}</td>
                                             <td>{{ $row['karyawan']->fullname }}</td>
-                                            <td>{{ number_format($row['karyawan']->salary) }}
-                                            </td>
+                                            <td>{{ number_format($row['karyawan']->salary) }}</td>
                                             <td>Rp. {{ number_format($row['ambilan']) }}</td>
                                             <td>Rp. {{ number_format($row['bonus']) }}</td>
                                             <td>Rp. {{ number_format($row['gaji']) }}</td>
                                              <td>
-                                        @if ($row['gaji_id'])
-                                            {{-- Tombol Download Slip --}}
-                                            <a href="{{ route('generateSlip', ['transaksi_id' => $row['gaji_id']]) }}"
-                                               class="btn btn-primary btn-sm text-white" title="Download Slip Gaji" target="_blank">
-                                                <i class="bx bx-download"></i>
-                                            </a>
+                                            @if ($row['gaji_id'])
+                                                {{-- Tombol Download Slip --}}
+                                                <a href="{{ route('generateSlip', ['transaksi_id' => $row['gaji_id']]) }}"
+                                                class="btn btn-primary btn-sm text-white" title="Download Slip Gaji" target="_blank">
+                                                    <i class="bx bx-download"></i>
+                                                </a>
 
-                                            {{-- Tombol Kirim Slip via WhatsApp --}}
-                                            <a href="https://wa.me/62{{ preg_replace('/^0/', '', $row['karyawan']->whatsapp) }}?text=Assalamualaikum%0A%0APembayaran%20Gaji%20*{{ urlencode($row['karyawan']->fullname) }}*%20Berhasil.%0A%0AGaji%20Pokok%20%3A%20Rp.%20{{ number_format($row['gaji'], 2, ',', '.') }}%0A%0AAmbilan%20%3A%20Rp.%20{{ number_format($row['ambilan'], 2, ',', '.') }}%0A%0ABonus%20%3A%20Rp.%20{{ number_format($row['bonus'], 2, ',', '.') }}%0A%0ATotal%20Gaji%20%3A%20Rp.%20{{ number_format($row['gaji'] + $row['bonus'] - $row['ambilan'], 2, ',', '.') }}%0A%0ASlip%20Online%20%3A%20{{ route('slip.status', ['transaksi_id' => $row['gaji_id']]) }}"
-                                               target="_blank"
-                                               class="btn btn-success btn-sm text-white"
-                                               title="Kirim Slip Gaji">
-                                                <i class="bx bx-send"></i>
-                                            </a>
-                                        @else
-                                            <span class="badge bg-warning text-dark">Belum Ada Gaji</span>
-                                        @endif
-                                    </td>
+                                                {{-- Tombol Kirim Slip via WhatsApp --}}
+                                                <a href="https://wa.me/62{{ preg_replace('/^0/', '', $row['karyawan']->whatsapp) }}?text=Assalamualaikum%0A%0APembayaran%20Gaji%20*{{ urlencode($row['karyawan']->fullname) }}*%20Berhasil.%0A%0AGaji%20Pokok%20%3A%20Rp.%20{{ number_format($row['gaji'], 2, ',', '.') }}%0A%0AAmbilan%20%3A%20Rp.%20{{ number_format($row['ambilan'], 2, ',', '.') }}%0A%0ABonus%20%3A%20Rp.%20{{ number_format($row['bonus'], 2, ',', '.') }}%0A%0ATotal%20Gaji%20%3A%20Rp.%20{{ number_format($row['gaji'] + $row['bonus'] - $row['ambilan'], 2, ',', '.') }}%0A%0ASlip%20Online%20%3A%20{{ route('slip.status', ['transaksi_id' => $row['gaji_id']]) }}"
+                                                target="_blank"
+                                                class="btn btn-success btn-sm text-white"
+                                                title="Kirim Slip Gaji">
+                                                    <i class="bx bx-send"></i>
+                                                </a>
+                                            @else
+                                                <span class="badge bg-warning text-dark">Belum Ada Gaji</span>
+                                            @endif
+                                        </td>
                                         </tr>
                                     @endforeach
                                 </tbody>

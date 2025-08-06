@@ -102,7 +102,8 @@ class GajiController extends Controller
                     $totalGaji += ($u->salary - $totalAmbilan + $totalBonus);
                 }
             }
-   $currentYear = date('Y');
+
+          $currentYear = date('Y');
 $karyawan = User::whereIn('status', [0, 1])->get();
 
 $gajiData = FinancialTransaction::where('reference_number', 'like', 'BYRGJ%' . $currentYear . '%')
@@ -123,7 +124,6 @@ for ($month = 1; $month <= 12; $month++) {
     $monthFormatted = str_pad($month, 2, '0', STR_PAD_LEFT);
     $bulanData = [];
 
-    // Gabungkan semua data transaksi dari 3 jenis
     $allData = collect()
         ->merge($gajiData)
         ->merge($ambilanData)
@@ -132,66 +132,67 @@ for ($month = 1; $month <= 12; $month++) {
             return date('n', strtotime($item->transaction_date)) == $month;
         });
 
-    // Proses per transaksi
     foreach ($allData as $transaksi) {
-        // Identifikasi jenis dan ambil userId/UUID
         $reference = $transaksi->reference_number;
-        $userIdOrUuid = null;
+        $karIdOrUuid = null;
         $type = null;
 
         if (str_starts_with($reference, 'BYRGJ')) {
             $type = 'gaji';
             $parts = explode('_', $reference);
-            $userIdOrUuid = $parts[1] ?? null;
+            $karIdOrUuid = $parts[1] ?? null;
         } elseif (str_starts_with($reference, 'ab')) {
             $type = 'ambilan';
             preg_match('/^ab([a-z0-9\-]+)_/i', $reference, $matches);
-            $userIdOrUuid = $matches[1] ?? null;
+            $karIdOrUuid = $matches[1] ?? null;
         } elseif (str_starts_with($reference, 'bs')) {
             $type = 'bonus';
             preg_match('/^bs([a-z0-9\-]+)_/i', $reference, $matches);
-            $userIdOrUuid = $matches[1] ?? null;
+            $karIdOrUuid = $matches[1] ?? null;
         }
 
-        // Cari user
-        $user = $karyawan->first(function ($k) use ($userIdOrUuid) {
-            return $k->id === $userIdOrUuid || (is_numeric($userIdOrUuid) && $k->old_id == $userIdOrUuid);
+        // Cari karyawan berdasarkan ID atau old_id
+        $kar = $karyawan->first(function ($k) use ($karIdOrUuid) {
+            return $k->id === $karIdOrUuid || (is_numeric($karIdOrUuid) && $k->old_id == $karIdOrUuid);
         });
 
-        if (!$user) continue; // skip jika user tidak ditemukan
+        if (!$kar) continue;
 
-        $userKey = $user->id;
+        $karKey = $kar->id;
 
-        // Inisialisasi data user jika belum ada
-    // Inisialisasi data user jika belum ada
-            if (!isset($bulanData[$userKey])) {
-                $bulanData[$userKey] = [
-                    'karyawan' => $user,
-                    'gaji' => 0,
-                    'gaji_id' => null, // Tambahan ID transaksi gaji
-                    'ambilan' => 0,
-                    'bonus' => 0,
-                ];
-            }
+        if (!isset($bulanData[$karKey])) {
+            $bulanData[$karKey] = [
+                'karyawan' => $kar,
+                'gaji' => 0,
+                'gaji_id' => null,
+                'ambilan' => 0,
+                'bonus' => 0,
+                'key_set' => [],
+            ];
+        }
 
-            // Tambahkan nominal ke masing-masing jenis
-            if ($type === 'gaji') {
-                $bulanData[$userKey]['gaji'] = $transaksi->transaction_amount;
-                $bulanData[$userKey]['gaji_id'] = $transaksi->id; // Simpan ID transaksi gaji
-            } elseif ($type === 'ambilan') {
-                $bulanData[$userKey]['ambilan'] += $transaksi->transaction_amount;
-            } elseif ($type === 'bonus') {
-                $bulanData[$userKey]['bonus'] += $transaksi->transaction_amount;
-            }
+        // Hindari double count dengan key unik transaksi
+        $transKey = $type . '_' . $karIdOrUuid . '_' . $transaksi->id;
+        if (in_array($transKey, $bulanData[$karKey]['key_set'])) continue;
+        $bulanData[$karKey]['key_set'][] = $transKey;
 
+        if ($type === 'gaji') {
+            $bulanData[$karKey]['gaji'] = $transaksi->transaction_amount;
+            $bulanData[$karKey]['gaji_id'] = $transaksi->id;
+        } elseif ($type === 'ambilan') {
+            $bulanData[$karKey]['ambilan'] += $transaksi->transaction_amount;
+        } elseif ($type === 'bonus') {
+            $bulanData[$karKey]['bonus'] += $transaksi->transaction_amount;
+        }
     }
 
-    // Simpan ke hasil utama
-    $filteredTransactions[$monthFormatted] = collect($bulanData)->values(); // Reset index
-}
+    // Hapus key_set untuk hasil akhir
+    foreach ($bulanData as &$karData) {
+        unset($karData['key_set']);
+    }
 
-// Sekarang kamu bisa gunakan $filteredTransactions untuk ditampilkan di blade atau view lain
-// dd($filteredTransactions);
+    $filteredTransactions[$monthFormatted] = collect($bulanData)->values();
+}
 
 
 
