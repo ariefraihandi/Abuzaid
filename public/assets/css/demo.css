@@ -2,41 +2,6 @@
 * demo.css
 * File include item demo only specific css only
 ******************************************************************************/
-/* Menambahkan logo sebagai background di sebelah kanan layar */
-body {
-    position: relative;   /* Menetapkan posisi relatif pada body */
-    min-height: 100vh;     /* Agar background menutupi seluruh tinggi layar */
-    margin: 0;             /* Menghapus margin default */
-}
-
-/* Pseudoelement untuk logo */
-body::before {
-    content: '';
-    position: fixed;                /* Memastikan logo tetap berada di sisi kanan saat scroll */
-    top: 0;
-    right: 0;
-    height: 100%;                    /* Mengisi seluruh tinggi layar */
-    width: 50%;                      /* Logo hanya akan mengambil setengah lebar layar */
-    background-image: url('/assets/img/icons/brands/ami-logo.png'); 
-    background-position: left center;  /* Ambil gambar dari tengah ke kiri */
-    background-repeat: no-repeat;
-    background-size: cover;           /* Ukuran gambar agar memenuhi setengah layar */
-    opacity: 0.6;                     /* Memberikan efek transparansi 60% */
-    z-index: -1;                      /* Memastikan logo tetap di belakang konten */
-}
-
-/* Media Queries untuk menyesuaikan ukuran logo pada layar yang lebih kecil */
-@media (max-width: 768px) {
-    body::before {
-        width: 50%;                      /* Menampilkan logo lebih kecil pada tablet */
-    }
-}
-
-@media (max-width: 480px) {
-    body::before {
-        width: 50%;                      /* Menampilkan logo lebih kecil pada layar ponsel */
-    }
-}
 
 .menu .app-brand.demo {
   height: 64px;

@@ -25,12 +25,862 @@ use App\Models\AccessSub;
 use App\Models\AccessSubChild;
 use App\Models\UserActivity;
 use App\Models\SendInvoice;
+use App\Models\User;
+use App\Models\Role;
 use Jenssegers\Agent\Facades\Agent;
 use Carbon\Carbon;
 use DataTables;
 
 class InvoiceController extends Controller
 {
+    public function showInvoiceIndex(Request $request)
+    {     
+        $accessMenus            = $request->get('accessMenus');
+        $id                     = $request->session()->get('user_id');
+        $user                   = User::find($id);
+        $role                   = Role::where('id', $user->role_id)->first();
+
+        $invoices               = Invoice::with('customer')->whereDate('created_at', '>=', Carbon::now()->startOfYear())->whereDate('created_at', '<=', Carbon::today())->get();
+        $invoicesToday          = Invoice::with('customer')->whereDate('created_at', Carbon::today())->get();
+        $invoicesYesterday      = Invoice::with('customer')->whereDate('created_at', Carbon::yesterday())->get();
+        $totalAmount            = Invoice::with('customer')->whereBetween('created_at', [Carbon::now()->startOfYear(), Carbon::today()])->sum('total_amount');
+        $totalAmountYest        = Invoice::with('customer')->whereDate('created_at', '<=', Carbon::yesterday())->sum('total_amount');
+        $invoicesDueToday       = Invoice::with('customer')->whereDate('due_date', '<=', Carbon::today())->where('status', '!=', 2)->where(function ($query) {$query->where('total_amount', '>', 0)->orWhere('panjar_amount', '>', 0);})->get();
+        $invoicesDueYesterday   = Invoice::with('customer')->whereDate('due_date', '<=', Carbon::yesterday())->where('status', '!=', 2)->where(function ($query) {$query->where('total_amount', '>', 0)->orWhere('panjar_amount', '>', 0);})->get();
+        $totalUnAmount          = Invoice::with('customer')->whereDate('created_at', '<=', Carbon::today())->whereRaw('(total_amount > panjar_amount)')->selectRaw('SUM(total_amount - panjar_amount) as total_unamount')->first()->total_unamount;
+        $customers              = Customer::orderBy('name', 'asc')->get();
+        $totalUnAmountYest      = Invoice::with('customer')->whereDate('created_at', '<=', Carbon::yesterday())->where('status', '!=', 2)->selectRaw('SUM(total_amount - panjar_amount) as total_unamount')->first()->total_unamount;
+
+        $totalInvoices          = $invoices->count();
+        $totalInvToday          = $invoicesToday->count();
+        $totalInvYesterday      = $invoicesYesterday->count();
+        $totalInvDueToday       = $invoicesDueToday->count();
+        $totalInvDueYesterday   = $invoicesDueYesterday->count();
+        $totalDueToday          = $invoicesDueToday->sum(function ($invoice) {return $invoice->total_amount - $invoice->panjar_amount;});
+        $totalDueYesterday      = $invoicesDueYesterday->sum(function ($invoice) {return $invoice->total_amount - $invoice->panjar_amount;});                
+
+        $percentageIncrease     = 0;
+
+        if ($totalInvYesterday > 0) {
+            $percentageIncrease = (($totalInvToday - $totalInvYesterday) / $totalInvYesterday) * 100;
+        }
+
+        $percentageDue          = 0;
+        if ($totalInvDueYesterday > 0) {
+            $percentageDue       = (($totalDueToday - $totalDueYesterday) / $totalDueYesterday) * 100;
+        }
+        
+        $totalPercentage        = 0;
+        if ($totalInvDueYesterday > 0) {
+            $totalPercentage       = (($totalAmount - $totalAmountYest) / $totalAmountYest) * 100;
+        }
+        
+        $unTotalPercentage        = 0;
+        if ($totalUnAmountYest > 0) {
+            $unTotalPercentage       = (($totalUnAmount - $totalUnAmountYest) / $totalUnAmountYest) * 100;
+        }
+        
+       
+
+        $additionalData = [
+            'title'                     => 'Invoice',
+            'subtitle'                  => 'List',
+            'users'                     => $user,
+            'role'                      => $role,  
+            'sidebar'                   => $accessMenus,
+            'customers'                 => $customers,
+            'invoices'                  => $invoices,
+            'totalInvoices'             => $totalInvoices,
+            'totalInvoicesToday'        => $totalInvToday,
+            'totalInvoicesYesterday'    => $totalInvYesterday,
+            'percentageIncrease'        => $percentageIncrease,
+            'totalInvDueToday'          => $totalInvDueToday,
+            'DueToday'                  => $totalDueToday,
+            'percentageDue'             => $percentageDue,
+            'totalAmount'               => $totalAmount,
+            'totalPercentage'           => $totalPercentage,
+            'totalUnAmount'             => $totalUnAmount,
+            'unTotalPercentage'         => $unTotalPercentage,
+        ];
+    
+        return view('Konten/Invoice/invoicelist', $additionalData);        
+    }
+
+    public function showProject(Request $request)
+    {
+        $accessMenus            = $request->get('accessMenus');
+        $id                     = $request->session()->get('user_id');
+        $user                   = User::find($id);
+        $role                   = Role::where('id', $user->role_id)->first();
+    
+        // Cek apakah ada query parameters invoiceNumber dan customerUuid
+        $invoiceNumber = $request->query('invoiceNumber');
+        $customerUuid = $request->query('customerUuid');
+    
+        if ($invoiceNumber && $customerUuid) {
+            $invoice            = Invoice::where('invoice_number', $invoiceNumber)->first();
+            $ProjectDetail      = ProjectDetail::where('invoice_number', $invoiceNumber)->first();
+            $projectDetails     = ProjectDetail::where('invoice_number', $invoiceNumber)->get();
+            $totalAmount        = intval($invoice->total_amount); 
+            $panjar_amount      = intval($invoice->panjar_amount); 
+            $belanjaBahan       = ProjectDetail::where('invoice_number', $invoiceNumber)
+                                ->where('type', 1)
+                                ->sum('jumlah');
+            $upahProject        = ProjectDetail::where('invoice_number', $invoiceNumber)
+                                ->where('type', 2)
+                                ->sum('jumlah');
+
+            $belanjaBahan       = intval($belanjaBahan);
+            $upahProject        = intval($upahProject);
+            // dd($totalAmount);
+            $additionalData = [
+                'title'                     => 'Project Detail',
+                'subtitle'                  => 'Invoice Detail',
+                'users'                     => $user,
+                'role'                      => $role,  
+                'sidebar'                   => $accessMenus,
+                'invoiceNumber'             => $invoiceNumber,
+                'customerUuid'              => $customerUuid,
+                'invoice'                   => $invoice,
+                'ProjectDetail'             => $ProjectDetail,
+                'projectDetails'            => $projectDetails,
+                'totalAmount'               => $totalAmount,
+                'panjar_amount'             => $panjar_amount,
+                'belanjaBahan'              => $belanjaBahan,
+                'upahProject'               => $upahProject,
+            ];
+            return view('Konten/Invoice/projectDetail', $additionalData);
+        } else {
+            // Jika tidak ada query parameters, kirim ke view default
+            $additionalData = [
+                'title' => 'Project',
+                'subtitle' => 'List',
+                'users'                     => $user,
+                'role'                      => $role,  
+                'sidebar'                   => $accessMenus,
+            ];
+            return view('Konten/Invoice/project', $additionalData);        
+        }
+    }
+
+    public function addItem(Request $request)
+    {
+        $accessMenus            = $request->get('accessMenus');
+        $id                     = $request->session()->get('user_id');
+        $user                   = User::find($id);
+        $role                   = Role::where('id', $user->role_id)->first();
+    
+        $invoiceNumber = $request->query('invoiceNumber');
+        $customerUuid = $request->query('customerUuid');
+        
+        $customer = Customer::where('uuid', $customerUuid)->first();
+        $invoice = Invoice::where('invoice_number', $invoiceNumber)->first();
+        $checkItemInvoice = ItemInvoice::where('invoice_id', $invoiceNumber)->first();
+        $itemInvoice = ItemInvoice::where('invoice_id', $invoiceNumber)->get();
+        $invoiceData = Invoice::where('invoice_number', $invoiceNumber)->get();
+        $transaction = FinancialTransaction::where('reference_number', $invoiceNumber)->get();
+        $transdetil = FinancialTransaction::all();
+        $products = Product::all();
+        $projectDetails = ProjectDetail::where('invoice_number', $invoiceNumber)->get();
+    
+        if (!$customer || !$invoice) {
+            return redirect()->route('bisnis.invoice.list')->with('response', [
+                'success' => false,
+                'message' => (!$customer ? 'Pelanggan' : 'Invoice') . ' tidak ditemukan.',
+            ]);
+        }
+    
+        $total_amount = $invoice->total_amount - $invoice->panjar_amount;
+        $panjar_amount = $invoice->panjar_amount;
+        $dueDate = $invoice->due_date;
+        $created_at = $invoice->created_at;
+    
+        $formatDueDate = Carbon::createFromFormat('Y-m-d H:i:s', $dueDate)->format('Y-m-d');
+        $formatCreated_at = Carbon::createFromFormat('Y-m-d H:i:s', $created_at)->format('Y-m-d');
+        $format_amount = "Rp. " . number_format($total_amount, 0);
+        $format_panjar = "Rp. " . number_format($panjar_amount, 0);
+        $subtotal = $itemInvoice->sum(function ($item) { return $item->harga_satuan * $item->qty * $item->ukuran; });
+        $discount = $itemInvoice->sum(function ($item) { return $item->discount; });
+        $format_subtotal = "Rp. " . number_format($subtotal, 0);
+        $format_discount = "Rp. " . number_format($discount, 0);
+        $firstItem = ItemInvoice::where('invoice_id', $invoiceNumber)->first();
+    
+        $laba = $panjar_amount - $projectDetails->sum('jumlah');
+        $format_laba = "Rp. " . number_format($laba, 0);
+    
+        if ($firstItem) {
+            $tax = $firstItem->tax . "%";
+        } else {
+            $tax = "0%";
+        }
+    
+        $additionalData = [
+            'title'             => 'Add Item Invoice #' . $invoice->invoice_number,
+            'subtitle'          => 'Invoice',
+            'users'             => $user,
+            'role'              => $role,  
+            'sidebar'           => $accessMenus,
+            'invoiceNumber'     => $invoiceNumber,
+            'customerUuid'      => $customerUuid,
+            'created_at'        => $formatCreated_at,
+            'dueDate'           => $formatDueDate,
+            'customerData'      => $customer,
+            'invoiceData'       => $invoice,
+            'invoices'          => $invoiceData,
+            'checkItemInvoice'  => $checkItemInvoice,
+            'itemInvoice'       => $itemInvoice,
+            'transactions'      => $transaction,
+            'transdetil'        => $transdetil,
+            'total_amount'      => $format_amount,
+            'note'              => $invoice->additional_notes,
+            'projectDetails'    => $projectDetails,
+            'subtotal'          => $format_subtotal,
+            'discount'          => $format_discount,
+            'panjar'            => $format_panjar,
+            'tax'               => $tax,
+            'message'           => 0, // Ubah sesuai dengan kondisi atau logika Anda
+            'messageText'       => 'Pesan Anda di sini', // Ubah sesuai dengan pesan yang ingin ditampilkan
+            'laba'              => $format_laba,
+        ];
+    
+        return view('Konten/Invoice/addItem', $additionalData);
+    }
+
+    public function updateItem(Request $request)
+    {
+        DB::beginTransaction();
+
+        try {
+            $request->validate([
+                'id' => 'required',
+            ]);
+            
+            $item                   = ItemInvoice::findOrFail($request->id);
+
+            $oldHargaSatuan         = $item->harga_satuan;
+            $oldQty                 = $item->qty;
+            $oldDiscount            = $item->discount;
+            $oldTax                 = $item->tax;
+            $oldInvoiceId           = $item->invoice_id;
+
+            $hargaSatuan            = $this->cleanNumericInput($request->input('harga_satuan'));            
+            $discount               = $this->cleanNumericInput($request->input('discount'));
+            $tax                    = $this->cleanNumericInput($request->input('tax'));
+            $ukuranaInput           = $this->bulatkanUkuran($request->input('ukurana'));
+            $ukuranbInput           = $this->bulatkanUkuran($request->input('ukuranb'));
+
+            $volume = ($ukuranaInput / 100) * ($ukuranbInput / 100);
+            $item->fill([
+                'kode_barang'       => $request->input('kode_barang'),
+                'barang'            => $request->input('barang'),
+                'deskripsi'         => $request->input('deskripsi'),
+                'bulata'            => $request->input('ukurana'),
+                'ukuran'            => $volume,
+                'bulatb'            => $request->input('ukuranb'),
+                'ukurana'           => $request->input('ukurana'),
+                'ukuranb'           => $request->input('ukuranb'),
+                'qty'               => $request->input('qty'),
+                'harga_satuan'      => $hargaSatuan,
+                'discount'          => $discount,
+                'tax'               => $tax,
+            ]);
+
+            $item->save();
+
+            $remainingItems = ItemInvoice::where('invoice_id', $item->invoice_id)->get();
+
+            $totalAmount = 0;
+
+            foreach ($remainingItems as $remainingItem) {
+                $taxMultiplier = $remainingItem->tax / 100;
+                $taxAmount = ($taxMultiplier != 0) ? $remainingItem->harga_satuan * $remainingItem->qty * $remainingItem->ukuran * $taxMultiplier : 0;
+
+                // Calculate subtotal for each item
+                $subtotal = ($remainingItem->harga_satuan * $remainingItem->qty * $remainingItem->ukuran) - $remainingItem->discount + $taxAmount;
+
+                $totalAmount += $subtotal;
+            }
+
+            $invoice = Invoice::where('invoice_number', $item->invoice_id)->first();
+
+            if (!$invoice) {
+                throw new \Exception('Invoice not found');
+            }
+
+            $invoice->total_amount = $totalAmount;
+            $invoice->save();
+
+            $user                           = Auth::user();
+            $device                         = Agent::device();
+            $platform                       = Agent::platform();
+            $browser                        = Agent::browser();
+
+            $userActivity                   = new UserActivity();
+            $userActivity->user_id          = $user->id;
+            $userActivity->activity         = "Edit Item: #$item->id";
+            $userActivity->ip_address       = $request->ip();
+            $userActivity->device_info      = "$device $platform $browser";
+            $userActivity->description      = "Item: #$item->id, Invoice : $item->invoice_id Diedit";
+            $userActivity->save();
+
+            DB::commit();
+
+            $response = [
+                'success' => true,
+                'title' => 'Berhasil',
+                'message' => 'Item Berhasil Diupdate'
+            ];
+
+            $invoiceNumber  = $request->input('invoice_id');
+            $customerUuid   = $request->input('uuid');
+            return redirect()->back()->with('response', $response);
+
+        } catch (\Exception $e) {
+            // Rollback transaksi
+            DB::rollBack();
+
+            $response = [
+                'success' => false,
+                'title' => 'Gagal',
+                'message' => 'Item Gagal Diupdate: ' . $e->getMessage()
+            ];
+            
+            return redirect()->back()->with('response', $response);
+        }
+    }
+
+    public function editItem(Request $request)
+    {
+        $accessMenus            = $request->get('accessMenus');
+        $id                     = $request->session()->get('user_id');
+        $user                   = User::find($id);
+        $role                   = Role::where('id', $user->role_id)->first();
+        
+        $invoiceNumber              = $request->query('invoiceNumber');
+        $itemId                     = $request->query('itemId');
+        
+        $itemInvoice                = ItemInvoice::where('id', $itemId)->first(); 
+        if (!$itemInvoice) {
+            return redirect()->route('bisnis.invoice.list')->with('response', [
+                'success' => false,
+                'message' => (!$itemInvoice ? 'Item' : 'Invoice') . ' tidak ditemukan.',
+            ]);
+        }
+
+        $invoice                    = Invoice::where('invoice_number', $invoiceNumber)->first();       
+        $customerUuid               = $invoice->customer_uuid;
+        // dd($itemInvoice);
+        $invoiceData                = Invoice::where('invoice_number', $invoiceNumber)->get();
+        $transaction                = FinancialTransaction::where('reference_number', $invoiceNumber)->get();
+        $transdetil                 = FinancialTransaction::all();
+        $products                   = Product::all();
+
+      
+
+
+        $additionalData = [
+            'title'             => 'Edit',
+            'subtitle'          => 'Item ' . $itemInvoice->deskripsi,
+            'users'             => $user,
+            'role'              => $role,  
+            'sidebar'           => $accessMenus,
+            'invoiceNumber'     => $invoiceNumber,
+            'itemId'            => $itemId,
+            'customerUuid'      => $customerUuid,            
+            'invoiceData'       => $invoice,       
+            'itemInvoice'       => $itemInvoice,
+            'transactions'      => $transaction,
+        
+        ];
+
+        return view('Konten/Invoice/editItem', $additionalData);        
+    }
+
+    public function store(Request $request)
+    {
+        try {
+            // Validate the request
+            $request->validate([
+                'customer_uuid' => 'required',
+                'invoiceName' => 'required',
+                'type' => 'required',
+                // Add other validation rules as needed
+            ]);
+
+            // Check if the customer exists based on the provided UUID
+            $customer = Customer::where('uuid', $request->input('customer_uuid'))->first();
+            // dd($customer->name);
+            if (!$customer) {
+                // Handle the error, maybe redirect the user or show an error message
+                return redirect()->back()->with('error', 'Customer not found.');
+            }
+
+            // Create a new invoice number
+            $prefix = ($request->input('type') == 'Sales') ? 'S' : 'P';
+            $invoiceNumber = $prefix . (Invoice::max('id') + 1000);
+
+            // Set total_amount default to 0
+            $totalAmount = 0;
+
+            // Set due_date one week from the invoice creation date
+            $dueDate = now()->addWeek();
+
+            // Create an instance of the Invoice model
+            $invoice = new Invoice([
+                'customer_uuid' => $request->input('customer_uuid'),
+                'invoice_number' => $invoiceNumber,
+                'invoice_name' => $request->input('invoiceName'),
+                'type' => $request->input('type'),
+                'status' => '0',
+                'total_amount' => $totalAmount,
+                'due_date' => $dueDate,
+                'payment_method' => '0',
+                'additional_notes' => 'Mohon diperhatikan, kami tidak menyediakan layanan tukar atau pengembalian. Kami berharap produk ini memenuhi harapan Anda. Selamat menikmati pembelian Anda!',
+            ]);
+
+            $invoice->save();
+            $customerUuid                   = $request->input('customer_uuid');
+
+            $user                           = Auth::user();
+            $device                         = Agent::device();
+            $platform                       = Agent::platform();
+            $browser                        = Agent::browser();
+
+            $userActivity                   = new UserActivity();
+            $userActivity->user_id          = $user->id;
+            $userActivity->activity         = "Tambah Invoice: #$invoiceNumber";
+            $userActivity->ip_address       = $request->ip();
+            $userActivity->device_info      = "$device $platform $browser";
+            $userActivity->description      = "Invoice: #$invoiceNumber, Customer : $customer->name Dibuat";
+            $userActivity->save();
+            
+            $response = [
+                'success' => true,
+                'title' => 'Berhasil',
+                'message' => 'Invoice Berhasil Dibuat, Silahkan Tambahkan Item'
+            ];
+    
+            return redirect()
+                ->to('bisnis/invoice/add?invoiceNumber=' . $invoiceNumber . '&customerUuid=' . $customerUuid)
+                ->with('response', $response);
+        } catch (ValidationException $e) {
+            $errors = $e->validator->errors()->all();
+            $response = [
+                'success' => false,
+                'title' => 'Error',
+                'message' => implode(', ', $errors),
+            ];
+            return back()->with('response', $response)->withInput();
+        }
+    }
+
+    public function bayarInvoice(Request $request)
+    {        
+        try {
+            $request->validate([
+                'total_amount' => 'required',
+                'invoice_number' => 'required|exists:invoices,invoice_number',
+            ]);
+            
+            DB::beginTransaction();
+
+            $invoice = Invoice::where('invoice_number', $request->input('invoice_number'))->firstOrFail();
+
+            $totalAmountInput = $this->cleanNumericInput($request->input('total_amount_input'));
+            $totalAmountDisplay = $this->cleanNumericInput($request->input('total_amount'));
+
+            // dd($totalAmountInput,  $totalAmountDisplay);
+            $method = $request->input('methode');
+
+            $sisa = $totalAmountInput - $totalAmountDisplay;
+            // dd($sisa, $totalAmountInput, $totalAmountDisplay);
+            if ($sisa < 0) {
+                if ($invoice->panjar_amount == 0) {
+                    // dd('a');
+                    $invoice->status = 1;
+                    $invoice->payment_method = $method;
+                    $invoice->panjar_amount = $totalAmountInput;
+
+                    $financialTransaction = new FinancialTransaction();
+
+                    $financialTransaction->transaction_date = Carbon::now()->toDateString();
+                    $financialTransaction->source_receiver = "Tagihan Invoice";
+                    $financialTransaction->description = "Pembayaran Panjar Invoice Nomor " . $invoice->invoice_number . " dengan metode pembayaran " . ($method == 1 ? 'Cash' : 'Transfer');
+                    $financialTransaction->transaction_amount = $totalAmountInput;
+                    $financialTransaction->payment_method = ($method == 1) ? 'Cash' : 'Transfer';
+                    $financialTransaction->reference_number = $invoice->invoice_number;
+                    $financialTransaction->status = 1;
+                    $financialTransaction->lunas = 1;
+
+                    $financialTransaction->save();
+                    $bayar                          = number_format($totalAmountInput, 0);
+                    $user                           = Auth::user();
+                    $device                         = Agent::device();
+                    $platform                       = Agent::platform();
+                    $browser                        = Agent::browser();
+        
+                    $userActivity                   = new UserActivity();
+                    $userActivity->user_id          = $user->id;
+                    $userActivity->activity         = "Bayar Panjar Invoice";
+                    $userActivity->ip_address       = $request->ip();
+                    $userActivity->device_info      = "$device $platform $browser";                    
+                    $userActivity->description      = "Input Bayar Panjar Invoice #" . $invoice->invoice_number . " dengan metode pembayaran " . ($method == 1 ? 'Cash' : 'Transfer') . " sebesar Rp.$bayar dibayar.";
+
+                    $userActivity->save();
+
+
+                    $response = [
+                        'success' => true,
+                        'message' => 'Pembayaran Panjar Berhasil',
+                    ];
+                } else {
+                    $invoice->status = 1;
+                    $invoice->payment_method = $method;
+                    $invoice->panjar_amount += $totalAmountInput;
+
+                    $financialTransaction = new FinancialTransaction();
+
+                    $financialTransaction->transaction_date = Carbon::now()->toDateString();
+                    $financialTransaction->source_receiver = "Tagihan Invoice";
+                    $financialTransaction->description = "Pembayaran Partial Invoice Nomor " . $invoice->invoice_number . " dengan metode pembayaran " . ($method == 1 ? 'Cash' : 'Transfer');
+                    $financialTransaction->transaction_amount = $totalAmountInput;
+                    $financialTransaction->payment_method = ($method == 1) ? 'Cash' : 'Transfer';
+                    $financialTransaction->reference_number = $invoice->invoice_number;
+                    $financialTransaction->status = 2;
+                    $financialTransaction->lunas = 1;
+
+                    $financialTransaction->save();
+                    $bayar                          = number_format($totalAmountInput, 0);
+                    $user                           = Auth::user();
+                    $device                         = Agent::device();
+                    $platform                       = Agent::platform();
+                    $browser                        = Agent::browser();
+        
+                    $userActivity                   = new UserActivity();
+                    $userActivity->user_id          = $user->id;
+                    $userActivity->activity         = "Bayar Partial Invoice";
+                    $userActivity->ip_address       = $request->ip();
+                    $userActivity->device_info      = "$device $platform $browser";                    
+                    $userActivity->description      = "Input Bayar Sebagian Tagian Invoice #" . $invoice->invoice_number . " dengan metode pembayaran " . ($method == 1 ? 'Cash' : 'Transfer') . " sebesar Rp.$bayar dibayar.";
+                    $userActivity->save();
+
+                    $response = [
+                        'success' => true,
+                        'message' => 'Pembayaran Partial Berhasil',
+                    ];
+                }
+            } 
+            
+            if ($sisa >= 0) {
+                // dd('c');
+                $invoice->status = 2;
+                $invoice->payment_method = $method;
+                $invoice->panjar_amount += $totalAmountInput;
+
+                $financialTransaction = new FinancialTransaction();
+
+                $financialTransaction->transaction_date = Carbon::now()->toDateString();
+                $financialTransaction->source_receiver = "Tagihan Invoice";                
+                $financialTransaction->description = "Pelunasan Invoice Nomor " . $invoice->invoice_number . " dengan metode pembayaran " . ($method == 1 ? 'Cash' : 'Transfer');
+                $financialTransaction->transaction_amount = $totalAmountDisplay;
+                $financialTransaction->payment_method = ($method == 1) ? 'Cash' : 'Transfer';
+                $financialTransaction->reference_number = $invoice->invoice_number;
+                $financialTransaction->status = 3;
+                $financialTransaction->lunas = 1;
+
+                $financialTransaction->save();
+                $bayar                          = number_format($totalAmountInput, 0);
+                $user                           = Auth::user();
+                $device                         = Agent::device();
+                $platform                       = Agent::platform();
+                $browser                        = Agent::browser();
+    
+                $userActivity                   = new UserActivity();
+                $userActivity->user_id          = $user->id;
+                $userActivity->activity         = "Bayar Lunas Invoice";
+                $userActivity->ip_address       = $request->ip();
+                $userActivity->device_info      = "$device $platform $browser";                
+                $userActivity->description      = "Input Bayar Pelunasan Invoice #" . $invoice->invoice_number . " dengan metode pembayaran " . ($method == 1 ? 'Cash' : 'Transfer') . " sebesar Rp.$bayar dibayar.";
+                $userActivity->save();
+
+                $response = [
+                    'success' => true,
+                    'message' => 'Pelunasan Invoice Berhasil',
+                ];
+            }
+
+            $invoice->save();
+
+            DB::commit();
+
+            // Redirect kembali ke halaman sebelumnya
+            return redirect()->back()->with('response', $response);
+        } catch (\Exception $e) {
+            // Rollback transaksi jika terjadi kesalahan
+            DB::rollBack();
+
+            $response = [
+                'success' => false,
+                'message' => 'Terjadi kesalahan: ' . $e->getMessage(),
+            ];
+
+            // Redirect kembali ke halaman sebelumnya dengan pesan kesalahan
+            return redirect()->back()->with('response', $response);
+        }
+    }
+
+    public function deleteInvoice(Request $request)
+    {
+        $invoiceNumber = $request->input('invoiceNumber');
+     
+        try {
+            $deletedItemCount = ItemInvoice::where('invoice_id', $invoiceNumber)->delete();
+            $deletedInvoiceCount = Invoice::where('invoice_number', $invoiceNumber)->delete();
+            $deletedTransaction = FinancialTransaction::where('reference_number', $invoiceNumber)->delete();
+    
+            $deletedItemsInfo = $deletedItemCount > 0 ? "$deletedItemCount items" : "No Items";
+            $deletedInvoiceInfo = $deletedInvoiceCount > 0 ? "$deletedInvoiceCount Invoice" : "No Invoice";
+            $deletedTransactionInfo = $deletedTransaction > 0 ? "$deletedTransaction Transactions" : "No Transactions";
+    
+            $successMessage = "Deleted successfully: $deletedInvoiceInfo, $deletedItemsInfo, $deletedTransactionInfo";
+    
+            if ($deletedItemCount || $deletedInvoiceCount || $deletedTransaction) {
+                $user                           = Auth::user();
+                $device                         = Agent::device();
+                $platform                       = Agent::platform();
+                $browser                        = Agent::browser();
+    
+                $userActivity                   = new UserActivity();
+                $userActivity->user_id          = $user->id;
+                $userActivity->activity         = "Hapus Invoice: #$invoiceNumber";
+                $userActivity->ip_address       = $request->ip();
+                $userActivity->device_info      = "$device $platform $browser";
+                $userActivity->description      = "Invoice : $invoiceNumber Dihapus";
+                $userActivity->save();
+
+                $response = [
+                    'success' => true,
+                    'title' => 'Success',
+                    'message' => $successMessage,
+                ];
+                return redirect()->route('bisnis.invoice.list')->with('response', $response);
+            } else {
+                throw new \Exception('Failed to delete Invoice & Item');
+            }
+        } catch (\Exception $e) {
+            $response = [
+                'success' => false,
+                'title' => 'Error',
+                'message' => $e->getMessage(),
+            ];
+            return redirect()->back()->with('response', $response);
+        }
+    }
+
+    public function itemStore(Request $request)
+    {
+        $user                           = Auth::user();
+        $device                         = Agent::device();
+        $platform                       = Agent::platform();
+        $browser                        = Agent::browser();
+
+        // dd($request->all());
+        $validatedData = validator($request->all(), [
+            'kode_barang'       => 'required|string',
+            'barang'            => 'required|string',
+            'deskripsi'         => 'required|string',
+            'ukurana'           => 'required|string',
+            'ukuranb'           => 'required|string',
+            'qty'               => 'required|integer',
+            'harga_satuan'      => 'required',
+            'discount'          => 'required',
+            'tax'               => 'required|numeric',
+            'invoice_id'        => 'required|string',
+        ]);
+
+        // If validation fails, throw an exception
+        if ($validatedData->fails()) {
+            throw new \Exception($validatedData->errors()->first());
+        }
+
+        $invoiceNumber = $request->input('invoice_id');
+        $customerUuid = $request->input('uuid');
+
+        try {         
+    
+            \DB::beginTransaction();
+    
+            try {
+                $hargaSatuan    = $this->cleanNumericInput($request->input('harga_satuan'));
+                $discount       = $this->cleanNumericInput($request->input('discount'));
+                $ukuranaInput           = $this->bulatkanUkuran($request->input('ukurana'));
+                $ukuranbInput           = $this->bulatkanUkuran($request->input('ukuranb'));
+    
+                $volume = ($ukuranaInput / 100) * ($ukuranbInput / 100);
+    
+                $item = new ItemInvoice([
+                    'kode_barang'   => $request->input('kode_barang'),
+                    'barang'        => $request->input('barang'),
+                    'deskripsi'     => $request->input('deskripsi'),
+                    'ukuran'        => $volume,
+                    'ukurana'       => $request->input('ukurana'),
+                    'ukuranb'       => $request->input('ukuranb'),
+                    'bulata'        => $request->input('ukurana'),
+                    'bulatb'        => $request->input('ukuranb'),
+                    'qty'           => $request->input('qty'),
+                    'harga_satuan'  => $hargaSatuan,
+                    'discount'      => $discount,
+                    'tax'           => $this->cleanNumericInput($request->input('tax')),
+                    'invoice_id'    => $request->input('invoice_id'),
+                ]);
+                // dd($item);
+    
+                $item->save();
+
+                $userActivity = new UserActivity();
+                $userActivity->user_id          = $user->id;
+                $userActivity->activity         = "Tambah Item Invoice";  // Correctly closed the string
+                $userActivity->ip_address       = $request->ip();
+                $userActivity->device_info      = "$device $platform $browser";
+                $userActivity->description      = "Item: " . $request->input('deskripsi') . " Invoice: " . $invoiceNumber . " Dibuat"; // Correctly concatenated
+                $userActivity->save();
+
+    
+                // Update total amount in the associated invoice
+                $invoice = Invoice::where('invoice_number', $request->input('invoice_id'))->first();
+    
+                if (!$invoice) {
+                    throw new \Exception('Invoice not found.');
+                }
+                
+                $totalAmountWithTax = 0;
+                
+                // Ambil semua item invoice yang terkait dengan invoice
+                $items = ItemInvoice::where('invoice_id', $request->input('invoice_id'))->get();
+                
+
+
+                foreach ($items as $item) {
+                    // Hitung subtotal untuk setiap item, termasuk pajak
+                    $subtotal = (($item->harga_satuan * $item->qty * $item->ukuran - $item->discount ) * ($item->tax / 100)) + (($item->harga_satuan * $item->qty * $item->ukuran) - $item->discount);
+                    $totalAmountWithTax += $subtotal;
+                }
+                
+                if ($invoice->status == 2) {                   
+                    $invoice->status = 1;
+                    $invoice->total_amount = $totalAmountWithTax;
+                    $invoice->save();
+                } else {
+                    $invoice->total_amount = $totalAmountWithTax;                    
+                    $invoice->save();
+                }
+                    
+                $user                           = Auth::user();
+                $device                         = Agent::device();
+                $platform                       = Agent::platform();
+                $browser                        = Agent::browser();
+
+                $userActivity                   = new UserActivity();
+                $userActivity->user_id          = $user->id;
+                $userActivity->activity         = "Tambah Item #$item->id";
+                $userActivity->ip_address       = $request->ip();
+                $userActivity->device_info      = "$device $platform $browser";
+                $userActivity->description      = "Item #$item->id ke Invoice #$invoiceNumber Ditambah";
+                $userActivity->save();
+
+                \DB::commit();
+    
+                $response = [
+                    'success' => true,
+                    'title' => 'Berhasil',
+                    'message' => 'Item Berhasil Ditambahkan'
+                ];            
+    
+                $url = url("/bisnis/invoice/add?invoiceNumber=$invoiceNumber&customerUuid=$customerUuid");
+    
+                return redirect($url)->with('response', $response);
+            } catch (\Exception $e) {
+                \DB::rollBack();
+                return response()->json(['success' => false, 'message' => 'Failed to create item', 'error' => $e->getMessage()], 500);
+            }
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => 'Failed to create item', 'error' => $e->getMessage()], 500);
+        }
+    }
+
+    public function deleteItem(Request $request)
+    {
+        try {
+            $itemId = $request->input('itemId');
+
+            if (!$itemId) {
+                throw new \Exception('Item not found');
+            }
+
+            DB::beginTransaction();
+
+            $item = ItemInvoice::find($itemId);
+
+            if (!$item) {
+                throw new \Exception('Item not found');
+            }
+
+            $item->delete();
+
+            $invoiceId = $item->invoice_id;
+            $remainingItems = ItemInvoice::where('invoice_id', $invoiceId)->get();
+
+            $totalAmount = 0;
+            foreach ($remainingItems as $remainingItem) {
+                $taxMultiplier = $remainingItem->tax / 100;
+                $taxAmount = ($taxMultiplier != 0) ? $remainingItem->harga_satuan * $remainingItem->qty * $remainingItem->ukuran * $taxMultiplier : 0;
+                $subtotal = ($remainingItem->harga_satuan * $remainingItem->qty * $remainingItem->ukuran) - $remainingItem->discount + $taxAmount;
+
+                $totalAmount += $subtotal;
+            }
+
+            $invoice = Invoice::where('invoice_number', $invoiceId)->first();
+
+            if (!$invoice) {
+                throw new \Exception('Invoice not found');
+            }
+
+            $invoice->total_amount = $totalAmount;
+            $invoice->save();
+
+            $user                           = Auth::user();
+            $device                         = Agent::device();
+            $platform                       = Agent::platform();
+            $browser                        = Agent::browser();
+
+            $userActivity                   = new UserActivity();
+            $userActivity->user_id          = $user->id;
+            $userActivity->activity         = "Hapus Item";
+            $userActivity->ip_address       = $request->ip();
+            $userActivity->device_info      = "$device $platform $browser";
+            $userActivity->description      = "Item: #$item->deskripsi, Invoice : $invoiceId Dihapus";
+            $userActivity->save();
+
+            DB::commit(); // Commit the transaction
+
+            $response = [
+                'success' => true,
+                'title' => 'Berhasil',
+                'message' => 'Item Berhasil Dihapus'
+            ];
+
+            return redirect()->back()->with('response', $response);
+        } catch (\Exception $e) {
+            DB::rollBack(); // Rollback the transaction in case of an error
+
+            $errorMessage = $e->getMessage();
+
+            return redirect()->back()->with('error', $errorMessage);
+        }
+    }
+
+  
+
 //Get
     public function getAllInvoices(Request $request)
     {
@@ -116,7 +966,7 @@ class InvoiceController extends Controller
                     $uuid = $invoice->customer_uuid;
                     $invoiceType = strtolower(substr($invoice_number, 0, 1));
                     $invoiceLabel = ($invoiceType == 's') ? 'Sales' : 'Project';
-                    $link = '/invoice/add?invoiceNumber=' . $invoice_number . '&customerUuid=' . $uuid;
+                    $link = '/bisnis/invoice/add?invoiceNumber=' . $invoice_number . '&customerUuid=' . $uuid;
                     $row_output = '<a href="' . $link . '" class="invoice-link"><span class="fw-medium">#' . $invoice_number . '</span></a>';
                     return '<div class="text-center">' . $invoiceLabel . '<br>' . $row_output . '</div>';
                 })
@@ -316,7 +1166,7 @@ class InvoiceController extends Controller
                     $uuid = $invoice->customer_uuid;
                 
                     return '<div class="d-flex align-items-center">' .
-                                '<a href="/invoice/add?invoiceNumber=' . $invoiceNumber . '&customerUuid=' . $uuid . '" data-bs-toggle="tooltip" class="text-body" data-bs-placement="top" title="Edit"><i class="bx bxs-message-square-edit mx-1"></i></a>' .
+                                '<a href="/bisnis/invoice/add?invoiceNumber=' . $invoiceNumber . '&customerUuid=' . $uuid . '" data-bs-toggle="tooltip" class="text-body" data-bs-placement="top" title="Edit"><i class="bx bxs-message-square-edit mx-1"></i></a>' .
                                 '<a href="/delete-invoice?invoiceNumber=' . $invoiceNumber . '" data-bs-toggle="tooltip" class="text-body" data-bs-placement="top" title="Hapus" onclick="return confirmDelete(\'/delete-invoice?invoiceNumber=' . $invoiceNumber . '\')"><i class="bx bx-trash mx-1"></i></a>' .
                                 '<div class="dropdown">' .
                                 '<a href="javascript:;" class="btn dropdown-toggle hide-arrow text-body p-0" data-bs-toggle="dropdown"><i class="bx bx-dots-vertical-rounded"></i></a>' .
@@ -571,7 +1421,7 @@ class InvoiceController extends Controller
                     $uuid = $invoice->customer_uuid;
                 
                     return '<div class="d-flex align-items-center">' .
-                                '<a href="/invoice/add?invoiceNumber=' . $invoiceNumber . '&customerUuid=' . $uuid . '" data-bs-toggle="tooltip" class="text-body" data-bs-placement="top" title="Edit"><i class="bx bxs-message-square-edit mx-1"></i></a>' .
+                                '<a href="/bisnis/invoice/add?invoiceNumber=' . $invoiceNumber . '&customerUuid=' . $uuid . '" data-bs-toggle="tooltip" class="text-body" data-bs-placement="top" title="Edit"><i class="bx bxs-message-square-edit mx-1"></i></a>' .
                                 '<a href="/delete-invoice?invoiceNumber=' . $invoiceNumber . '" data-bs-toggle="tooltip" class="text-body" data-bs-placement="top" title="Hapus" onclick="return confirmDelete(\'/delete-invoice?invoiceNumber=' . $invoiceNumber . '\')"><i class="bx bx-trash mx-1"></i></a>' .
                                 '<div class="dropdown">' .
                                 '<a href="javascript:;" class="btn dropdown-toggle hide-arrow text-body p-0" data-bs-toggle="dropdown"><i class="bx bx-dots-vertical-rounded"></i></a>' .
@@ -607,7 +1457,7 @@ class InvoiceController extends Controller
                         return $item->deskripsi; 
                     })
                     ->addColumn('action', function ($item) {
-                        return '<a href="/invoice/edit?invoiceNumber=' . $item->invoice_id . '&itemId=' . $item->id . '" data-bs-toggle="tooltip" class="text-body" data-bs-placement="top" title="Edit"><i class="bx bxs-message-square-edit mx-1"></i></a>'.
+                        return '<a href="/bisnis/invoice/edit?invoiceNumber=' . $item->invoice_id . '&itemId=' . $item->id . '" data-bs-toggle="tooltip" class="text-body" data-bs-placement="top" title="Edit"><i class="bx bxs-message-square-edit mx-1"></i></a>'.
                         '<a href="javascript:;" class="btn-open-delete-confirmation text-body" data-bs-toggle="tooltip" data-bs-placement="top" title="Hapus Item" data-uuid="' . $item->id . '" onclick="return confirmDelete(\'/delete-item?itemId=' . $item->id . '\', \'Item: ' . $item->barang . '\')"><i class="bx bx-trash bx-fw"></i></a>';
                     })
                     
@@ -686,481 +1536,45 @@ class InvoiceController extends Controller
             'paymentDate' => $paymentDate,
         ]);
     }
+    
+    public function slipStatus($transaksi_id)
+    {        
+          // Ambil transaksi berdasarkan ID
+        $transaction = FinancialTransaction::findOrFail($transaksi_id);
 
+        // Ambil reference_number
+        $referenceNumber = $transaction->reference_number;
 
-    public function showInvoiceIndex(Request $request)
-    {     
-        //System
-            //Check Access
-                $requestedUrl   = $request->path();      
-                $urlParts       = explode('/', $requestedUrl);
-                $urlPart        = $urlParts[0]; // Ambil bagian pertama dari URL    
-                $menuSub        = MenuSub::where('url', $urlPart)->first();
-                
-                if ($menuSub) {
-                
-                    $menuSubId = $menuSub->id;
-                    $userRole = session('user_role');
-                    $accessSub = AccessSub::where('role_id', $userRole)
-                                        ->where('submenu_id', $menuSubId)
-                                        ->first();
-                    if (!$accessSub) {
-                        return redirect()->route('user.profile')->with([
-                            'response' => [
-                                'success' => false,
-                                'title' => 'Eror',
-                                'message' => 'Anda Tidak Memiliki Akses!',
-                            ],
-                        ]);
-                    }                  
-                } else {
-                    return redirect()->route('user.profile')->with([
-                        'response' => [
-                            'success' => false,
-                            'title' => 'Eror',
-                            'message' => 'URL tidak ditemukan!',
-                        ],
-                    ]);
-                }
-            //!Check Access
-            // Check Subs Child Access
-                $requestedUrl = $request->path();       
-                $routes = Route::getRoutes();
-                $matchedRouteName = null;
-                        
-                foreach ($routes as $route) {
-                    if ($route->uri() == $requestedUrl) {
-                        // Jika cocok, simpan nama rute dan keluar dari loop
-                        $matchedRouteName = $route->getName();
-                        break;
-                    }
-                }
+        // Ambil user_id setelah karakter '_'
+        $userId = Str::afterLast($referenceNumber, '_');
 
-                if ($matchedRouteName) {
-                $url            = $matchedRouteName;
-                $menuChildSub   = MenuSubsChild::where('url', $url)->first();         
-                $userRole       = session('user_role');
-                $accChildSub    = AccessSubChild::where('role_id', $userRole)
-                                ->where('childsubmenu_id', $menuChildSub->id)
-                                ->first();
-
-                if (!$accChildSub) {
-                    return redirect()->route('user.profile')->with([
-                        'response' => [
-                            'success' => false,
-                            'title' => 'Eror',
-                            'message' => 'Anda Tidak Memiliki Akses!',
-                        ],
-                    ]);
-                }       
-                } else {
-                return redirect()->route('user.profile')->with([
-                    'response' => [
-                        'success' => false,
-                        'title' => 'Eror',
-                        'message' => 'Anda Tidak Memiliki Akses!',
-                    ],
-                ]);
-                }
-            //! Check Subs Child Access
-
-            $user = Auth::user();
-            if (!$user) {
-            
-                return redirect('/login');
-            }
-
-            $accessMenus = AccessMenu::where('user_id', $user->role)->pluck('menu_id');
-            $accessSubmenus = AccessSub::where('role_id', $user->role)->pluck('submenu_id');
-            $accessChildren = AccessSubChild::where('role_id', $user->role)->pluck('childsubmenu_id');
-        
-            // Mengambil data berdasarkan hak akses
-            $menus = Menu::whereIn('id', $accessMenus)->get();
-            $subMenus = MenuSub::whereIn('id', $accessSubmenus)->get();
-            $childSubMenus = MenuSubsChild::whereIn('id', $accessChildren)->get();
-            $roleData = UserRole::where('id', $user->role)->first();
-        //!System
-
-        $invoices               = Invoice::with('customer')->whereDate('created_at', '>=', Carbon::now()->startOfYear())->whereDate('created_at', '<=', Carbon::today())->get();
-        $invoicesToday          = Invoice::with('customer')->whereDate('created_at', Carbon::today())->get();
-        $invoicesYesterday      = Invoice::with('customer')->whereDate('created_at', Carbon::yesterday())->get();
-        $totalAmount            = Invoice::with('customer')->whereBetween('created_at', [Carbon::now()->startOfYear(), Carbon::today()])->sum('total_amount');
-        $totalAmountYest        = Invoice::with('customer')->whereDate('created_at', '<=', Carbon::yesterday())->sum('total_amount');
-        $invoicesDueToday       = Invoice::with('customer')->whereDate('due_date', '<=', Carbon::today())->where('status', '!=', 2)->where(function ($query) {$query->where('total_amount', '>', 0)->orWhere('panjar_amount', '>', 0);})->get();
-        $invoicesDueYesterday   = Invoice::with('customer')->whereDate('due_date', '<=', Carbon::yesterday())->where('status', '!=', 2)->where(function ($query) {$query->where('total_amount', '>', 0)->orWhere('panjar_amount', '>', 0);})->get();
-        $totalUnAmount          = Invoice::with('customer')->whereDate('created_at', '<=', Carbon::today())->whereRaw('(total_amount > panjar_amount)')->selectRaw('SUM(total_amount - panjar_amount) as total_unamount')->first()->total_unamount;
-        $customers              = Customer::orderBy('name', 'asc')->get();
-        $totalUnAmountYest      = Invoice::with('customer')->whereDate('created_at', '<=', Carbon::yesterday())->where('status', '!=', 2)->selectRaw('SUM(total_amount - panjar_amount) as total_unamount')->first()->total_unamount;
-
-
-        $totalInvoices          = $invoices->count();
-        $totalInvToday          = $invoicesToday->count();
-        $totalInvYesterday      = $invoicesYesterday->count();
-        $totalInvDueToday       = $invoicesDueToday->count();
-        $totalInvDueYesterday   = $invoicesDueYesterday->count();
-        $totalDueToday          = $invoicesDueToday->sum(function ($invoice) {return $invoice->total_amount - $invoice->panjar_amount;});
-        $totalDueYesterday      = $invoicesDueYesterday->sum(function ($invoice) {return $invoice->total_amount - $invoice->panjar_amount;});                
-
-        $percentageIncrease     = 0;
-
-        if ($totalInvYesterday > 0) {
-            $percentageIncrease = (($totalInvToday - $totalInvYesterday) / $totalInvYesterday) * 100;
+        // Cek apakah user dengan ID tersebut ada
+        $user = User::find($userId);  // Mencari berdasarkan user_id
+        // Jika user tidak ditemukan, cari berdasarkan old_id
+        if (!$user) {
+            $user = User::where('old_id', $userId)->first();  // Mencari berdasarkan old_id
         }
+        app()->setLocale('id');
+      
+        $formattedDate = Carbon::parse($transaction->transaction_date)->isoFormat('MMMM YYYY');
 
-        $percentageDue          = 0;
-        if ($totalInvDueYesterday > 0) {
-            $percentageDue       = (($totalDueToday - $totalDueYesterday) / $totalDueYesterday) * 100;
-        }
-        
-        $totalPercentage        = 0;
-        if ($totalInvDueYesterday > 0) {
-            $totalPercentage       = (($totalAmount - $totalAmountYest) / $totalAmountYest) * 100;
-        }
-        
-        $unTotalPercentage        = 0;
-        if ($totalUnAmountYest > 0) {
-            $unTotalPercentage       = (($totalUnAmount - $totalUnAmountYest) / $totalUnAmountYest) * 100;
-        }
-        
+
        
 
-        $additionalData = [
-            'title'                     => 'Invoice',
-            'subtitle'                  => 'List',
-            'user'                      => $user,
-            'role'                      => $roleData,
-            'menus'                     => $menus,
-            'subMenus'                  => $subMenus,
-            'childSubMenus'             => $childSubMenus,
-            'customers'                 => $customers,
-            'invoices'                  => $invoices,
-            'totalInvoices'             => $totalInvoices,
-            'totalInvoicesToday'        => $totalInvToday,
-            'totalInvoicesYesterday'    => $totalInvYesterday,
-            'percentageIncrease'        => $percentageIncrease,
-            'totalInvDueToday'          => $totalInvDueToday,
-            'DueToday'                  => $totalDueToday,
-            'percentageDue'             => $percentageDue,
-            'totalAmount'               => $totalAmount,
-            'totalPercentage'           => $totalPercentage,
-            'totalUnAmount'             => $totalUnAmount,
-            'unTotalPercentage'         => $unTotalPercentage,
-        ];
-    
-        return view('Konten/Invoice/invoicelist', $additionalData);        
+        // Menampilkan data invoice dan tanggal pembayaran (jika ada)
+        return view('Konten/Invoice/slip', [            
+            'formattedDate' => $formattedDate,
+            'user'          => $user,
+            'transaction'   => $transaction,
+        ]);
     }
 
-    public function showProject(Request $request)
-    {
-        //System
-            //Check Access
-            $requestedUrl = $request->path();      
-            $urlParts = explode('/', $requestedUrl);
-            $urlPart = $urlParts[0]; // Ambil bagian pertama dari URL    
-            $menuSub = MenuSub::where('url', $urlPart)->first();
-            
-            if ($menuSub) {
-                $menuSubId = $menuSub->id;
-                $userRole = session('user_role');
-                $accessSub = AccessSub::where('role_id', $userRole)
-                                        ->where('submenu_id', $menuSubId)
-                                        ->first();
-                if (!$accessSub) {
-                    return redirect()->route('user.profile')->with([
-                        'response' => [
-                            'success' => false,
-                            'title' => 'Eror',
-                            'message' => 'Anda Tidak Memiliki Akses!',
-                        ],
-                    ]);
-                }                  
-            } else {
-                return redirect()->route('user.profile')->with([
-                    'response' => [
-                        'success' => false,
-                        'title' => 'Eror',
-                        'message' => 'URL tidak ditemukan!',
-                    ],
-                ]);
-            }
-            //!Check Access
-            // Check Subs Child Access
-            $requestedUrl = $request->path();       
-            $routes = Route::getRoutes();
-            $matchedRouteName = null;
-                    
-            foreach ($routes as $route) {
-                if ($route->uri() == $requestedUrl) {
-                    // Jika cocok, simpan nama rute dan keluar dari loop
-                    $matchedRouteName = $route->getName();
-                    break;
-                }
-            }
-        
-            if ($matchedRouteName) {
-                $url = $matchedRouteName;
-                $menuChildSub = MenuSubsChild::where('url', $url)->first();         
-                $userRole = session('user_role');
-                $accChildSub = AccessSubChild::where('role_id', $userRole)
-                                ->where('childsubmenu_id', $menuChildSub->id)
-                                ->first();
-        
-                if (!$accChildSub) {
-                    return redirect()->route('user.profile')->with([
-                        'response' => [
-                            'success' => false,
-                            'title' => 'Eror',
-                            'message' => 'Anda Tidak Memiliki Akses!',
-                        ],
-                    ]);
-                }       
-            } else {
-                return redirect()->route('user.profile')->with([
-                    'response' => [
-                        'success' => false,
-                        'title' => 'Eror',
-                        'message' => 'Anda Tidak Memiliki Akses!',
-                    ],
-                ]);
-            }
-            //! Check Subs Child Access
-        
-            $user = Auth::user();
-            if (!$user) {
-                return redirect('/login');
-            }
-        
-            $accessMenus = AccessMenu::where('user_id', $user->role)->pluck('menu_id');
-            $accessSubmenus = AccessSub::where('role_id', $user->role)->pluck('submenu_id');
-            $accessChildren = AccessSubChild::where('role_id', $user->role)->pluck('childsubmenu_id');
-        
-            // Mengambil data berdasarkan hak akses
-            $menus = Menu::whereIn('id', $accessMenus)->get();
-            $subMenus = MenuSub::whereIn('id', $accessSubmenus)->get();
-            $childSubMenus = MenuSubsChild::whereIn('id', $accessChildren)->get();
-            $roleData = UserRole::where('id', $user->role)->first();
-        //!System
-    
-        // Cek apakah ada query parameters invoiceNumber dan customerUuid
-        $invoiceNumber = $request->query('invoiceNumber');
-        $customerUuid = $request->query('customerUuid');
-    
-        if ($invoiceNumber && $customerUuid) {
-            $invoice            = Invoice::where('invoice_number', $invoiceNumber)->first();
-            $ProjectDetail      = ProjectDetail::where('invoice_number', $invoiceNumber)->first();
-            $projectDetails     = ProjectDetail::where('invoice_number', $invoiceNumber)->get();
-            $totalAmount        = intval($invoice->total_amount); 
-            $panjar_amount      = intval($invoice->panjar_amount); 
-            $belanjaBahan       = ProjectDetail::where('invoice_number', $invoiceNumber)
-                                ->where('type', 1)
-                                ->sum('jumlah');
-            $upahProject        = ProjectDetail::where('invoice_number', $invoiceNumber)
-                                ->where('type', 2)
-                                ->sum('jumlah');
 
-            $belanjaBahan       = intval($belanjaBahan);
-            $upahProject        = intval($upahProject);
-            // dd($totalAmount);
-            $additionalData = [
-                'title' => 'Project Detail',
-                'subtitle' => 'Invoice Detail',
-                'user' => $user,
-                'role' => $roleData,
-                'menus' => $menus,
-                'subMenus' => $subMenus,
-                'childSubMenus' => $childSubMenus,
-                'invoiceNumber' => $invoiceNumber,
-                'customerUuid' => $customerUuid,
-                'invoice' => $invoice,
-                'ProjectDetail' => $ProjectDetail,
-                'projectDetails' => $projectDetails,
-                'totalAmount' => $totalAmount,
-                'panjar_amount' => $panjar_amount,
-                'belanjaBahan' => $belanjaBahan,
-                'upahProject' => $upahProject,
-            ];
-            return view('Konten/Invoice/projectDetail', $additionalData);
-        } else {
-            // Jika tidak ada query parameters, kirim ke view default
-            $additionalData = [
-                'title' => 'Project',
-                'subtitle' => 'List',
-                'user' => $user,
-                'role' => $roleData,
-                'menus' => $menus,
-                'subMenus' => $subMenus,
-                'childSubMenus' => $childSubMenus,
-            ];
-            return view('Konten/Invoice/project', $additionalData);        
-        }
-    }
+  
+
+  
     
-    public function addItem(Request $request)
-    {
-        //System
-        //Check Access
-        $requestedUrl = $request->path();
-        $urlParts = explode('/', $requestedUrl);
-        $urlPart = $urlParts[0]; // Ambil bagian pertama dari URL    
-        $menuSub = MenuSub::where('url', $urlPart)->first();
-                    
-        if ($menuSub) {
-            $menuSubId = $menuSub->id;
-            $userRole = session('user_role');
-            $accessSub = AccessSub::where('role_id', $userRole)
-                                  ->where('submenu_id', $menuSubId)
-                                  ->first();
-            if (!$accessSub) {
-                return redirect()->route('user.profile')->with([
-                    'response' => [
-                        'success' => false,
-                        'title' => 'Eror',
-                        'message' => 'Anda Tidak Memiliki Akses!',
-                    ],
-                ]);
-            }                  
-        } else {
-            return redirect()->route('user.profile')->with([
-                'response' => [
-                    'success' => false,
-                    'title' => 'Eror',
-                    'message' => 'URL tidak ditemukan!',
-                ],
-            ]);
-        }
-    
-        // Check Subs Child Access
-        $requestedUrl = $request->path();
-        $routes = Route::getRoutes();
-        $matchedRouteName = null;
-                            
-        foreach ($routes as $route) {
-            if ($route->uri() == $requestedUrl) {
-                $matchedRouteName = $route->getName();
-                break;
-            }
-        }
-    
-        if ($matchedRouteName) {
-            $url = $matchedRouteName;
-            $menuChildSub = MenuSubsChild::where('url', $url)->first();
-            $userRole = session('user_role');
-            $accChildSub = AccessSubChild::where('role_id', $userRole)
-                                         ->where('childsubmenu_id', $menuChildSub->id)
-                                         ->first();
-    
-            if (!$accChildSub) {
-                return redirect()->route('user.profile')->with([
-                    'response' => [
-                        'success' => false,
-                        'title' => 'Eror',
-                        'message' => 'Anda Tidak Memiliki Akses!',
-                    ],
-                ]);
-            }
-        } else {
-            return redirect()->route('user.profile')->with([
-                'response' => [
-                    'success' => false,
-                    'title' => 'Eror',
-                    'message' => 'Anda Tidak Memiliki Akses!',
-                ],
-            ]);
-        }
-    
-        $user = Auth::user();
-        if (!$user) {
-            return redirect('/login');
-        }
-    
-        $accessMenus = AccessMenu::where('user_id', $user->role)->pluck('menu_id');
-        $accessSubmenus = AccessSub::where('role_id', $user->role)->pluck('submenu_id');
-        $accessChildren = AccessSubChild::where('role_id', $user->role)->pluck('childsubmenu_id');
-            
-        // Mengambil data berdasarkan hak akses
-        $menus = Menu::whereIn('id', $accessMenus)->get();
-        $subMenus = MenuSub::whereIn('id', $accessSubmenus)->get();
-        $childSubMenus = MenuSubsChild::whereIn('id', $accessChildren)->get();
-        $roleData = UserRole::where('id', $user->role)->first();
-        //System
-    
-        $invoiceNumber = $request->query('invoiceNumber');
-        $customerUuid = $request->query('customerUuid');
-        
-        $customer = Customer::where('uuid', $customerUuid)->first();
-        $invoice = Invoice::where('invoice_number', $invoiceNumber)->first();
-        $checkItemInvoice = ItemInvoice::where('invoice_id', $invoiceNumber)->first();
-        $itemInvoice = ItemInvoice::where('invoice_id', $invoiceNumber)->get();
-        $invoiceData = Invoice::where('invoice_number', $invoiceNumber)->get();
-        $transaction = FinancialTransaction::where('reference_number', $invoiceNumber)->get();
-        $transdetil = FinancialTransaction::all();
-        $products = Product::all();
-        $projectDetails = ProjectDetail::where('invoice_number', $invoiceNumber)->get();
-    
-        if (!$customer || !$invoice) {
-            return redirect()->route('invoice.list')->with('response', [
-                'success' => false,
-                'message' => (!$customer ? 'Pelanggan' : 'Invoice') . ' tidak ditemukan.',
-            ]);
-        }
-    
-        $total_amount = $invoice->total_amount - $invoice->panjar_amount;
-        $panjar_amount = $invoice->panjar_amount;
-        $dueDate = $invoice->due_date;
-        $created_at = $invoice->created_at;
-    
-        $formatDueDate = Carbon::createFromFormat('Y-m-d H:i:s', $dueDate)->format('Y-m-d');
-        $formatCreated_at = Carbon::createFromFormat('Y-m-d H:i:s', $created_at)->format('Y-m-d');
-        $format_amount = "Rp. " . number_format($total_amount, 0);
-        $format_panjar = "Rp. " . number_format($panjar_amount, 0);
-        $subtotal = $itemInvoice->sum(function ($item) { return $item->harga_satuan * $item->qty * $item->ukuran; });
-        $discount = $itemInvoice->sum(function ($item) { return $item->discount; });
-        $format_subtotal = "Rp. " . number_format($subtotal, 0);
-        $format_discount = "Rp. " . number_format($discount, 0);
-        $firstItem = ItemInvoice::where('invoice_id', $invoiceNumber)->first();
-    
-        $laba = $panjar_amount - $projectDetails->sum('jumlah');
-        $format_laba = "Rp. " . number_format($laba, 0);
-    
-        if ($firstItem) {
-            $tax = $firstItem->tax . "%";
-        } else {
-            $tax = "0%";
-        }
-    
-        $additionalData = [
-            'title'             => 'Add Item Invoice #' . $invoice->invoice_number,
-            'subtitle'          => 'Invoice',
-            'user'              => $user,
-            'role'              => $roleData,
-            'menus'             => $menus,
-            'subMenus'          => $subMenus,
-            'childSubMenus'     => $childSubMenus,
-            'invoiceNumber'     => $invoiceNumber,
-            'customerUuid'      => $customerUuid,
-            'created_at'        => $formatCreated_at,
-            'dueDate'           => $formatDueDate,
-            'customerData'      => $customer,
-            'invoiceData'       => $invoice,
-            'invoices'          => $invoiceData,
-            'checkItemInvoice'  => $checkItemInvoice,
-            'itemInvoice'       => $itemInvoice,
-            'transactions'      => $transaction,
-            'transdetil'        => $transdetil,
-            'total_amount'      => $format_amount,
-            'note'              => $invoice->additional_notes,
-            'projectDetails'    => $projectDetails,
-            'subtotal'          => $format_subtotal,
-            'discount'          => $format_discount,
-            'panjar'            => $format_panjar,
-            'tax'               => $tax,
-            'message'           => 0, // Ubah sesuai dengan kondisi atau logika Anda
-            'messageText'       => 'Pesan Anda di sini', // Ubah sesuai dengan pesan yang ingin ditampilkan
-            'laba'              => $format_laba,
-        ];
-    
-        return view('Konten/Invoice/addItem', $additionalData);
-    }
+   
     
     public function projectDetailsStore (Request $request)
     {
@@ -1264,524 +1678,16 @@ class InvoiceController extends Controller
     }
     
 
-    public function editItem(Request $request)
-    {
-        //System
-            //Check Access
-                $requestedUrl   = $request->path();      
-                $urlParts       = explode('/', $requestedUrl);
-                $urlPart        = $urlParts[0]; // Ambil bagian pertama dari URL    
-                $menuSub        = MenuSub::where('url', $urlPart)->first();
-                
-                if ($menuSub) {
-                
-                    $menuSubId = $menuSub->id;
-                    $userRole = session('user_role');
-                    $accessSub = AccessSub::where('role_id', $userRole)
-                                        ->where('submenu_id', $menuSubId)
-                                        ->first();
-                    if (!$accessSub) {
-                        return redirect()->route('user.profile')->with([
-                            'response' => [
-                                'success' => false,
-                                'title' => 'Eror',
-                                'message' => 'Anda Tidak Memiliki Akses!',
-                            ],
-                        ]);
-                    }                  
-                } else {
-                    return redirect()->route('user.profile')->with([
-                        'response' => [
-                            'success' => false,
-                            'title' => 'Eror',
-                            'message' => 'URL tidak ditemukan!',
-                        ],
-                    ]);
-                }
-            //!Check Access
-            // Check Subs Child Access
-                $requestedUrl = $request->path();       
-                $routes = Route::getRoutes();
-                $matchedRouteName = null;
-                        
-                foreach ($routes as $route) {
-                    if ($route->uri() == $requestedUrl) {
-                        // Jika cocok, simpan nama rute dan keluar dari loop
-                        $matchedRouteName = $route->getName();
-                        break;
-                    }
-                }
-
-                if ($matchedRouteName) {
-                $url            = $matchedRouteName;
-                $menuChildSub   = MenuSubsChild::where('url', $url)->first();         
-                $userRole       = session('user_role');
-                $accChildSub    = AccessSubChild::where('role_id', $userRole)
-                                ->where('childsubmenu_id', $menuChildSub->id)
-                                ->first();
-
-                if (!$accChildSub) {
-                    return redirect()->route('user.profile')->with([
-                        'response' => [
-                            'success' => false,
-                            'title' => 'Eror',
-                            'message' => 'Anda Tidak Memiliki Akses!',
-                        ],
-                    ]);
-                }       
-                } else {
-                return redirect()->route('user.profile')->with([
-                    'response' => [
-                        'success' => false,
-                        'title' => 'Eror',
-                        'message' => 'Anda Tidak Memiliki Akses!',
-                    ],
-                ]);
-                }
-            //! Check Subs Child Access
-
-            $user = Auth::user();
-            if (!$user) {
-            
-                return redirect('/login');
-            }
-
-            $accessMenus = AccessMenu::where('user_id', $user->role)->pluck('menu_id');
-            $accessSubmenus = AccessSub::where('role_id', $user->role)->pluck('submenu_id');
-            $accessChildren = AccessSubChild::where('role_id', $user->role)->pluck('childsubmenu_id');
-        
-            // Mengambil data berdasarkan hak akses
-            $menus = Menu::whereIn('id', $accessMenus)->get();
-            $subMenus = MenuSub::whereIn('id', $accessSubmenus)->get();
-            $childSubMenus = MenuSubsChild::whereIn('id', $accessChildren)->get();
-            $roleData = UserRole::where('id', $user->role)->first();
-        //!System
-        
-        $invoiceNumber              = $request->query('invoiceNumber');
-        $itemId                     = $request->query('itemId');
-        
-        $itemInvoice                = ItemInvoice::where('id', $itemId)->first(); 
-        if (!$itemInvoice) {
-            return redirect()->route('invoice.list')->with('response', [
-                'success' => false,
-                'message' => (!$itemInvoice ? 'Item' : 'Invoice') . ' tidak ditemukan.',
-            ]);
-        }
-
-        $invoice                    = Invoice::where('invoice_number', $invoiceNumber)->first();       
-        $customerUuid               = $invoice->customer_uuid;
-        // dd($itemInvoice);
-        $invoiceData                = Invoice::where('invoice_number', $invoiceNumber)->get();
-        $transaction                = FinancialTransaction::where('reference_number', $invoiceNumber)->get();
-        $transdetil                 = FinancialTransaction::all();
-        $products                   = Product::all();
-
-      
-
-
-        $additionalData = [
-            'title'             => 'Edit Item #' . $itemId,
-            'subtitle'          => 'Invoice',
-            'user'              => $user,
-            'role'              => $roleData,
-            'menus'             => $menus,
-            'subMenus'          => $subMenus,
-            'childSubMenus'     => $childSubMenus,
-            'invoiceNumber'     => $invoiceNumber,
-            'itemId'            => $itemId,
-            'customerUuid'      => $customerUuid,
-            // 'created_at'        => $formatCreated_at,
-            // 'dueDate'           => $formatDueDate,
-            // 'customerData'      => $customer,
-
-            
-            'invoiceData'   => $invoice,
-            // 'invoices'      => $invoiceData,
-            'itemInvoice'   => $itemInvoice,
-            'transactions'  => $transaction,
-            // 'transdetil'    => $transdetil,
-            // 'total_amount'  => $format_amount,
-            // 'note'          => $invoice->additional_notes,
-            // 'products'      => $products,
-            // 'subtotal'      => $format_subtotal,
-            // 'discount'      => $format_discount,
-            // 'panjar'        => $format_panjar,
-            // 'tax'           => $tax,
-            // 'message'       => 0, // Ubah sesuai dengan kondisi atau logika Anda
-            // 'messageText' => 'Pesan Anda di sini', // Ubah sesuai dengan pesan yang ingin ditampilkan
-        ];
-
-        return view('Konten/Invoice/editItem', $additionalData);        
-    }
+   
 //!View
 
-    public function store(Request $request)
-    {
-        try {
-            // Validate the request
-            $request->validate([
-                'customer_uuid' => 'required',
-                'invoiceName' => 'required',
-                'type' => 'required',
-                // Add other validation rules as needed
-            ]);
-
-            // Check if the customer exists based on the provided UUID
-            $customer = Customer::where('uuid', $request->input('customer_uuid'))->first();
-            // dd($customer->name);
-            if (!$customer) {
-                // Handle the error, maybe redirect the user or show an error message
-                return redirect()->back()->with('error', 'Customer not found.');
-            }
-
-            // Create a new invoice number
-            $prefix = ($request->input('type') == 'Sales') ? 'S' : 'P';
-            $invoiceNumber = $prefix . (Invoice::max('id') + 1000);
-
-            // Set total_amount default to 0
-            $totalAmount = 0;
-
-            // Set due_date one week from the invoice creation date
-            $dueDate = now()->addWeek();
-
-            // Create an instance of the Invoice model
-            $invoice = new Invoice([
-                'customer_uuid' => $request->input('customer_uuid'),
-                'invoice_number' => $invoiceNumber,
-                'invoice_name' => $request->input('invoiceName'),
-                'type' => $request->input('type'),
-                'status' => '0',
-                'total_amount' => $totalAmount,
-                'due_date' => $dueDate,
-                'payment_method' => '0',
-                'additional_notes' => 'Mohon diperhatikan, kami tidak menyediakan layanan tukar atau pengembalian. Kami berharap produk ini memenuhi harapan Anda. Selamat menikmati pembelian Anda!',
-            ]);
-
-            $invoice->save();
-            $customerUuid                   = $request->input('customer_uuid');
-
-            $user                           = Auth::user();
-            $device                         = Agent::device();
-            $platform                       = Agent::platform();
-            $browser                        = Agent::browser();
-
-            $userActivity                   = new UserActivity();
-            $userActivity->user_id          = $user->id;
-            $userActivity->activity         = "Tambah Invoice: #$invoiceNumber";
-            $userActivity->ip_address       = $request->ip();
-            $userActivity->device_info      = "$device $platform $browser";
-            $userActivity->description      = "Invoice: #$invoiceNumber, Customer : $customer->name Dibuat";
-            $userActivity->save();
-            
-            $response = [
-                'success' => true,
-                'title' => 'Berhasil',
-                'message' => 'Invoice Berhasil Dibuat, Silahkan Tambahkan Item'
-            ];
     
-            return redirect()
-                ->to('invoice/add?invoiceNumber=' . $invoiceNumber . '&customerUuid=' . $customerUuid)
-                ->with('response', $response);
-        } catch (ValidationException $e) {
-            $errors = $e->validator->errors()->all();
-            $response = [
-                'success' => false,
-                'title' => 'Error',
-                'message' => implode(', ', $errors),
-            ];
-            return back()->with('response', $response)->withInput();
-        }
-    }
    
-    public function itemStore(Request $request)
-    {
-        // dd($request->all());
-        $validatedData = validator($request->all(), [
-            'kode_barang'       => 'required|string',
-            'barang'            => 'required|string',
-            'deskripsi'         => 'required|string',
-            'ukurana'           => 'required|string',
-            'ukuranb'           => 'required|string',
-            'qty'               => 'required|integer',
-            'harga_satuan'      => 'required',
-            'discount'          => 'required',
-            'tax'               => 'required|numeric',
-            'invoice_id'        => 'required|string',
-        ]);
-
-        // If validation fails, throw an exception
-        if ($validatedData->fails()) {
-            throw new \Exception($validatedData->errors()->first());
-        }
-
-        $invoiceNumber = $request->input('invoice_id');
-        $customerUuid = $request->input('uuid');
-
-        try {         
     
-            \DB::beginTransaction();
-    
-            try {
-                $hargaSatuan    = $this->cleanNumericInput($request->input('harga_satuan'));
-                $discount       = $this->cleanNumericInput($request->input('discount'));
-                $ukuranaInput           = $this->bulatkanUkuran($request->input('ukurana'));
-                $ukuranbInput           = $this->bulatkanUkuran($request->input('ukuranb'));
-    
-                $volume = ($ukuranaInput / 100) * ($ukuranbInput / 100);
-    
-                $item = new ItemInvoice([
-                    'kode_barang'   => $request->input('kode_barang'),
-                    'barang'        => $request->input('barang'),
-                    'deskripsi'     => $request->input('deskripsi'),
-                    'ukuran'        => $volume,
-                    'ukurana'       => $request->input('ukurana'),
-                    'ukuranb'       => $request->input('ukuranb'),
-                    'bulata'        => $request->input('ukurana'),
-                    'bulatb'        => $request->input('ukuranb'),
-                    'qty'           => $request->input('qty'),
-                    'harga_satuan'  => $hargaSatuan,
-                    'discount'      => $discount,
-                    'tax'           => $this->cleanNumericInput($request->input('tax')),
-                    'invoice_id'    => $request->input('invoice_id'),
-                ]);
-                // dd($item);
-    
-                $item->save();
-    
-                // Update total amount in the associated invoice
-                $invoice = Invoice::where('invoice_number', $request->input('invoice_id'))->first();
-    
-                if (!$invoice) {
-                    throw new \Exception('Invoice not found.');
-                }
-                
-                $totalAmountWithTax = 0;
-                
-                // Ambil semua item invoice yang terkait dengan invoice
-                $items = ItemInvoice::where('invoice_id', $request->input('invoice_id'))->get();
-                
 
+  
 
-                foreach ($items as $item) {
-                    // Hitung subtotal untuk setiap item, termasuk pajak
-                    $subtotal = (($item->harga_satuan * $item->qty * $item->ukuran - $item->discount ) * ($item->tax / 100)) + (($item->harga_satuan * $item->qty * $item->ukuran) - $item->discount);
-                    $totalAmountWithTax += $subtotal;
-                }
-                
-                if ($invoice->status == 2) {                   
-                    $invoice->status = 1;
-                    $invoice->total_amount = $totalAmountWithTax;
-                    $invoice->save();
-                } else {
-                    $invoice->total_amount = $totalAmountWithTax;                    
-                    $invoice->save();
-                }
-                    
-                $user                           = Auth::user();
-                $device                         = Agent::device();
-                $platform                       = Agent::platform();
-                $browser                        = Agent::browser();
-
-                $userActivity                   = new UserActivity();
-                $userActivity->user_id          = $user->id;
-                $userActivity->activity         = "Tambah Item #$item->id";
-                $userActivity->ip_address       = $request->ip();
-                $userActivity->device_info      = "$device $platform $browser";
-                $userActivity->description      = "Item #$item->id ke Invoice #$invoiceNumber Ditambah";
-                $userActivity->save();
-                \DB::commit();
-    
-                $response = [
-                    'success' => true,
-                    'title' => 'Berhasil',
-                    'message' => 'Item Berhasil Ditambahkan'
-                ];            
-    
-                $url = url("/invoice/add?invoiceNumber=$invoiceNumber&customerUuid=$customerUuid");
-    
-                return redirect($url)->with('response', $response);
-            } catch (\Exception $e) {
-                \DB::rollBack();
-                return response()->json(['success' => false, 'message' => 'Failed to create item', 'error' => $e->getMessage()], 500);
-            }
-        } catch (\Exception $e) {
-            return response()->json(['success' => false, 'message' => 'Failed to create item', 'error' => $e->getMessage()], 500);
-        }
-    }
-
-    public function deleteItem(Request $request)
-    {
-        try {
-            $itemId = $request->input('itemId');
-
-            if (!$itemId) {
-                throw new \Exception('Item not found');
-            }
-
-            DB::beginTransaction();
-
-            $item = ItemInvoice::find($itemId);
-
-            if (!$item) {
-                throw new \Exception('Item not found');
-            }
-
-            $item->delete();
-
-            $invoiceId = $item->invoice_id;
-            $remainingItems = ItemInvoice::where('invoice_id', $invoiceId)->get();
-
-            $totalAmount = 0;
-            foreach ($remainingItems as $remainingItem) {
-                $taxMultiplier = $remainingItem->tax / 100;
-                $taxAmount = ($taxMultiplier != 0) ? $remainingItem->harga_satuan * $remainingItem->qty * $remainingItem->ukuran * $taxMultiplier : 0;
-                $subtotal = ($remainingItem->harga_satuan * $remainingItem->qty * $remainingItem->ukuran) - $remainingItem->discount + $taxAmount;
-
-                $totalAmount += $subtotal;
-            }
-
-            $invoice = Invoice::where('invoice_number', $invoiceId)->first();
-
-            if (!$invoice) {
-                throw new \Exception('Invoice not found');
-            }
-
-            $invoice->total_amount = $totalAmount;
-            $invoice->save();
-
-            $user                           = Auth::user();
-            $device                         = Agent::device();
-            $platform                       = Agent::platform();
-            $browser                        = Agent::browser();
-
-            $userActivity                   = new UserActivity();
-            $userActivity->user_id          = $user->id;
-            $userActivity->activity         = "Hapus Item: #$itemId";
-            $userActivity->ip_address       = $request->ip();
-            $userActivity->device_info      = "$device $platform $browser";
-            $userActivity->description      = "Item: #$itemId, Invoice : $invoiceId Dihapus";
-            $userActivity->save();
-
-            DB::commit(); // Commit the transaction
-
-            $response = [
-                'success' => true,
-                'title' => 'Berhasil',
-                'message' => 'Item Berhasil Dihapus'
-            ];
-
-            return redirect()->back()->with('response', $response);
-        } catch (\Exception $e) {
-            DB::rollBack(); // Rollback the transaction in case of an error
-
-            $errorMessage = $e->getMessage();
-
-            return redirect()->back()->with('error', $errorMessage);
-        }
-    }
-
-    public function updateItem(Request $request)
-    {
-        DB::beginTransaction();
-
-        try {
-            $request->validate([
-                'id' => 'required',
-            ]);
-            
-            $item                   = ItemInvoice::findOrFail($request->id);
-
-            $oldHargaSatuan         = $item->harga_satuan;
-            $oldQty                 = $item->qty;
-            $oldDiscount            = $item->discount;
-            $oldTax                 = $item->tax;
-            $oldInvoiceId           = $item->invoice_id;
-
-            $hargaSatuan            = $this->cleanNumericInput($request->input('harga_satuan'));            
-            $discount               = $this->cleanNumericInput($request->input('discount'));
-            $tax                    = $this->cleanNumericInput($request->input('tax'));
-            $ukuranaInput           = $this->bulatkanUkuran($request->input('ukurana'));
-            $ukuranbInput           = $this->bulatkanUkuran($request->input('ukuranb'));
-
-            $volume = ($ukuranaInput / 100) * ($ukuranbInput / 100);
-            $item->fill([
-                'kode_barang'       => $request->input('kode_barang'),
-                'barang'            => $request->input('barang'),
-                'deskripsi'         => $request->input('deskripsi'),
-                'bulata'            => $request->input('ukurana'),
-                'ukuran'            => $volume,
-                'bulatb'            => $request->input('ukuranb'),
-                'ukurana'           => $request->input('ukurana'),
-                'ukuranb'           => $request->input('ukuranb'),
-                'qty'               => $request->input('qty'),
-                'harga_satuan'      => $hargaSatuan,
-                'discount'          => $discount,
-                'tax'               => $tax,
-            ]);
-
-            $item->save();
-
-            $remainingItems = ItemInvoice::where('invoice_id', $item->invoice_id)->get();
-
-            $totalAmount = 0;
-
-            foreach ($remainingItems as $remainingItem) {
-                $taxMultiplier = $remainingItem->tax / 100;
-                $taxAmount = ($taxMultiplier != 0) ? $remainingItem->harga_satuan * $remainingItem->qty * $remainingItem->ukuran * $taxMultiplier : 0;
-
-                // Calculate subtotal for each item
-                $subtotal = ($remainingItem->harga_satuan * $remainingItem->qty * $remainingItem->ukuran) - $remainingItem->discount + $taxAmount;
-
-                $totalAmount += $subtotal;
-            }
-
-            $invoice = Invoice::where('invoice_number', $item->invoice_id)->first();
-
-            if (!$invoice) {
-                throw new \Exception('Invoice not found');
-            }
-
-            $invoice->total_amount = $totalAmount;
-            $invoice->save();
-
-            $user                           = Auth::user();
-            $device                         = Agent::device();
-            $platform                       = Agent::platform();
-            $browser                        = Agent::browser();
-
-            $userActivity                   = new UserActivity();
-            $userActivity->user_id          = $user->id;
-            $userActivity->activity         = "Edit Item: #$item->id";
-            $userActivity->ip_address       = $request->ip();
-            $userActivity->device_info      = "$device $platform $browser";
-            $userActivity->description      = "Item: #$item->id, Invoice : $item->invoice_id Diedit";
-            $userActivity->save();
-
-            DB::commit();
-
-            $response = [
-                'success' => true,
-                'title' => 'Berhasil',
-                'message' => 'Item Berhasil Diupdate'
-            ];
-
-            $invoiceNumber  = $request->input('invoice_id');
-            $customerUuid   = $request->input('uuid');
-            return redirect()->back()->with('response', $response);
-
-        } catch (\Exception $e) {
-            // Rollback transaksi
-            DB::rollBack();
-
-            $response = [
-                'success' => false,
-                'title' => 'Gagal',
-                'message' => 'Item Gagal Diupdate: ' . $e->getMessage()
-            ];
-            
-            return redirect()->back()->with('response', $response);
-        }
-    }
+  
 
     public function updateInvoiceDates(Request $request)
     {
@@ -1828,208 +1734,9 @@ class InvoiceController extends Controller
         }
     }
 
-    public function deleteInvoice(Request $request)
-    {
-        $invoiceNumber = $request->input('invoiceNumber');
-     
-        try {
-            $deletedItemCount = ItemInvoice::where('invoice_id', $invoiceNumber)->delete();
-            $deletedInvoiceCount = Invoice::where('invoice_number', $invoiceNumber)->delete();
-            $deletedTransaction = FinancialTransaction::where('reference_number', $invoiceNumber)->delete();
+   
     
-            $deletedItemsInfo = $deletedItemCount > 0 ? "$deletedItemCount items" : "No Items";
-            $deletedInvoiceInfo = $deletedInvoiceCount > 0 ? "$deletedInvoiceCount Invoice" : "No Invoice";
-            $deletedTransactionInfo = $deletedTransaction > 0 ? "$deletedTransaction Transactions" : "No Transactions";
-    
-            $successMessage = "Deleted successfully: $deletedInvoiceInfo, $deletedItemsInfo, $deletedTransactionInfo";
-    
-            if ($deletedItemCount || $deletedInvoiceCount || $deletedTransaction) {
-                $user                           = Auth::user();
-                $device                         = Agent::device();
-                $platform                       = Agent::platform();
-                $browser                        = Agent::browser();
-    
-                $userActivity                   = new UserActivity();
-                $userActivity->user_id          = $user->id;
-                $userActivity->activity         = "Hapus Invoice: #$invoiceNumber";
-                $userActivity->ip_address       = $request->ip();
-                $userActivity->device_info      = "$device $platform $browser";
-                $userActivity->description      = "Invoice : $invoiceNumber Dihapus";
-                $userActivity->save();
 
-                $response = [
-                    'success' => true,
-                    'title' => 'Success',
-                    'message' => $successMessage,
-                ];
-                return redirect()->route('invoice.list')->with('response', $response);
-            } else {
-                throw new \Exception('Failed to delete Invoice & Item');
-            }
-        } catch (\Exception $e) {
-            $response = [
-                'success' => false,
-                'title' => 'Error',
-                'message' => $e->getMessage(),
-            ];
-            return redirect()->back()->with('response', $response);
-        }
-    }
-    
-    public function bayarInvoice(Request $request)
-    {        
-        try {
-            $request->validate([
-                'total_amount' => 'required',
-                'invoice_number' => 'required|exists:invoices,invoice_number',
-            ]);
-            
-            DB::beginTransaction();
-
-            $invoice = Invoice::where('invoice_number', $request->input('invoice_number'))->firstOrFail();
-
-            $totalAmountInput = $this->cleanNumericInput($request->input('total_amount_input'));
-            $totalAmountDisplay = $this->cleanNumericInput($request->input('total_amount'));
-
-            // dd($totalAmountInput,  $totalAmountDisplay);
-            $method = $request->input('methode');
-
-            $sisa = $totalAmountInput - $totalAmountDisplay;
-            // dd($sisa, $totalAmountInput, $totalAmountDisplay);
-            if ($sisa < 0) {
-                if ($invoice->panjar_amount == 0) {
-                    // dd('a');
-                    $invoice->status = 1;
-                    $invoice->payment_method = $method;
-                    $invoice->panjar_amount = $totalAmountInput;
-
-                    $financialTransaction = new FinancialTransaction();
-
-                    $financialTransaction->transaction_date = Carbon::now()->toDateString();
-                    $financialTransaction->source_receiver = "Tagihan Invoice";
-                    $financialTransaction->description = "Pembayaran Panjar Invoice Nomor " . $invoice->invoice_number . " dengan metode pembayaran " . ($method == 1 ? 'Cash' : 'Transfer');
-                    $financialTransaction->transaction_amount = $totalAmountInput;
-                    $financialTransaction->payment_method = ($method == 1) ? 'Cash' : 'Transfer';
-                    $financialTransaction->reference_number = $invoice->invoice_number;
-                    $financialTransaction->status = 1;
-                    $financialTransaction->lunas = 1;
-
-                    $financialTransaction->save();
-                    $bayar                          = number_format($totalAmountInput, 0);
-                    $user                           = Auth::user();
-                    $device                         = Agent::device();
-                    $platform                       = Agent::platform();
-                    $browser                        = Agent::browser();
-        
-                    $userActivity                   = new UserActivity();
-                    $userActivity->user_id          = $user->id;
-                    $userActivity->activity         = "Bayar Invoice: #$invoice->invoice_number";
-                    $userActivity->ip_address       = $request->ip();
-                    $userActivity->device_info      = "$device $platform $browser";                    
-                    $userActivity->description      = "Panjar Invoice #" . $invoice->invoice_number . " dengan metode pembayaran " . ($method == 1 ? 'Cash' : 'Transfer') . " sebesar Rp.$bayar dibayar.";
-
-                    $userActivity->save();
-
-
-                    $response = [
-                        'success' => true,
-                        'message' => 'Pembayaran Panjar Berhasil',
-                    ];
-                } else {
-                    $invoice->status = 1;
-                    $invoice->payment_method = $method;
-                    $invoice->panjar_amount += $totalAmountInput;
-
-                    $financialTransaction = new FinancialTransaction();
-
-                    $financialTransaction->transaction_date = Carbon::now()->toDateString();
-                    $financialTransaction->source_receiver = "Tagihan Invoice";
-                    $financialTransaction->description = "Pembayaran Partial Invoice Nomor " . $invoice->invoice_number . " dengan metode pembayaran " . ($method == 1 ? 'Cash' : 'Transfer');
-                    $financialTransaction->transaction_amount = $totalAmountInput;
-                    $financialTransaction->payment_method = ($method == 1) ? 'Cash' : 'Transfer';
-                    $financialTransaction->reference_number = $invoice->invoice_number;
-                    $financialTransaction->status = 2;
-                    $financialTransaction->lunas = 1;
-
-                    $financialTransaction->save();
-                    $bayar                          = number_format($totalAmountInput, 0);
-                    $user                           = Auth::user();
-                    $device                         = Agent::device();
-                    $platform                       = Agent::platform();
-                    $browser                        = Agent::browser();
-        
-                    $userActivity                   = new UserActivity();
-                    $userActivity->user_id          = $user->id;
-                    $userActivity->activity         = "Bayar Invoice: #$invoice->invoice_number";
-                    $userActivity->ip_address       = $request->ip();
-                    $userActivity->device_info      = "$device $platform $browser";                    
-                    $userActivity->description      = "Sebagian Tagian Invoice #" . $invoice->invoice_number . " dengan metode pembayaran " . ($method == 1 ? 'Cash' : 'Transfer') . " sebesar Rp.$bayar dibayar.";
-                    $userActivity->save();
-
-                    $response = [
-                        'success' => true,
-                        'message' => 'Pembayaran Partial Berhasil',
-                    ];
-                }
-            } 
-            
-            if ($sisa >= 0) {
-                // dd('c');
-                $invoice->status = 2;
-                $invoice->payment_method = $method;
-                $invoice->panjar_amount += $totalAmountInput;
-
-                $financialTransaction = new FinancialTransaction();
-
-                $financialTransaction->transaction_date = Carbon::now()->toDateString();
-                $financialTransaction->source_receiver = "Tagihan Invoice";                
-                $financialTransaction->description = "Pelunasan Invoice Nomor " . $invoice->invoice_number . " dengan metode pembayaran " . ($method == 1 ? 'Cash' : 'Transfer');
-                $financialTransaction->transaction_amount = $totalAmountDisplay;
-                $financialTransaction->payment_method = ($method == 1) ? 'Cash' : 'Transfer';
-                $financialTransaction->reference_number = $invoice->invoice_number;
-                $financialTransaction->status = 3;
-                $financialTransaction->lunas = 1;
-
-                $financialTransaction->save();
-                $bayar                          = number_format($totalAmountInput, 0);
-                $user                           = Auth::user();
-                $device                         = Agent::device();
-                $platform                       = Agent::platform();
-                $browser                        = Agent::browser();
-    
-                $userActivity                   = new UserActivity();
-                $userActivity->user_id          = $user->id;
-                $userActivity->activity         = "Bayar Invoice: #$invoice->invoice_number";
-                $userActivity->ip_address       = $request->ip();
-                $userActivity->device_info      = "$device $platform $browser";                
-                $userActivity->description      = "Pelunasan Invoice #" . $invoice->invoice_number . " dengan metode pembayaran " . ($method == 1 ? 'Cash' : 'Transfer') . " sebesar Rp.$bayar dibayar.";
-                $userActivity->save();
-
-                $response = [
-                    'success' => true,
-                    'message' => 'Pelunasan Invoice Berhasil',
-                ];
-            }
-
-            $invoice->save();
-
-            DB::commit();
-
-            // Redirect kembali ke halaman sebelumnya
-            return redirect()->back()->with('response', $response);
-        } catch (\Exception $e) {
-            // Rollback transaksi jika terjadi kesalahan
-            DB::rollBack();
-
-            $response = [
-                'success' => false,
-                'message' => 'Terjadi kesalahan: ' . $e->getMessage(),
-            ];
-
-            // Redirect kembali ke halaman sebelumnya dengan pesan kesalahan
-            return redirect()->back()->with('response', $response);
-        }
-    }
 
     public function bulatkanUkuran($ukuran)
     {

@@ -5,7 +5,7 @@ function updateUrl() {
     var endDate = selectedOption.getAttribute('data-endDate');
     
     // Redirect ke URL yang diinginkan dengan parameter tanggal
-    var newURL = '/laporan/bulanan/?startDate=' + startDate + '&endDate=' + endDate;
+    var newURL = '/office/laporan/bulanan/?startDate=' + startDate + '&endDate=' + endDate;
     window.location.href = newURL;
 }
 

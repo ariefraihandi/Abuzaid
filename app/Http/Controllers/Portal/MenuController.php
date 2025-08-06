@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Portal;
 
 use Illuminate\Http\Request;
+use Jenssegers\Agent\Facades\Agent;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Support\Facades\Http;
@@ -17,7 +18,6 @@ use App\Models\User;
 use App\Models\OldUser;
 use App\Models\Role;
 use App\Models\UserActivity; 
-use Jenssegers\Agent\Facades\Agent;
 use App\Models\FinancialTransaction;
 use App\Models\Menu;
 use App\Models\MenuSub;
@@ -49,7 +49,7 @@ class MenuController extends Controller
                 'title'             => 'Menus',
                 'subtitle'          => 'Menu List',
                 'users'             => $user,
-                   'role'                      => $role,  
+                'role'              => $role,  
                 'sidebar'           => $accessMenus,
                 'menus'             => $menus,
                 'menuSubs'          => $menuSubs,
@@ -103,7 +103,7 @@ class MenuController extends Controller
 
                 $adminActivity = new UserActivity([
                     'user_id' => $user->id,
-                    'activity' => 'Tambah Menu ' . $request->input('menu_name'),
+                    'activity' => 'Tambah Menu',
                     'ip_address' => $request->ip(),
                     'description' => 'Menu ' . $request->input('menu_name') .  ' berhasil ditambah',
                     'device_info' => "$device $platform $browser",
@@ -365,6 +365,11 @@ class MenuController extends Controller
 
         public function addSubmenu(Request $request)
         {
+            $user       = Auth::user();
+            $device     = Agent::device();
+            $platform   = Agent::platform();
+            $browser    = Agent::browser();
+
             try {
                 // Validasi data permintaan untuk submenu
                 $request->validate([
@@ -394,6 +399,16 @@ class MenuController extends Controller
                 // Simpan submenu
                 $submenu->save();
 
+                $adminActivity = new UserActivity([
+                    'user_id' => $user->id,
+                    'activity' => 'Tambah Submenu',
+                    'ip_address' => $request->ip(),
+                    'description' => 'Menu ' . $request->input('submenu_name') .  ' berhasil ditambah',
+                    'device_info' => "$device $platform $browser",
+                ]);
+                
+                $adminActivity->save();
+
                 // Buat catatan akses submenu baru
                 $accessSub = new AccessSub([
                     'role_id' => 1, // Misalnya, role_id 1 untuk admin
@@ -416,6 +431,84 @@ class MenuController extends Controller
                 ]);
             }
         }
+
+        public function editSubmenu(Request $request)
+        {
+            $user = Auth::user();
+            $device = Agent::device();
+            $platform = Agent::platform();
+            $browser = Agent::browser();
+
+            try {
+                // Validasi data yang diterima dari formulir
+                $validatedData = $request->validate([
+                    'title' => 'nullable|string', 
+                    'url' => 'nullable|string',
+                    'icon' => 'nullable|string',
+                    'itemsub' => 'nullable',  // Checkbox untuk itemsub harus true atau false
+                    'is_active' => 'nullable', // pastikan is_active hanya true atau false
+                    'submenu_id' => 'nullable|numeric', // Pastikan ID submenu valid
+                ]);
+
+                // Peroleh data dari formulir
+                $title = $request->input('title');           
+                $url = $request->input('url');               
+                $icon = $request->input('icon');             
+
+                // Menentukan nilai untuk itemsub dan is_active
+                $itemsub = $request->has('itemsub') ? true : false; // Set default false jika tidak dicentang
+                $is_active = $request->has('is_active') ? true : false; // Set default false jika tidak dicentang
+                
+                $id = $request->input('submenu_id');         
+
+                // Lakukan operasi yang diperlukan untuk mengedit submenu
+                $submenu = MenuSub::find($id);  
+
+                // Pastikan data ditemukan
+                if (!$submenu) {
+                    throw new \Exception('Submenu tidak ditemukan');
+                }
+
+                // Update data submenu
+                $submenu->title = $title;
+                $submenu->url = $url;
+                $submenu->icon = $icon;
+                $submenu->itemsub = $itemsub;
+                $submenu->is_active = $is_active;
+                $submenu->save();    // Simpan perubahan ke database
+
+                // Menyimpan aktivitas admin
+                $adminActivity = new UserActivity([
+                    'user_id' => $user->id,
+                    'activity' => 'Edit Submenu',
+                    'ip_address' => $request->ip(),
+                    'description' => "Submenu dengan ID {$submenu->id} telah diperbarui.",
+                    'device_info' => "$device $platform $browser",
+                ]);
+
+                $adminActivity->save();
+
+                // Redirect dengan response sukses
+                return redirect()->route('admin.menus.submenulist')->with([          
+                    'success' => 'Submenu berhasil dirubah',
+                    'title' => 'Success',
+                ]);
+            } catch (ValidationException $e) {
+                // Menangani error validasi
+                return redirect()->back()->with([
+                    'error' => 'Validation Error: ' . implode(', ', $e->errors()),
+                    'title' => 'Error',
+                ]);
+            } catch (\Exception $e) {
+                // Tangani kesalahan lain
+                return redirect()->route('admin.menus.submenulist')->with([
+                    'error' => 'Failed to edit submenu. ' . $e->getMessage(),
+                    'title' => 'Error',
+                ]);
+            }
+        }
+
+
 
         public function deleteSubmenu(Request $request)
         {
@@ -518,15 +611,15 @@ class MenuController extends Controller
                 })
                 ->addColumn('action', function ($menuSub) {
                     $id = $menuSub->id;
-                    $menuSubName = e($menuSub->title); // Escape untuk keamanan XSS
-                    $editModalTrigger = '<a href="#" class="text-body edit-menu-btn" data-toggle="modal" data-target="#editMenuModal_' . $id . '">' .
-                        '<i class="bx bxs-message-square-edit mx-1"></i>' .
-                        '</a>';
-                    $deleteConfirmation = '<a href="#" class="text-body" onclick="showDeleteConfirmation(\'' . '/delete/submenu?id=' . $id . '\', \'' . 'Hapus Submenu: ' . $menuSubName . ' ?\')">' .
-                        '<i class="bx bx-trash"></i>' .
-                        '</a>';
+                    $menuSubName        =   e($menuSub->title); // Escape untuk keamanan XSS
+                    $editButton = '<a href="#" class="text-body" onclick="handleEdit(' . $id . ', \'' . $menuSub->title . '\', \'' . $menuSub->url . '\', \'' . $menuSub->itemsub . '\', \'' . $menuSub->icon . '\', \'' . $menuSub->is_active . '\')">
+                    <i class="bx bxs-message-square-edit mx-1"></i></a>';
 
-                    return '<div class="d-flex align-items-center">' . $editModalTrigger . $deleteConfirmation . '</div>';
+                    $deleteConfirmation =   '<a href="#" class="text-body" onclick="showDeleteConfirmation(\'' . '/delete/submenu?id=' . $id . '\', \'' . 'Hapus Submenu: ' . $menuSubName . ' ?\')">' .
+                                            '<i class="bx bx-trash"></i>' .
+                                            '</a>';
+
+                    return '<div class="d-flex align-items-center">' . $editButton . $deleteConfirmation . '</div>';
                 })
                 ->setRowAttr([
                     'style' => function ($menuSub) use ($usedColors) {
@@ -577,28 +670,37 @@ class MenuController extends Controller
                     'submenu_id' => 'required|exists:menu_subs,id', // Validate if the selected submenu exists
                     'url' => 'required|string',
                 ]);
+               
+                $submenuId              = $request->input('submenu_id');
+                $order                  = MenuSubChild::where('id_submenu', $submenuId)->count() + 1;
+                $user                   = Auth::user();
+                $device                 = Agent::device();
+                $platform               = Agent::platform();
+                $browser                = Agent::browser();
 
-                // Fetch the submenu_id from the request
-                $submenuId = $request->input('submenu_id');
-
-                // Count the number of existing child submenus for the specified submenu_id
-                $order = MenuSubChild::where('id_submenu', $submenuId)->count() + 1;
-
-                // Create a new child submenu
                 $childsubmenu = new MenuSubChild([
-                    'id_submenu' => $submenuId,
-                    'title' => $request->input('childsubmenu_name'),
-                    'order' => $order,
-                    'url' => $request->input('url'),
-                    'is_active' => $request->has('childSubmenuStatus') ? 1 : 0,
+                    'id_submenu'    => $submenuId,
+                    'title'         => $request->input('childsubmenu_name'),
+                    'order'         => $order,
+                    'url'           => $request->input('url'),
+                    'is_active'     => $request->has('childSubmenuStatus') ? 1 : 0,
                 ]);
 
-                // Save the child submenu
                 $childsubmenu->save();
+
+                $adminActivity = new UserActivity([
+                    'user_id'       => $user->id,
+                    'activity'      => 'Tambah Child Menu',
+                    'ip_address'    => $request->ip(),
+                    'description'   => 'Child Menu ' . $request->input('childsubmenu_name') .  ' berhasil ditambah',
+                    'device_info'   => "$device $platform $browser",
+                ]);
+                
+                $adminActivity->save();
 
                 // Create a new access submenu child record
                 $accessSubChild = new AccessSubChild([
-                    'role_id' => 1, // Assuming role_id 1 is for the admin role
+                    'role_id'           => 1, 
                     'childsubmenu_id' => $childsubmenu->id,
                 ]);
 
@@ -625,16 +727,38 @@ class MenuController extends Controller
 
         public function deleteChildSubMenu(Request $request)
         {
+            $user       = Auth::user();
+            $device     = Agent::device();
+            $platform   = Agent::platform();
+            $browser    = Agent::browser();
+
             $subMenuChildId = $request->input('id');
 
             try {
+                // Ambil data submenu anak yang akan dihapus
+                $subMenuChild = MenuSubChild::find($subMenuChildId);
+
+                // Pastikan submenu anak ditemukan sebelum melanjutkan
+                if (!$subMenuChild) {
+                    throw new \Exception('Sub menu child not found');
+                }
+
                 // Hapus semua catatan akses submenu anak terkait
-                AccessSubChild::where('childsubmenu_id', $subMenuChildId)->delete();
-                Log::info('Deleted access sub child records for sub menu child ID: ' . $subMenuChildId);
+                AccessSubChild::where('childsubmenu_id', $subMenuChildId)->delete();                
 
                 // Hapus submenu anak
-                MenuSubChild::where('id', $subMenuChildId)->delete();
-                Log::info('Deleted sub menu child with ID: ' . $subMenuChildId);
+                $subMenuChild->delete();
+
+                // Membuat aktivitas admin dengan title dari submenu anak yang dihapus
+                $adminActivity = new UserActivity([
+                    'user_id' => $user->id,
+                    'activity' => 'Hapus Child Menu',
+                    'ip_address' => $request->ip(),
+                    'description' => 'Child Menu ' . $subMenuChild->title . ' berhasil dihapus',
+                    'device_info' => "$device $platform $browser",
+                ]);
+
+                $adminActivity->save();
 
                 // Flash pesan sukses ke session
                 return redirect()->route('admin.menus.childmenulist')->with([
@@ -739,6 +863,161 @@ class MenuController extends Controller
             ];
 
             return view('Konten.Menu.roleList', $data);
+        }
+
+        public function showRoleAccess(Request $request)
+        {
+            $accessMenus            = $request->get('accessMenus');
+            $id                     = $request->session()->get('user_id');
+            $user                   = User::with('details')->find($id);             
+            $role                   = Role::where('id', $user->role_id)->first();
+            $allUser                = User::all();
+            $allRole                = Role::all();
+            $allMenu                = Menu::all();
+            $allMenuSub             = MenuSub::orderBy('menu_id')->get();
+            $allChildSub            = MenuSubChild::orderBy('id_submenu')->get();
+
+            $additionalData = [
+                'title'                     => 'Users',
+                'subtitle'                  => 'Access',
+                'users'                     => $user,
+                'sidebar'                   => $accessMenus,
+                'role'                      => $role,  
+                'allUser'                   => $allUser,
+                'allRole'                   => $allRole,
+                'allMenu'                   => $allMenu,
+                'allMenuSub'                => $allMenuSub,
+                'allChildSub'               => $allChildSub,
+                
+                   
+            ];
+            
+            return view('Konten/User/adminUsersAccess', $additionalData);
+        }
+
+        public function changeAccess(Request $request)
+        {
+            try {
+                // Ambil data dari permintaan
+                $roleId = $request->input('roleId');
+                $menuId = $request->input('menuId');
+                $type = $request->input('type');
+        
+                // Cari nama peran berdasarkan ID
+                $role = Role::find($roleId);
+                
+                if (!$role) {
+                    return response()->json([
+                        'error' => 'Role not found'
+                    ], 404);
+                }
+                $roleName = $role->name;
+                
+                if ($type == 'menu') {
+                    $menu = Menu::find($menuId);
+                    if (!$menu) {
+                        return response()->json([
+                            'error' => 'Menu not found'
+                        ], 404);
+                    }
+                    $menuName = $menu->menu_name;
+        
+                    $existingAccess = AccessMenu::where('role_id', $roleId)->where('menu_id', $menuId)->first();
+        
+                    $response = '';
+        
+                    if ($existingAccess) {
+                        // Jika akses menu sudah ada, hapus
+                        $existingAccess->delete();
+                        $response = 'delete';
+                    } else {
+                        // Jika akses menu belum ada, tambahkan
+                        $newAccess = new AccessMenu();
+                        $newAccess->role_id = $roleId;
+                        $newAccess->menu_id = $menuId;
+                        $newAccess->save();
+                        $response = 'adding';
+                    }
+        
+                    return response()->json([
+                        'response' => $response,
+                        'roleName' => $roleName,
+                        'menuName' => $menuName
+                    ]);
+                } elseif ($type === 'submenu') {
+                    $submenu = MenuSub::find($menuId);
+                    if (!$submenu) {
+                        return response()->json([
+                            'error' => 'Submenu not found'
+                        ], 404);
+                    }
+                    $submenuName = $submenu->title;
+        
+                    // Cek apakah akses submenu sudah ada dalam database
+                    $existingAccess = AccessSub::where('role_id', $roleId)->where('submenu_id', $menuId)->first();
+        
+                    $response = '';
+        
+                    if ($existingAccess) {
+                        // Jika akses submenu sudah ada, hapus
+                        $existingAccess->delete();
+                        $response = 'delete';
+                    } else {
+                        // Jika akses submenu belum ada, tambahkan
+                        $newAccess = new AccessSub();
+                        $newAccess->role_id = $roleId;
+                        $newAccess->submenu_id = $menuId;
+                        $newAccess->save();
+                        $response = 'adding';
+                    }
+        
+                    return response()->json([
+                        'response' => $response,
+                        'roleName' => $roleName,
+                        'menuName' => $submenuName
+                    ]);
+                } elseif ($type === 'childsubmenu') {
+                    $childSub = MenuSubChild::find($menuId);
+                    if (!$childSub) {
+                        return response()->json([
+                            'error' => 'Child Submenu not found'
+                        ], 404);
+                    }
+                    $childSubName = $childSub->title;
+        
+                    $existingAccess = AccessSubChild::where('role_id', $roleId)->where('childsubmenu_id', $menuId)->first();
+        
+                    $response = '';
+        
+                    if ($existingAccess) {
+                        // Jika akses child submenu sudah ada, hapus
+                        $existingAccess->delete();
+                        $response = 'delete';
+                    } else {
+                        // Jika akses child submenu belum ada, tambahkan
+                        $newAccess = new AccessSubChild();
+                        $newAccess->role_id = $roleId;
+                        $newAccess->childsubmenu_id = $menuId;
+                        $newAccess->save();
+                        $response = 'adding';
+                    }
+        
+                    return response()->json([
+                        'response' => $response,
+                        'roleName' => $roleName,
+                        'menuName' => $childSubName
+                    ]);
+                } else {
+                    return response()->json([
+                        'error' => 'Invalid access type'
+                    ], 400);
+                }
+            } catch (\Exception $e) {
+                // Menangani error lain
+                return response()->json([
+                    'error' => 'Something went wrong: ' . $e->getMessage()
+                ], 500);
+            }
         }
 
         public function addRole(Request $request)
@@ -992,9 +1271,319 @@ class MenuController extends Controller
             }
         }
 
+        public function getAllUser()
+        {
+            $customers = User::all();
 
+            $formattedCustomers = $customers->map(function ($customer) {
+                // Mendapatkan nilai wa dari database
+                $wa = $customer->whatsapp;
+            
+                // Jika nilai wa diawali dengan '08', hapus '0' dan tambahkan '+62'
+                if (substr($wa, 0, 2) === '08') {
+                    $wa = '62' . substr($wa, 1);
+                }
+            
+                // Jika nilai wa belum diawali dengan '+62' dan diawali dengan '8', tambahkan '+62'
+                if (substr($wa, 0, 3) === '8') {
+                    $wa = '62' . $wa;
+                }
+                        
+                $statusBadge = '';
+                switch ($customer->status) {
+                    case 1:
+                        $statusBadge = '<span class="badge bg-success">Karyawan Tetap</span>';
+                        break;
+                    case 2:
+                        $statusBadge = '<span class="badge bg-primary">Karyawan Harian</span>';
+                        break;
+                    default:
+                        $statusBadge = '<span class="badge bg-danger">Inactive</span>';
+                        break;
+                }
+            
+                return [
+                    'id'            => $customer->id,
+                    'fullname'          => $customer->fullname,
+                    'email'         => $customer->email,
+                    'username'      => $customer->username,
+                    'whatsapp'            => $wa,
+                    'status'        => $statusBadge, // Gunakan badge HTML sesuai dengan nilai status
+                    'created_at'    => $customer->created_at->format('Y-m-d H:i:s'), 
+                    'address'       => $customer->address,
+                    'role'          => $customer->role,
+                    'image'         => $customer->image,
+                    'address'       => $customer->address,
+                    'birth'         => $customer->date_of_birth,
+                ];
+            });
+            
 
+            return response()->json(['data' => $formattedCustomers]);
+        }
+
+        public function updateKaryawan(Request $request)
+        {            
+            // Mulai transaksi database
+            DB::beginTransaction();
+            
+            try {
+                // Validasi input jika diperlukan
+                $validated = $request->validate([
+                    'name' => 'required|string|max:255',
+                    'email' => 'required|email|max:255',
+                    'username' => 'required|string|max:255',
+                    'wa' => 'nullable|string|max:255',
+                    'status' => 'required|in:0,1,2',
+                    'role' => 'nullable|exists:roles,id',
+                    'jabatan' => 'nullable|string|max:255',
+                    'rekening' => 'nullable|string|max:255',
+                    'gaji' => 'nullable',
+                    'date_of_birth' => 'nullable|date',
+                    'created_at' => 'nullable|date',
+                ]);
+                
+                // Temukan user berdasarkan ID
+                $user = User::findOrFail($request->id);
+                
+                // Mencatat aktivitas admin
+                $userAuth = Auth::user(); // Mendapatkan pengguna yang sedang login          
+                $device                     = Agent::device();
+                $platform                   = Agent::platform();
+                $browser                    = Agent::browser();
+                
+                // Menyimpan aktivitas yang dilakukan
+                $activityDescription = 'Detail Karyawan ';
+                
+                // Bersihkan gaji sebelum disimpan
+                $salary = $this->cleanNumericInput($request->gaji);
+             
+                if ($request->has('name') && $request->name != $user->fullname) {
+                    $activityDescription .= "Nama lengkap diubah menjadi " . $request->name . ". ";
+                    $user->fullname = $request->name;
+                }
+                
+                if ($request->has('email') && $request->email != $user->email) {
+                    $activityDescription .= "Email diubah menjadi " . $request->email . ". ";
+                    $user->email = $request->email;
+                }
+                
+                if ($request->has('username') && $request->username != $user->username) {
+                    $activityDescription .= "Username diubah menjadi " . $request->username . ". ";
+                    $user->username = $request->username;
+                }
+                
+                if ($request->has('wa') && $request->wa != $user->whatsapp) {
+                    $activityDescription .= "WhatsApp diubah menjadi " . $request->wa . ". ";
+                    $user->whatsapp = $request->wa;
+                }
+                
+                if ($request->has('status') && $request->status != $user->status) {
+                    $activityDescription .= "Status diubah menjadi " . $request->status . ". ";
+                    $user->status = $request->status;
+                }
+                
+                if ($request->has('role') && $request->role != $user->role_id) {
+                    $activityDescription .= "Role diubah menjadi " . $request->role . ". ";
+                    $user->role_id = $request->role;
+                }
+                
+                if ($request->has('jabatan') && $request->jabatan != $user->jabatan) {
+                    $activityDescription .= "Jabatan diubah menjadi " . $request->jabatan . ". ";
+                    $user->jabatan = $request->jabatan;
+                }
+                
+                if ($request->has('rekening') && $request->rekening != $user->rekening) {
+                    $activityDescription .= "Rekening diubah menjadi " . $request->rekening . ". ";
+                    $user->rekening = $request->rekening;
+                }
+                
+                if ($request->has('gaji') && $salary != $user->salary) {
+                    $activityDescription .= "Gaji diubah menjadi Rp. " . number_format($salary, 0, ',', '.') . ". ";
+                    $user->salary = $salary;
+                }
+                
+                if ($request->has('date_of_birth') && $request->date_of_birth != $user->date_of_birth) {
+                    $activityDescription .= "Tanggal lahir diubah menjadi " . $request->date_of_birth . ". ";
+                    $user->date_of_birth = $request->date_of_birth;
+                }
+                
+                if ($request->has('created_at') && $request->created_at != $user->created_at->toDateString()) {
+                    $activityDescription .= "Tanggal bergabung diubah menjadi " . $request->created_at . ". ";
+                    $user->created_at = $request->created_at;
+                }
+
+                // Simpan perubahan data pengguna
+                $user->save();
+
+                // Simpan aktivitas admin ke dalam tabel UserActivity
+                $adminActivity = new UserActivity([
+                    'user_id'       => $userAuth->id,
+                    'activity'      => 'Edit Karyawan',
+                    'ip_address'    => $request->ip(),
+                    'description'   => $activityDescription,
+                    'device_info'   => "$device $platform $browser",
+                ]);
+
+                $adminActivity->save();
+
+                // Commit transaksi setelah semua berhasil
+                DB::commit();
+                
+                // Respons sukses
+                $response = [
+                    'success' => true,
+                    'title' => 'Success',
+                    'message' => 'Detail Karyawan ' . $user->fullname . ' berhasil diubah.',
+                ];
+                
+                return redirect()->back()->with('response', $response);
+            
+            } catch (\Exception $e) {
+                // Rollback transaksi jika terjadi error
+                DB::rollBack();
+                
+                // Respons error
+                $response = [
+                    'success' => false,
+                    'title' => 'Error',
+                    'message' => 'Terjadi kesalahan: ' . $e->getMessage(),
+                ];
+               return redirect()->back()->with('response', $response);
+            }
+        }
     //Admin User List
+
+    //Move
+        public function moveMenu(Request $request)
+        {
+            // Mendapatkan data menu berdasarkan ID yang dikirimkan
+            $menu = Menu::findOrFail($request->menu_id);
+
+            // Mendapatkan menu yang akan ditukar urutannya
+            if ($request->direction === 'up') {
+                $menuToSwhatsapppWith = Menu::where('order', '<', $menu->order)
+                                    ->orderBy('order', 'desc')
+                                    ->first();
+            } elseif ($request->direction === 'down') {
+                $menuToSwhatsapppWith = Menu::where('order', '>', $menu->order)
+                                    ->orderBy('order', 'asc')
+                                    ->first();
+            }
+
+            // Jika ada menu untuk ditukar urutannya
+            if ($menuToSwhatsapppWith) {
+                // Tukar urutan menu
+                $tempOrder = $menu->order;
+                $menu->order = $menuToSwhatsapppWith->order;
+                $menuToSwhatsapppWith->order = $tempOrder;
+
+                // Simpan perubahan urutan kedua menu
+                $menu->save();
+                $menuToSwhatsapppWith->save();
+
+                return response()->json(['success' => true]);
+            }
+
+            // Jika tidak ada menu untuk ditukar urutannya
+            return response()->json(['success' => false, 'message' => 'No menu to swhatsappp with.']);
+        }
+
+        public function moveSubmenu(Request $request)
+        {
+            $id = $request->input('id');
+            $direction = $request->input('direction');
+
+            // Find the submenu by ID
+            $submenu = MenuSub::find($id);
+
+            if (!$submenu) {
+                return response()->json(['success' => false, 'message' => 'Submenu not found.'], 404);
+            }
+
+            $menuId = $submenu->menu_id;
+            $currentOrder = $submenu->order;
+
+            if ($direction == 'up') {
+                // Find the submenu with the order just above the current submenu
+                $previousSubmenu = MenuSub::where('menu_id', $menuId)
+                    ->where('order', '<', $currentOrder)
+                    ->orderBy('order', 'desc')
+                    ->first();
+
+                if ($previousSubmenu) {
+                    // Swhatsappp the orders
+                    $submenu->order = $previousSubmenu->order;
+                    $previousSubmenu->order = $currentOrder;
+
+                    $submenu->save();
+                    $previousSubmenu->save();
+                }
+            } elseif ($direction == 'down') {
+                // Find the submenu with the order just below the current submenu
+                $nextSubmenu = MenuSub::where('menu_id', $menuId)
+                    ->where('order', '>', $currentOrder)
+                    ->orderBy('order', 'asc')
+                    ->first();
+
+                if ($nextSubmenu) {
+                    // Swhatsappp the orders
+                    $submenu->order = $nextSubmenu->order;
+                    $nextSubmenu->order = $currentOrder;
+
+                    $submenu->save();
+                    $nextSubmenu->save();
+                }
+            }
+
+            // Return a success response
+            return response()->json(['success' => true]);
+        }
+
+        public function moveChildSubmenu(Request $request)
+        {
+            $id = $request->input('id');
+            $direction = $request->input('direction');
+
+            $childSubmenu = MenuSubChild::find($id);
+            if (!$childSubmenu) {
+                return response()->json(['success' => false, 'message' => 'Child submenu not found']);
+            }
+
+            $currentOrder = $childSubmenu->order;
+
+            if ($direction == 'up') {
+                $previousChildSubmenu = MenuSubChild::where('id_submenu', $childSubmenu->id_submenu)
+                    ->where('order', '<', $currentOrder)
+                    ->orderBy('order', 'desc')
+                    ->first();
+
+                if ($previousChildSubmenu) {
+                    $childSubmenu->order = $previousChildSubmenu->order;
+                    $previousChildSubmenu->order = $currentOrder;
+
+                    $childSubmenu->save();
+                    $previousChildSubmenu->save();
+                }
+            } elseif ($direction == 'down') {
+                $nextChildSubmenu = MenuSubChild::where('id_submenu', $childSubmenu->id_submenu)
+                    ->where('order', '>', $currentOrder)
+                    ->orderBy('order', 'asc')
+                    ->first();
+
+                if ($nextChildSubmenu) {
+                    $childSubmenu->order = $nextChildSubmenu->order;
+                    $nextChildSubmenu->order = $currentOrder;
+
+                    $childSubmenu->save();
+                    $nextChildSubmenu->save();
+                }
+            }
+
+            return response()->json(['success' => true]);
+        }
+    //!Move
+
 
     // Submenus
     // public function getAllSubmenus()
@@ -1220,61 +1809,7 @@ class MenuController extends Controller
     //     }
     // }
     
-    // public function editSubmenu(Request $request)
-    // {
-    //     try {
-    //         // Validasi data yang diterima dari formulir
-    //         $validatedData = $request->validate([
-    //             'submenu_name' => 'required|string',
-    //             'menu_id' => 'required|numeric',
-    //             'url' => 'required|string',
-    //             'icon' => 'required|string',
-    //             'itemsub' => 'nullable|boolean',
-    //             'id' => 'required|numeric'
-    //         ]);
 
-    //         // Peroleh data dari formulir
-    //         $submenuName = $request->input('submenu_name');
-    //         $menuId = $request->input('menu_id');
-    //         $url = $request->input('url');
-    //         $icon = $request->input('icon');
-    //         $itemsub = $request->input('itemsub', 0); // Jika checkbox tidak dicentang, nilainya akan menjadi 0
-    //         $id = $request->input('id');
-
-    //         // Lakukan operasi yang diperlukan untuk mengedit submenu
-    //         $submenu = MenuSub::find($id);
-    //         if (!$submenu) {
-    //             throw new \Exception('Submenu tidak ditemukan');
-    //         }
-    //         $submenu->title = $submenuName;
-    //         $submenu->menu_id = $menuId;
-    //         $submenu->url = $url;
-    //         $submenu->icon = $icon;
-    //         $submenu->itemsub = $itemsub;
-    //         $submenu->save();
-
-    //         // Redirect ke halaman yang sesuai dengan pesan sukses
-    //         return redirect()->route('menu.submenu')->with([
-    //             'response' => [
-    //                 'success' => true,
-    //                 'title' => 'Success',
-    //                 'message' => 'Submenu berhasil dirubah',
-    //             ],
-    //         ]);
-    //     } catch (ValidationException $e) {
-    //         // Tangani jika validasi gagal
-    //         return redirect()->back()->withErrors($e->errors())->withInput();
-    //     } catch (\Exception $e) {
-    //         // Tangani jika terjadi kesalahan lain
-    //         return redirect()->back()->with([
-    //             'response' => [
-    //                 'success' => false,
-    //                 'title' => 'Error',
-    //                 'message' => $e->getMessage(),
-    //             ],
-    //         ]);
-    //     }
-    // }
 
     
 

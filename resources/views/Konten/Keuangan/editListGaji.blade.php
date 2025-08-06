@@ -12,10 +12,9 @@
 @section('content')
   <div class="container-xxl flex-grow-1 container-p-y">
     <div class="row invoice-add">
-      <div class="container-xxl flex-grow-1 container-p-y">
-        <h4 class="py-3 mb-4"><span class="text-muted fw-light">Bisnis / {{$title}} /</span> {{$subtitle}}</h4>
+      <div class="container-xxl flex-grow-1 container-p-y">    
         <!-- Invoice List Table -->
-        <div class="card">        
+        <div class="card mb-3">        
             <div class="card-header">
                 <div class="d-flex justify-content-between align-items-center">
                     <div class="col-12">
@@ -69,12 +68,12 @@
                                                 @if($u->image)
                                                 <img src="{{ asset('assets/img/staff/' . $u->image) }}" alt="Avatar" class="rounded-circle">
                                                 @else
-                                                    <span class="avatar-initial rounded-circle bg-primary">{{ strtoupper(substr($u->name, 0, 1)) }}</span>
+                                                    <span class="avatar-initial rounded-circle bg-primary">{{ strtoupper(substr($u->fullname, 0, 1)) }}</span>
                                                 @endif
                                             </div>
                                         </div>
                                         <div class="d-flex flex-column">
-                                            <span class="fw-medium">{{ $u->name }}</span>
+                                            <span class="fw-medium">{{ $u->fullname }}</span>
                                             <span class="text-muted">{{ $u->email }}</span>
                                         </div>
                                     </div>
@@ -107,17 +106,9 @@
                         @endforeach
                     </tbody> --}}
                     <tbody>
-                        @php
-                        $activeUsers = $users->filter(function($user) {
-                            return $user->status == 1;
-                        })->sortByDesc('salary'); // Urutkan berdasarkan salary terbesar
-                        $inactiveUsers = $users->filter(function($user) {
-                            return $user->status == 0;
-                        });
-                    @endphp
-                  
+                    
                       {{-- Loop untuk user dengan status = 1 --}}
-                      @foreach($activeUsers as $u)
+                      @foreach($userActive as $u)
                           <tr>
                               <td>
                                   <div class="d-flex justify-content-start align-items-center customer-name">
@@ -126,12 +117,12 @@
                                               @if($u->image)
                                               <img src="{{ asset('assets/img/staff/' . $u->image) }}" alt="Avatar" class="rounded-circle">
                                               @else
-                                                  <span class="avatar-initial rounded-circle bg-primary">{{ strtoupper(substr($u->name, 0, 1)) }}</span>
+                                                  <span class="avatar-initial rounded-circle bg-primary">{{ strtoupper(substr($u->fullname, 0, 1)) }}</span>
                                               @endif
                                           </div>
                                       </div>
                                       <div class="d-flex flex-column">
-                                          <span class="fw-medium">{{ $u->name }}</span>
+                                          <span class="fw-medium">{{ $u->fullname }}</span>
                                           <span class="text-muted">{{ $u->email }}</span>
                                       </div>
                                   </div>
@@ -151,7 +142,7 @@
                       @endforeach
                   
                       {{-- Loop untuk user dengan status = 0 --}}
-                      @foreach($inactiveUsers as $u)
+                      {{-- @foreach($inactiveUsers as $u)
                           <tr>
                               <td>
                                   <div class="d-flex justify-content-start align-items-center customer-name">
@@ -160,12 +151,12 @@
                                               @if($u->image)
                                               <img src="{{ asset('assets/img/staff/' . $u->image) }}" alt="Avatar" class="rounded-circle">
                                               @else
-                                                  <span class="avatar-initial rounded-circle bg-primary">{{ strtoupper(substr($u->name, 0, 1)) }}</span>
+                                                  <span class="avatar-initial rounded-circle bg-primary">{{ strtoupper(substr($u->fullname, 0, 1)) }}</span>
                                               @endif
                                           </div>
                                       </div>
                                       <div class="d-flex flex-column">
-                                          <span class="fw-medium">{{ $u->name }}</span>
+                                          <span class="fw-medium">{{ $u->fullname }}</span>
                                           <span class="text-muted">{{ $u->email }}</span>
                                       </div>
                                   </div>
@@ -182,11 +173,105 @@
                                   </a>
                               </td>
                           </tr>
-                      @endforeach
+                      @endforeach --}}
                     </tbody>
                 </table>
             </div>
-        </div>     
+        </div> 
+            @php
+                use Carbon\Carbon; // Gunakan Carbon di dalam Blade
+            @endphp
+        <div class="card">
+            <div class="container mt-5">    
+                <!-- Nav tabs -->
+                <ul class="nav nav-tabs" id="myTab" role="tablist">
+                    @foreach(range(1, 12) as $bulan)
+                        <li class="nav-item" role="presentation">
+                            <a class="nav-link @if($bulan == $currentBulan) active @endif" id="{{ strtolower(\Carbon\Carbon::create()->month($bulan)->isoFormat('MMM')) }}-tab" data-bs-toggle="tab" href="#{{ strtolower(\Carbon\Carbon::create()->month($bulan)->isoFormat('MMM')) }}" role="tab" aria-controls="{{ strtolower(\Carbon\Carbon::create()->month($bulan)->isoFormat('MMM')) }}" aria-selected="true">
+                                {{ \Carbon\Carbon::create()->month($bulan)->isoFormat('MMM') }}
+                            </a>
+                        </li>
+                    @endforeach
+                </ul>
+
+                <!-- Tab content -->
+                <div class="tab-content" id="myTabContent">
+                    @foreach(range(1, 12) as $bulan)
+                        <div class="tab-pane fade @if($bulan == $currentBulan) show active @endif" id="{{ strtolower(\Carbon\Carbon::create()->month($bulan)->isoFormat('MMM')) }}" role="tabpanel" aria-labelledby="{{ strtolower(\Carbon\Carbon::create()->month($bulan)->isoFormat('MMM')) }}-tab">
+                            <h2>Data Gaji untuk {{ \Carbon\Carbon::create()->month($bulan)->isoFormat('MMMM') }}</h2>
+                            
+                            <!-- Tabel pembayaran gaji -->
+                            <table class="table table-bordered">
+                                <thead>
+                                    <tr>
+                                        <th>Nama</th>
+                                        <th>Jabatan</th>
+                                        <th>Gaji Pokok</th>
+                                        <th>Ambilan</th>
+                                        <th>Bonus</th>                                        
+                                        <th>Total Gaji</th>
+                                        <th>Slip Gaji</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach($karyawan as $user)
+                                        @php
+                                            // Ambil transaksi untuk bulan ini
+                                            $month = sprintf('%02d', $bulan);
+                                            $transactions = $filteredTransactions[$user->id] ?? collect([]); // Ambil data transaksi untuk bulan ini
+
+                                            // Filter transaksi Gaji berdasarkan 'BYRGJ' dan bulan pada reference_number
+                                            $gajiTransactions = $transactions->filter(function($transaction) use ($month) {
+                                                // Memeriksa apakah reference_number mengandung 'BYRGJ' dan bulan yang sesuai
+                                                return strpos($transaction->reference_number, 'BYRGJ') !== false && 
+                                                    substr($transaction->reference_number, 5, 2) == $month;
+                                            });
+
+                                            // Ambil transaksi Ambilan dan Bonus berdasarkan created_at
+                                            $otherTransactions = $transactions->filter(function($transaction) use ($month) {
+                                                return !strpos($transaction->reference_number, 'BYRGJ') && Carbon::parse($transaction->transaction_date)->format('m') == $month;
+                                            });
+                                        @endphp
+                                        <tr>
+                                            <td>{{ $user->fullname ?? 'N/A' }}</td>
+                                            <td>{{ $user->jabatan ?? 'N/A' }}</td>
+                                            <td>{{ number_format($user->salary, 2) }}</td>
+                                            <td>{{ number_format($otherTransactions->where('source_receiver', 'Ambilan')->sum('transaction_amount'), 2) }}</td>
+                                            <td>{{ number_format($otherTransactions->where('source_receiver', 'Bonus')->sum('transaction_amount'), 2) }}</td>                                          
+                                            <td>{{ number_format($gajiTransactions->sum('transaction_amount'), 2) }}</td> <!-- Menampilkan total gaji berdasarkan 'BYRGJ' -->
+                                            <td>
+                                                @if($gajiTransactions->sum('transaction_amount') > 0)
+                                                    <!-- Tampilkan ikon Download dan Kirim hanya jika total gaji lebih besar dari 0 -->
+                                                    @foreach($gajiTransactions as $transaction) 
+                                                        <a href="{{ route('generateSlip', ['transaksi_id' => $transaction->id]) }}" class="btn btn-primary btn-sm text-white" title="Download Slip Gaji">
+                                                            <i class="bx bx-download"></i> 
+                                                        </a>
+                                                    @endforeach
+                                                    <a href="https://wa.me/62{{ preg_replace('/^0/', '', $user->whatsapp) }}?text=Assalamualaikum%0A%0APembayaran%20Gaji%20*{{ urlencode($user->fullname) }}*%20Berhasil.%0A%0AGaji%20Pokok%20%3A%20Rp.%20{{ number_format($user->salary, 2) }}%0A%0AAmbilan%20%3A%20Rp.%20{{ number_format($otherTransactions->where('source_receiver', 'Ambilan')->sum('transaction_amount'), 2) }}%0A%0ABonus%20%3A%20Rp.%20{{ number_format($otherTransactions->where('source_receiver', 'Bonus')->sum('transaction_amount'), 2) }}%0A%0ATotal%20Gaji%20%3A%20Rp.%20{{ number_format($gajiTransactions->sum('transaction_amount'), 2) }}%0A%0A%20Slip%20Online%20%3A%20{{ route('slip.status', ['transaksi_id' => $transaction->id]) }}" target="_blank" class="btn btn-success btn-sm text-white" title="Kirim Slip Gaji">
+                                                        <i class="bx bx-send"></i> 
+                                                    </a>
+                                                @else
+                                                    <!-- Jika gaji 0, tampilkan tombol disabled atau tidak aktif -->
+                                                    <button class="btn btn-secondary btn-sm" disabled>
+                                                        Tidak Tersedia
+                                                    </button>
+                                                @endif
+                                            </td>
+
+
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        </div>
+
+
+
+
       </div>       
     </div>
   </div>
@@ -225,7 +310,7 @@
                           <label for="role" class="form-label">Role</label>
                           <select class="form-select" id="role" name="role" required>
                               <option value="">Select Role</option>
-                              @foreach(App\Models\UserRole::all() as $userRole)
+                              @foreach(App\Models\Role::all() as $userRole)
                                   <option value="{{ $userRole->id }}">{{ ucwords($userRole->role) }}</option>
                               @endforeach
                           </select>
@@ -292,12 +377,12 @@
   <!--/ Add New Users -->
 
   <!-- Edit user -->
-    @foreach($users as $u)
+    @foreach($userActive as $u)
       <div class="modal fade" id="editUserModal{{ $u->id }}" tabindex="-1" aria-labelledby="editUserModalLabel{{ $u->id }}" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="editUserModalLabel{{ $u->id }}">Edit Data {{ $u->name }}</h5>
+                    <h5 class="modal-title" id="editUserModalLabel{{ $u->id }}">Edit Data {{ $u->fullname }}</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <form id="editUserForm" action="{{ route('update.dataUser') }}" method="POST">
@@ -305,7 +390,7 @@
                     <div class="modal-body">
                         <div class="mb-3">
                             <label for="name" class="form-label">Nama Lengkap</label>
-                            <input type="text" class="form-control" id="name" name="name" value="{{ $u->name }}" readonly>
+                            <input type="text" class="form-control" id="name" name="name" value="{{ $u->fullname }}" readonly>
                         </div>                             
                       <div class="mb-3">
                         <label for="status" class="form-label">Status</label>
@@ -381,7 +466,7 @@
                   @foreach($userActive as $key => $u)
                     <tr>
                         <td>{{ $loop->iteration }}</td>
-                        <td>{{ ucfirst($u->name) }}</td>
+                        <td>{{ ucfirst($u->fullname) }}</td>
                         <td>
                             @if($u->status == 1)
                                 Karyawan Tetap

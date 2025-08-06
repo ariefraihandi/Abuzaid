@@ -55,7 +55,7 @@ class UserController extends Controller
                                         ->whereDate('created_at', today())
                                         ->where('activity', '!=', 'Logged in')
                                         ->where('activity', '!=', 'Request Ambilan')
-                                        ->where('activity', '!=', 'Get Bonus')
+                                        ->where('activity', '!=', 'Bonus')
                                         ->latest()
                                         ->get();
 
@@ -80,93 +80,75 @@ class UserController extends Controller
         $user                   = User::with('details')->find($id); 
         $role                   = Role::where('id', $user->role_id)->first();
         $bulanIni               = date('Y-m');
-    
+        $userOldId              = $user->details->old_id ?? null;
 
-        $userActivities     = UserActivity::where('user_id', $user->id)->get();
         
-        $ambilan            = FinancialTransaction::where('source_receiver', 'Ambilan')
-                            ->where('reference_number', 'LIKE', 'ab' . $user->id . '_%')
-                            ->whereRaw("DATE_FORMAT(transaction_date, '%Y-%m') = ?", [$bulanIni])
-                            ->sum('transaction_amount');
+        
+       $ambilan                 = FinancialTransaction::where('source_receiver', 'Ambilan')
+                                ->where(function ($query) use ($user, $userOldId) {
+                                    // Mencocokkan reference_number dengan 'ab{user->id}_' atau 'ab{userOldId}_'
+                                    $query->whereRaw('SUBSTRING_INDEX(reference_number, "_", 1) = ?', ['ab' . $user->id])
+                                        ->orWhereRaw('SUBSTRING_INDEX(reference_number, "_", 1) = ?', ['ab' . $userOldId]);
+                                })
+                                ->whereRaw("DATE_FORMAT(transaction_date, '%Y-%m') = ?", [$bulanIni]) // Pastikan bulan sesuai
+                                ->sum('transaction_amount'); // Menjumlahkan total ambilan
 
-        $totalBonus         = FinancialTransaction::where('source_receiver', 'Bonus')
-                            ->where('reference_number', 'LIKE', 'bs' . $user->id . '_%')
-                            ->whereRaw("DATE_FORMAT(transaction_date, '%Y-%m') = ?", [$bulanIni])
-                            ->sum('transaction_amount');
+        $totalBonus             = FinancialTransaction::where('source_receiver', 'Bonus')
+                                ->where(function ($query) use ($user, $userOldId) {
+                                    // Mencocokkan reference_number dengan 'bs{user->id}_' atau 'bs{userOldId}_'
+                                    $query->whereRaw('SUBSTRING_INDEX(reference_number, "_", 1) = ?', ['bs' . $user->id])
+                                        ->orWhereRaw('SUBSTRING_INDEX(reference_number, "_", 1) = ?', ['bs' . $userOldId]);
+                                })
+                                ->whereRaw("DATE_FORMAT(transaction_date, '%Y-%m') = ?", [$bulanIni]) // Pastikan bulan sesuai
+                                ->sum('transaction_amount'); // Menjumlahkan total bonus
+                                
 
-        $riwayatKeuangan    = FinancialTransaction::where(function ($query) use ($user) {
-                            $query->where('reference_number', 'LIKE', 'ab' . $user->id . '_%')
-                            ->orWhere('reference_number', 'LIKE', 'bs' . $user->id . '_%')
-                            ->orWhere('reference_number', 'LIKE', 'BYRGJ%_' . $user->id);
+        $riwayatKeuangan        = FinancialTransaction::where(function ($query) use ($user, $userOldId) {
+                                // Cek untuk mencocokkan 'BYRGJ' diikuti dengan user id atau old_id
+                                if ($userOldId) {
+                                    // Mencocokkan reference_number yang mengandung 'BYRGJ' diikuti oleh user id atau old_id
+                                    $query->where('reference_number', 'LIKE', 'BYRGJ%' . '_' . $user->id)
+                                        ->orWhere('reference_number', 'LIKE', 'BYRGJ%' . '_' . $userOldId);
+                                } else {
+                                    // Hanya cocokkan dengan user->id jika userOldId tidak ada
+                                    $query->where('reference_number', 'LIKE', 'BYRGJ%' . '_' . $user->id);
+                                }
+
+                                // Menambahkan ambilan untuk user id atau userOldId
+                                $query->orWhere(function ($subQuery) use ($user, $userOldId) {
+                                    $subQuery->where('source_receiver', 'Ambilan')
+                                            ->where(function ($subSubQuery) use ($user, $userOldId) {
+                                                $subSubQuery->whereRaw('SUBSTRING_INDEX(reference_number, "_", 1) = ?', ['ab' . $user->id])
+                                                            ->orWhereRaw('SUBSTRING_INDEX(reference_number, "_", 1) = ?', ['ab' . $userOldId]);
+                                            });
+                                })
+                                // Menambahkan bonus untuk user id atau userOldId
+                                ->orWhere(function ($subQuery) use ($user, $userOldId) {
+                                    $subQuery->where('source_receiver', 'Bonus')
+                                            ->where(function ($subSubQuery) use ($user, $userOldId) {
+                                                $subSubQuery->whereRaw('SUBSTRING_INDEX(reference_number, "_", 1) = ?', ['bs' . $user->id])
+                                                            ->orWhereRaw('SUBSTRING_INDEX(reference_number, "_", 1) = ?', ['bs' . $userOldId]);
+                                            });
+                                });
+
                             })
-                            ->orderByDesc('created_at')
+                            ->orderByDesc('created_at')  // Mengurutkan berdasarkan waktu pembuatan transaksi
                             ->get();
-                            
+
+// Menampilkan hasil query
 
         $additionalData = [
             'title'                     => 'Profile',
             'subtitle'                  => 'Gaji',
             'sidebar'                   => $accessMenus,  
             'users'                     => $user,
-            'role'                      => $role,  
-            'userActivities'            => $userActivities,
+            'role'                      => $role,              
             'ambilan'                   => $ambilan,
             'riwayatKeuangan'           => $riwayatKeuangan,
             'totalBonus'                => $totalBonus,
         ];
     
         return view('Konten/User/payroll', $additionalData);
-    }
-
-    public function getAllUser()
-    {
-        $customers = User::all();
-
-        $formattedCustomers = $customers->map(function ($customer) {
-            // Mendapatkan nilai wa dari database
-            $wa = $customer->wa;
-        
-            // Jika nilai wa diawali dengan '08', hapus '0' dan tambahkan '+62'
-            if (substr($wa, 0, 2) === '08') {
-                $wa = '62' . substr($wa, 1);
-            }
-        
-            // Jika nilai wa belum diawali dengan '+62' dan diawali dengan '8', tambahkan '+62'
-            if (substr($wa, 0, 3) === '8') {
-                $wa = '62' . $wa;
-            }
-                       
-            $statusBadge = '';
-            switch ($customer->status) {
-                case 1:
-                    $statusBadge = '<span class="badge bg-success">Karyawan Tetap</span>';
-                    break;
-                case 2:
-                    $statusBadge = '<span class="badge bg-primary">Karyawan Harian</span>';
-                    break;
-                default:
-                    $statusBadge = '<span class="badge bg-danger">Inactive</span>';
-                    break;
-            }
-        
-            return [
-                'id'            => $customer->id,
-                'name'          => $customer->name,
-                'email'         => $customer->email,
-                'username'      => $customer->username,
-                'wa'            => $wa,
-                'status'        => $statusBadge, // Gunakan badge HTML sesuai dengan nilai status
-                'created_at'    => $customer->created_at->format('Y-m-d H:i:s'), 
-                'address'       => $customer->address,
-                'role'          => $customer->role,
-                'image'         => $customer->image,
-                'address'       => $customer->address,
-                'birth'         => $customer->date_of_birth,
-            ];
-        });
-        
-
-        return response()->json(['data' => $formattedCustomers]);
     }
 
     public function showSetting(Request $request)
@@ -315,6 +297,48 @@ class UserController extends Controller
         return redirect()->back()->with('response', $response);
     }
 
+    public function updateData(Request $request)
+    {
+        try {
+            // Validasi data
+            $request->validate([
+                'name' => 'required|string|max:255',
+                'status' => 'required',
+                'rekening' => 'required|string|max:255',
+                'masa_kerja' => 'string',
+                'gaji' => 'required',
+            ]);
+    
+            // Update data pengguna
+            $user = User::findOrFail($request->id);
+            $user->fullname = $request->name;
+            $user->status = $request->status;
+            $user->rekening = $request->rekening;
+            $user->masa_kerja = $request->masa_kerja;
+            $user->salary = str_replace('.', '', $request->gaji);
+            $user->save();
+    
+            $response = [
+                'success' => true,
+                'title' => 'Berhasil',
+                'message' => 'Data '. $request->name . 'Berhasil Diubah', // Mengambil pesan kesalahan
+            ];
+    
+            // Redirect dengan pesan kesalahan
+            return redirect()->back()->with('response', $response);
+        } catch (\Throwable $e) {
+            // Tangani kesalahan yang terjadi
+            $response = [
+                'success' => false,
+                'title' => 'Error',
+                'message' => $e->getMessage(), // Mengambil pesan kesalahan
+            ];
+    
+            // Redirect dengan pesan kesalahan
+            return redirect()->back()->with('response', $response);
+        }
+    }
+
     public function changePassword(Request $request)
     {
         // Validate the request data
@@ -383,125 +407,6 @@ class UserController extends Controller
     
     
 
-    //Admin
-        
-
-        public function showRoleList(Request $request)
-        {
-            //Check Access
-                $requestedUrl = $request->path();      
-                $urlParts = explode('/', $requestedUrl);
-                $urlPart = $urlParts[0]; // Ambil bagian pertama dari URL    
-                $menuSub = MenuSub::where('url', $urlPart)->first();
-                
-                if ($menuSub) {
-                
-                    $menuSubId = $menuSub->id;
-                    $userRole = session('user_role');
-                    $accessSub = AccessSub::where('role_id', $userRole)
-                                        ->where('submenu_id', $menuSubId)
-                                        ->first();
-                    if (!$accessSub) {
-                        return redirect()->route('user.profile')->with([
-                            'response' => [
-                                'success' => false,
-                                'title' => 'Eror',
-                                'message' => 'Anda Tidak Memiliki Akses!',
-                            ],
-                        ]);
-                    }                  
-                } else {
-                    return redirect()->route('user.profile')->with([
-                        'response' => [
-                            'success' => false,
-                            'title' => 'Eror',
-                            'message' => 'URL tidak ditemukan!',
-                        ],
-                    ]);
-                }
-            //!Check Access
-            // Check Subs Child Access
-                $requestedUrl = $request->path();       
-                $routes = Route::getRoutes();
-                $matchedRouteName = null;
-                        
-                foreach ($routes as $route) {
-                    if ($route->uri() == $requestedUrl) {
-                        // Jika cocok, simpan nama rute dan keluar dari loop
-                        $matchedRouteName = $route->getName();
-                        break;
-                    }
-                }
-
-                if ($matchedRouteName) {
-                $url            = $matchedRouteName;
-                $menuChildSub   = MenuSubsChild::where('url', $url)->first();         
-                $userRole       = session('user_role');
-                $accChildSub    = AccessSubChild::where('role_id', $userRole)
-                                ->where('childsubmenu_id', $menuChildSub->id)
-                                ->first();
-
-                if (!$accChildSub) {
-                    return redirect()->route('user.profile')->with([
-                        'response' => [
-                            'success' => false,
-                            'title' => 'Eror',
-                            'message' => 'Anda Tidak Memiliki Akses!',
-                        ],
-                    ]);
-                }       
-                } else {
-                return redirect()->route('user.profile')->with([
-                    'response' => [
-                        'success' => false,
-                        'title' => 'Eror',
-                        'message' => 'Anda Tidak Memiliki Akses!',
-                    ],
-                ]);
-                }
-            //! Check Subs Child Access
-
-            $user = Auth::user();
-            if (!$user) {
-            
-                return redirect('/login');
-            }       
-
-            $accessMenus        = AccessMenu::where('user_id', $user->role)->pluck('menu_id');
-            $accessSubmenus     = AccessSub::where('role_id', $user->role)->pluck('submenu_id');
-            $accessChildren     = AccessSubChild::where('role_id', $user->role)->pluck('childsubmenu_id');
-        
-            $menus              = Menu::whereIn('id', $accessMenus)->get();
-            $subMenus           = MenuSub::whereIn('id', $accessSubmenus)->get();
-            $childSubMenus      = MenuSubsChild::whereIn('id', $accessChildren)->get();
-            $roleData           = UserRole::where('id', $user->role)->first();
-            $allRole            = UserRole::all();
-            $allMenu            = Menu::all();
-            $allMenuSub         = MenuSub::orderBy('menu_id')->get();
-            $allChildSub        = MenuSubsChild::orderBy('id_submenu')->get();
-
-            $additionalData = [
-                'title'                     => 'User Admin',
-                'subtitle'                  => 'Role Access',
-                'user'                      => $user,
-                'allRole'                   => $allRole,
-                'allMenu'                   => $allMenu,
-                'allMenuSub'                => $allMenuSub,
-                'allChildSub'               => $allChildSub,
-                'role'                      => $roleData,
-                'menus'                     => $menus,
-                'subMenus'                  => $subMenus,
-                'childSubMenus'             => $childSubMenus,            
-            ];
-            
-            return view('Konten/User/adminUsersAccess', $additionalData);
-        }
-    //!Admin
-//!View
-
-    
-
-
 
 
     // public function updateDetail(Request $request)
@@ -564,49 +469,6 @@ class UserController extends Controller
         
     //     return redirect()->back()->with('response', $response);
     // }
-
-    public function updateData(Request $request)
-    {
-        try {
-            // Validasi data
-            $request->validate([
-                'name' => 'required|string|max:255',
-                'status' => 'required',
-                'rekening' => 'required|string|max:255',
-                'masa_kerja' => 'string',
-                'gaji' => 'required',
-            ]);
-    
-            // Update data pengguna
-            $user = User::findOrFail($request->id);
-            $user->name = $request->name;
-            $user->status = $request->status;
-            $user->rekening = $request->rekening;
-            $user->masa_kerja = $request->masa_kerja;
-            $user->salary = str_replace('.', '', $request->gaji);
-            $user->save();
-    
-            $response = [
-                'success' => true,
-                'title' => 'Berhasil',
-                'message' => 'Data '. $request->name . 'Berhasil Diubah', // Mengambil pesan kesalahan
-            ];
-    
-            // Redirect dengan pesan kesalahan
-            return redirect()->back()->with('response', $response);
-        } catch (\Throwable $e) {
-            // Tangani kesalahan yang terjadi
-            $response = [
-                'success' => false,
-                'title' => 'Error',
-                'message' => $e->getMessage(), // Mengambil pesan kesalahan
-            ];
-    
-            // Redirect dengan pesan kesalahan
-            return redirect()->back()->with('response', $response);
-        }
-    }
-    
 
     
     

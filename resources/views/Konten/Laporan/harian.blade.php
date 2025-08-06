@@ -265,13 +265,13 @@
                 Download Laporan
               </span>
             </a>                      
-            <a href="{{ url('/laporan/bulanan') }}/?startDate={{ date('Y-m-d', strtotime($startMonth)) }}&endDate={{ date('Y-m-d', strtotime($endMonth)) }}" target="_blank" class="btn btn-label-success d-grid w-100 mb-3">
+            <a href="{{ url('/office/laporan/bulanan') }}/?startDate={{ date('Y-m-d', strtotime($startMonth)) }}&endDate={{ date('Y-m-d', strtotime($endMonth)) }}" target="_blank" class="btn btn-label-success d-grid w-100 mb-3">
               <span class="d-flex align-items-center justify-content-center text-nowrap">
                 <i class="bx bxs-calendar bx-xs me-2"></i>
                 Lihat Laporan Bulanan
               </span>
             </a>                                  
-            <a href="{{ url('/laporan/tahunan') }}/?startDate={{ date('Y-m-d', strtotime($startYear)) }}&endDate={{ date('Y-m-d', strtotime($endYear)) }}" target="_blank" class="btn btn-label-primary d-grid w-100 mb-3">
+            <a href="{{ url('/office/laporan/tahunan') }}/?startDate={{ date('Y-m-d', strtotime($startYear)) }}&endDate={{ date('Y-m-d', strtotime($endYear)) }}" target="_blank" class="btn btn-label-primary d-grid w-100 mb-3">
               <span class="d-flex align-items-center justify-content-center text-nowrap">
                 <i class="bx bx-calendar bx-xs me-2"></i>
                 Lihat Laporan Tahunan

@@ -12,104 +12,7 @@
 @section('content')
   <div class="container-xxl flex-grow-1 container-p-y">
     <div class="row invoice-add">
-      <div class="container-xxl flex-grow-1 container-p-y">        
-        <!-- Invoice List Widget -->
-        {{-- <div class="card mb-4">
-          <div class="card-widget-separator-wrapper">
-            <div class="card-body card-widget-separator">
-              <div class="row gy-4 gy-sm-1">
-                <div class="col-sm-6 col-lg-3">
-                  <div
-                    class="d-flex justify-content-between align-items-start card-widget-1 border-end pb-3 pb-sm-0">
-                    <div>
-                      <h6 class="mb-2">Daily Icome</h6>
-                      <h4 class="mb-2">Rp. {{ number_format($totalToday) }}</h4>
-                      <p class="mb-0">
-                        <span class="text-muted me-2">Rp. {{ number_format($totalYesterday) }}</span>
-                        @if ($percentageIncome < 0)
-                          <span class="badge bg-label-danger">{{ number_format($percentageIncome, 1) }}%</span>
-                        @elseif ($percentageIncome > 0)
-                          <span class="badge bg-label-success">+{{ number_format($percentageIncome, 1) }}%</span>
-                        @else
-                          <span class="badge bg-label-secondary">{{ number_format($percentageIncome, 1) }}%</span>
-                        @endif
-                      </p>
-                    </div>
-                    <div class="avatar me-sm-4">
-                      <span class="avatar-initial rounded bg-label-secondary">
-                        <i class="bx bx-receipt bx-sm"></i>
-                      </span>
-                    </div>
-                  </div>
-                  <hr class="d-none d-sm-block d-lg-none me-4" />
-                </div>
-                <div class="col-sm-6 col-lg-3">
-                  <div
-                    class="d-flex justify-content-between align-items-start card-widget-2 border-end pb-3 pb-sm-0">
-                    <div>
-                      <h6 class="mb-2">Daily Outcome</h6>
-                      <h4 class="mb-2">Rp. {{ number_format($totalOutcomeToday) }}</h4>
-                      <p class="mb-0">
-                        <span class="text-muted me-2">Rp. {{ number_format($totalOutcomeYesterday) }}</span>
-                        @if ($percentageOutcome < 0)
-                          <span class="badge bg-label-success">{{ number_format($percentageOutcome, 1) }}%</span>
-                        @elseif ($percentageOutcome > 0)
-                          <span class="badge bg-label-danger">+{{ number_format($percentageOutcome, 1) }}%</span>
-                        @else
-                          <span class="badge bg-label-secondary">{{ number_format($percentageOutcome, 1) }}%</span>
-                        @endif
-                      </p>
-                    </div>
-                    <div class="avatar me-lg-4">
-                      <span class="avatar-initial rounded bg-label-secondary">
-                        <i class="bx bxs-error bx-sm"></i>
-                      </span>
-                    </div>
-                  </div>
-                  <hr class="d-none d-sm-block d-lg-none" />
-                </div>
-                <div class="col-sm-6 col-lg-3">
-                  <div class="d-flex justify-content-between align-items-start border-end pb-3 pb-sm-0 card-widget-3">
-                    <div>
-                      <h6 class="mb-2">Daily Margin</h6>
-                      <h4 class="mb-2">Rp.  {{ number_format($marginToday) }}</h4>
-                      <span class="text-muted me-2">Rp. {{ number_format($marginYesterday) }}</span>
-                      @if ($percentageMargin > 0)
-                          <span class="badge bg-label-success">+ {{ number_format($percentageMargin, 1) }}% </span>
-                        @elseif ($percentageMargin < 0)
-                          <span class="badge bg-label-danger">{{ number_format($percentageMargin, 1) }}% </span>
-                        @else
-                          <span class="badge bg-label-secondary">{{ number_format($percentageMargin, 1) }}% </span>
-                        @endif
-                      
-                    </div>
-                    <div class="avatar me-sm-4">
-                      <span class="avatar-initial rounded bg-label-secondary">
-                        <i class="bx bx-file bx-sm"></i>
-                      </span>
-                    </div>
-                  </div>
-                </div>
-                <div class="col-sm-6 col-lg-3">
-                  <div class="d-flex justify-content-between align-items-start">
-                    <div>
-                      <h6 class="mb-2">Kas</h6>
-                      <h4 class="mb-2">Rp.  {{ number_format($totalkas) }}</h4>
-                      <span class="text-muted me-2">Sisa Rp. {{ number_format($sisaTidakStor) }}</span>
-                      
-                    </div>
-                    <div class="avatar">
-                      <span class="avatar-initial rounded bg-label-secondary">
-                        <i class="bx bx-wallet bx-sm"></i>
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div> --}}
-
+      <div class="container-xxl flex-grow-1 container-p-y">              
         <!-- Invoice List Table -->
         <div class="card">
           <div class="card-datatable table-responsive">
@@ -243,12 +146,12 @@
                     <h5 class="modal-title" id="editUserModalLabel{{ $usersatuan->id }}">Edit User</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <form id="editUserForm" action="{{ route('update.user') }}" method="POST">
+                <form id="editUserForm" action="{{ route('update.karyawan') }}" method="POST">
                     @csrf
                     <div class="modal-body">
                         <div class="mb-3">
                             <label for="name" class="form-label">Nama Lengkap</label>
-                            <input type="text" class="form-control" id="name" name="name" value="{{ $usersatuan->name }}" required>
+                            <input type="text" class="form-control" id="name" name="name" value="{{ $usersatuan->fullname }}" required>
                         </div>
                         <div class="mb-3">
                           <label for="email" class="form-label">Email</label>
@@ -262,7 +165,7 @@
                           <label for="wa" class="form-label">WhatsApp</label>
                           <div class="input-group">
                               <span class="input-group-text">+62</span>
-                              <input type="text" class="form-control" id="wa" name="wa" value="{{ $usersatuan->wa }}" required>
+                              <input type="text" class="form-control" id="wa" name="wa" value="{{ $usersatuan->whatsapp }}" required>
                           </div>
                       </div>
                       <div class="mb-3">
@@ -278,11 +181,15 @@
                         <label for="role" class="form-label">Role</label>
                         <select class="form-select" id="role" name="role" required>
                             <option value="">Select Role</option>
-                            @foreach(App\Models\Role::all() as $userRole)
-                                <option value="{{ $userRole->id }}" @if($userRole->id == $usersatuan->name) selected @endif>{{ ucwords($userRole->name) }}</option>
+                            @foreach(App\Models\Role::all() as $roles) <!-- Mengubah nama variabel menjadi 'roles' -->
+                                <option value="{{ $roles->id }}" 
+                                    @if($usersatuan->role_id == $roles->id) selected @endif>
+                                    {{ ucwords($roles->name) }}
+                                </option>
                             @endforeach
                         </select>
                       </div>
+
                       <div class="mb-3">
                         <label for="jabatan" class="form-label">Jabatan</label>
                         <select class="form-select" id="jabatan" name="jabatan" required>

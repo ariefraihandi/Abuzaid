@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\DB;
 use App\Models\User;
+use App\Models\Role;
 use App\Models\Customer;
 use App\Models\Invoice;
 use App\Models\ItemInvoice;
@@ -170,109 +171,19 @@ class CustomerController extends Controller
 
     public function showCustIndex(Request $request)
     {     
-        //System
-            //Check Access
-                $requestedUrl   = $request->path();      
-                $urlParts       = explode('/', $requestedUrl);
-                $urlPart        = $urlParts[0]; // Ambil bagian pertama dari URL    
-                $menuSub        = MenuSub::where('url', $urlPart)->first();
-    
-                // dd($menuSub);
-                if ($menuSub) {
-                    $menuSubId = $menuSub->id;
-                    $userRole = session('user_role');
-                    
-                    $accessSub = AccessSub::where('role_id', $userRole)
-                                        ->where('submenu_id', $menuSubId)
-                                        ->first();
-                    if (!$accessSub) {
-                        return redirect()->route('user.profile')->with([
-                            'response' => [
-                                'success' => false,
-                                'title' => 'Eror',
-                                'message' => 'Anda Tidak Memiliki Akses!',
-                            ],
-                        ]);
-                    }                  
-                } else {
-                    return redirect()->route('user.profile')->with([
-                        'response' => [
-                            'success' => false,
-                            'title' => 'Eror',
-                            'message' => 'URL tidak ditemukan!',
-                        ],
-                    ]);
-                }
-            //!Check Access
-            // Check Subs Child Access
-                $requestedUrl = $request->path();       
-                $routes = Route::getRoutes();
-                $matchedRouteName = null;
-                        
-                foreach ($routes as $route) {
-                    if ($route->uri() == $requestedUrl) {
-                        // Jika cocok, simpan nama rute dan keluar dari loop
-                        $matchedRouteName = $route->getName();
-                        break;
-                    }
-                }
-
-                if ($matchedRouteName) {
-                $url            = $matchedRouteName;
-                $menuChildSub   = MenuSubsChild::where('url', $url)->first();         
-                $userRole       = session('user_role');
-                $accChildSub    = AccessSubChild::where('role_id', $userRole)
-                                ->where('childsubmenu_id', $menuChildSub->id)
-                                ->first();
-
-                if (!$accChildSub) {
-                    return redirect()->route('user.profile')->with([
-                        'response' => [
-                            'success' => false,
-                            'title' => 'Eror',
-                            'message' => 'Anda Tidak Memiliki Akses!',
-                        ],
-                    ]);
-                }       
-                } else {
-                return redirect()->route('user.profile')->with([
-                    'response' => [
-                        'success' => false,
-                        'title' => 'Eror',
-                        'message' => 'Anda Tidak Memiliki Akses!',
-                    ],
-                ]);
-                }
-            //! Check Subs Child Access
-        
-
-            $user = Auth::user();
-            if (!$user) {        
-                return redirect('/login');
-            }        
-
-            $accessMenus = AccessMenu::where('user_id', $user->role)->pluck('menu_id');
-            $accessSubmenus = AccessSub::where('role_id', $user->role)->pluck('submenu_id');
-            $accessChildren = AccessSubChild::where('role_id', $user->role)->pluck('childsubmenu_id');
-        
-            // Mengambil data berdasarkan hak akses
-            $menus = Menu::whereIn('id', $accessMenus)->get();
-            $subMenus = MenuSub::whereIn('id', $accessSubmenus)->get();
-            $childSubMenus = MenuSubsChild::whereIn('id', $accessChildren)->get();
-
-            $roleData = UserRole::where('id', $user->role)->first();
-        //System
+        $accessMenus                    = $request->get('accessMenus');
+        $id                             = $request->session()->get('user_id');
+        $user                           = User::with('details')->find($id); 
+        $role                           = Role::where('id', $user->role_id)->first();
 
         $customers = Customer::all();
         $additionalData = [
             'title'                 => 'Custumer',
             'subtitle'              => 'List',
-            'customers'             => $customers,
-            'menus'                 => $menus,
-            'subMenus'              => $subMenus,
-            'childSubMenus'         => $childSubMenus,
-            'user'                  => $user,
-            'role'                  => $roleData,
+            'sidebar'               => $accessMenus,  
+            'users'                 => $user,
+            'role'                  => $role,     
+            'customers'             => $customers,            
             'individualCount'       => Customer::countIndividualCustomers(),
             'individualToday'       => Customer::todayIndividual('individual'),
             'individualPercn'       => Customer::individualPecentage('individual'),
@@ -503,7 +414,7 @@ class CustomerController extends Controller
                     'message' => 'Customer berhasil ditambahkan.'
                 ];
 
-                return redirect()->route('customer.list')->with('response', $response);
+                return redirect()->route('bisnis.customer.list')->with('response', $response);
             } else {
                 throw new \Exception('Gagal menambahkan customer.');
             }
@@ -641,7 +552,7 @@ class CustomerController extends Controller
             
             ];
 
-            return redirect()->route('customer.list')->with('response', $response);
+            return redirect()->route('bisnis.customer.list')->with('response', $response);
         } catch (\Exception $e) {
             $response = [
                 'success' => false,

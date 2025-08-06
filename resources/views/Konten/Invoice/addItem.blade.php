@@ -345,7 +345,7 @@
                     Hapus
                 </span>
               </a>
-              <a href="{{ route('invoice.list') }}" class="btn btn-warning d-grid w-100 mb-3">
+              <a href="{{ route('bisnis.invoice.list') }}" class="btn btn-warning d-grid w-100 mb-3">
                 <span class="d-flex align-items-center justify-content-center text-nowrap">
                   <i class="bx bxs-left-arrow-circle bx-xs me-1"></i>
                   Back
@@ -373,7 +373,7 @@
                               </span>
                               <br>Rp. {{ number_format($transaction->transaction_amount) }}</td>
                               <td>
-                                <a href="/keuangan/edit?token={{$transaction->id}}&invoiceNumber={{ $invoiceNumber }}&customerUuid={{ $customerUuid }}" class="text-body">
+                                <a href="/office/keuangan/edit?token={{$transaction->id}}&invoiceNumber={{ $invoiceNumber }}&customerUuid={{ $customerUuid }}" class="text-body">
                                   <i class="bx bxs-message-square-edit"></i>
                                 </a>                                            
                                 <a href="#" class="text-body" onclick="confirmDelete('/delete/trans?id={{ $transaction->id }}', 'Transaksi: {{ $transaction->id }}')">

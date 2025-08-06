@@ -21,7 +21,7 @@ $(function () {
           targets: 1,
           responsivePriority: 1,
           render: function (data, type, full, meta) {
-              var $name = full['name'],
+              var $name = full['fullname'],
                   $email = full['email'],
                   $image = full['image'];
 
@@ -49,7 +49,7 @@ $(function () {
           }
         },
         { data: 'username' },
-        { data: 'wa' }, 
+        { data: 'whatsapp' }, 
         { data: 'status' },
         { data: 'address' },
         {

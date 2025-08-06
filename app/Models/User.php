@@ -57,9 +57,8 @@ class User extends Authenticatable
         return $this->hasOne(UserDetail::class, 'user_id');
     }
     
-    public function role()
+     public function role()
     {
-        return $this->belongsTo(Role::class);
+        return $this->belongsTo(Role::class, 'role_id'); // Menunjukkan bahwa 'role_id' di user terkait dengan ID di role
     }
-    
 }

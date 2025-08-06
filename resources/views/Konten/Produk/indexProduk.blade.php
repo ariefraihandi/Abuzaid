@@ -11,7 +11,6 @@
 
 @section('content')
   <div class="container-xxl flex-grow-1 container-p-y">
-    <h4 class="py-3 mb-4"><span class="text-muted fw-light">eCommerce /</span> Product List</h4>
     <!-- Product List Widget -->
     <div class="card mb-4">
       <div class="card-widget-separator-wrapper">
@@ -407,11 +406,12 @@
                 orderable: false,
                 render: function (data, type, full, meta) {
                     var id = full.id;
+                    var name = full.name;
 
                     return (
                         '<div class="d-flex align-items-center">' +
                           '<a href="#" data-bs-toggle="modal" class="text-body" data-bs-target="#editProductModal'+ id + '" data-bs-toggle="tooltip" data-bs-placement="top" title="Edit"> ' + ' <i class="bx bxs-message-square-edit mx-1"></i></a>' +
-                        '<a href="#"  data-bs-toggle="tooltip" class="text-body" data-bs-placement="top" title="Hapus" onclick="return confirm(\'Are you sure?\')"><i class="bx bx-trash mx-1"></i></a>' +                  
+                        '<a href="javascript:void(0)" class="text-body" data-bs-placement="top" title="Hapus" onclick="confirmDelete(' + id + ', \'' + name + '\')"><i class="bx bx-trash mx-1"></i></a>' +                  
                         '</div>'
                     );
                 }
@@ -560,6 +560,47 @@
           });
       }
     }
+
+    function confirmDelete(id, name) {
+      // Show SweetAlert confirmation dialog
+      Swal.fire({
+        title: 'Are you sure?',
+        text: 'Do you want to delete ' + name + ' from the product?',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Yes, delete it!',
+        cancelButtonText: 'No, cancel!',
+        reverseButtons: true
+      }).then((result) => {
+        if (result.isConfirmed) {
+          // Create a form element dynamically to perform the delete request
+          var form = document.createElement('form');
+          form.action = '/delete-product/' + id;
+          form.method = 'POST';
+
+          // Create a CSRF token input field
+          var csrfToken = document.createElement('input');
+          csrfToken.type = 'hidden';
+          csrfToken.name = '_token';
+          csrfToken.value = '{{ csrf_token() }}';  // Use Laravel's CSRF token
+
+          // Add CSRF token to form
+          form.appendChild(csrfToken);
+
+          // Add the DELETE method to the form (since HTML forms don't support DELETE directly)
+          var methodField = document.createElement('input');
+          methodField.type = 'hidden';
+          methodField.name = '_method';
+          methodField.value = 'DELETE';  // Specify the HTTP method as DELETE
+          form.appendChild(methodField);
+
+          // Append form to body and submit it
+          document.body.appendChild(form);
+          form.submit();
+        }
+      });
+    }
+
   </script>
 
 @endpush

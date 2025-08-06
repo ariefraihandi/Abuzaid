@@ -17,8 +17,7 @@
 @section('content')
 <div class="container-xxl flex-grow-1 container-p-y">
   <div class="row invoice-add">
-    <div class="container-xxl flex-grow-1 container-p-y">
-      <h4 class="py-3 mb-4"><span class="text-muted fw-light">{{$title}} /</span> {{$subtitle}}</h4>
+    <div class="container-xxl flex-grow-1 container-p-y">      
       <!-- Invoice List Widget -->
       <div class="card mb-4">
         <div class="card-widget-separator-wrapper">

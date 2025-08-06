@@ -3,7 +3,7 @@ function reloadPageWithNewDates() {
   var startDate = document.getElementById("startDate").value;
 
   // Membuat URL baru dengan tanggal yang dipilih
-  var newURL = "/laporan?startDate=" + startDate + "&endDate=" + startDate;
+  var newURL = "/office/laporan/harian?startDate=" + startDate + "&endDate=" + startDate;
 
   // Memuat ulang halaman dengan URL baru
   window.location.href = newURL;

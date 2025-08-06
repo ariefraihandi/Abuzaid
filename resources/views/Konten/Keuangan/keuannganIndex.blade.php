@@ -13,7 +13,6 @@
 
 @section('content')
   <div class="container-xxl flex-grow-1 container-p-y">
-    <h4 class="py-3 mb-4"><span class="text-muted fw-light">Bisnis / {{$title}} /</span> {{$subtitle}}</h4>
       <!-- Invoice List Widget -->
       <div class="card mb-4">
         <div class="card-widget-separator-wrapper">
@@ -186,7 +185,7 @@
             </button>
           </div>
           <div class="col-12 col-md-3" style="display: flex; margin-bottom: 10px;"> <!-- Tambahkan margin-bottom -->              
-            <a href="{{ route('gaji') }}" class="btn btn-secondary btn-block flex-grow-1">
+            <a href="{{ route('office.gaji') }}" class="btn btn-secondary btn-block flex-grow-1">
                 <i class="bx bx-money bx-tada me-md-1"></i>
                 <span class="d-md-inline-block d-none">Bayar Gaji</span>
             </a>
@@ -259,7 +258,7 @@
               <label class="form-label" for="karyawan">Karyawan</label>
               <select id="karyawan" name="karyawan" class="form-select">
                   <?php foreach ($usersData as $item): ?>
-                      <option value="<?= $item->id ?>"><?= $item->name ?></option>
+                      <option value="<?= $item->id ?>"><?= $item->fullname ?></option>
                   <?php endforeach; ?>
               </select>
             </div>

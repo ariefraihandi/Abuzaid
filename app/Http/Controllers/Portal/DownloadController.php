@@ -10,6 +10,7 @@ use App\Models\Invoice;
 use App\Models\Customer;
 use App\Models\FinancialTransaction;
 use App\Models\ItemInvoice;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Str;
 use Endroid\QrCode\Builder\Builder;
@@ -24,22 +25,17 @@ use PDF;
 class DownloadController extends Controller
 {
     public function printInvoice($invoiceNumber)
-    {
-        // Retrieve data from the Invoice model based on $invoiceNumber
+    {        
         $invoiceData = Invoice::where('invoice_number', $invoiceNumber)->first();
 
-        if (!$invoiceData) {
-            // Handle the case where the invoice with the provided number is not found
-            abort(404); // You can customize this based on your application's error handling
+        if (!$invoiceData) {            
+            abort(404);
         }
 
-        // Retrieve customer data based on the customer_uuid in the invoice
         $customer = Customer::where('uuid', $invoiceData->customer_uuid)->first();
 
-        // Retrieve item data based on the invoice_id in the ItemInvoice (assuming it might be multiple items)
         $items = ItemInvoice::where('invoice_id', $invoiceNumber)->get();
-
-        // Set locale to Indonesian
+        
         app()->setLocale('id');
 
         $formattedDate = Carbon::parse($invoiceData->created_at)->isoFormat('LL'); // Format "29 Januari 2024"
@@ -117,6 +113,67 @@ class DownloadController extends Controller
         $pdf = PDF::loadView('Konten.Invoice.pdfInvoice', $data);
         return $pdf->stream('Invoice.pdf');        
     }
+    
+    public function printSlip($transaksi_id)
+    {
+        // Ambil transaksi berdasarkan ID
+        $transaction = FinancialTransaction::findOrFail($transaksi_id);
+
+        // Ambil reference_number
+        $referenceNumber = $transaction->reference_number;
+
+        // Ambil user_id setelah karakter '_'
+        $userId = Str::afterLast($referenceNumber, '_');
+
+        // Cek apakah user dengan ID tersebut ada
+        $user = User::find($userId);  // Mencari berdasarkan user_id
+        // Jika user tidak ditemukan, cari berdasarkan old_id
+        if (!$user) {
+            $user = User::where('old_id', $userId)->first();  // Mencari berdasarkan old_id
+        }
+        app()->setLocale('id');
+        $background         = 'bg-report.png';
+        $kopSuratImage      = public_path('assets/img/report/kop.png');                        
+        $logo               = public_path('assets/img/icons/brands/logo-kecil.png');                                             
+        $bgImage            = public_path('assets/img/report/' . $background);  
+        $formattedDate = Carbon::parse($transaction->transaction_date)->isoFormat('MMMM YYYY');
+
+
+         $builder = new Builder(
+            writer: new PngWriter(),
+            writerOptions: [],
+            validateResult: false,
+            data: 'https://apps.atjehmediatama.co.id/slip/status/' . $transaction->id,  // Dynamic URL
+            encoding: new Encoding('UTF-8'),
+            errorCorrectionLevel: ErrorCorrectionLevel::High,
+            size: 150,
+            margin: 10,
+            roundBlockSizeMode: RoundBlockSizeMode::Margin,
+            logoPath: public_path('assets/img/report/amilogo.png'), // Path to the logo image
+            logoResizeToWidth: 60, // Resize logo to width 50px
+            logoPunchoutBackground: false, // Optional: this removes the background of the logo
+        );
+
+        $result = $builder->build();
+        $qrCodeData = $result->getDataUri(); 
+
+          $data = [
+            'title'             => 'Unduh Slip Gaji',
+            'subtitle'          => '#' . $user->fullname,
+            'bgImage'           => $bgImage,
+            'kopSuratImage'     => $kopSuratImage,
+            'logo'              => $logo,
+            'formattedDate'     => $formattedDate,
+            'karyawan'          => $user,
+            'transaction'       => $transaction,
+          
+            'qrCodeData'        => $qrCodeData,
+        ];
+
+        $pdf = PDF::loadView('Konten.Invoice.pdfSlip', $data);
+        return $pdf->stream('Slip_Gaji_'. $user->fullname .'_'.$formattedDate.'.pdf');      
+    }
+
 
     public function unduhInvoice(Request $request)
     {
@@ -283,7 +340,6 @@ class DownloadController extends Controller
     }
     
    
-
     public function laporanPdf(Request $request)
     {
         try {

@@ -6,8 +6,9 @@ namespace App\Http\Controllers\Portal;
 use Carbon\Carbon;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use Illuminate\Database\QueryException;
+use Jenssegers\Agent\Facades\Agent;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -18,10 +19,13 @@ use App\Models\Invoice;
 use App\Models\Customer;
 use App\Models\ItemInvoice;
 use App\Models\FinancialTransaction;
+use App\Models\UserActivity;
 use App\Models\Product;
 use App\Models\Category;
 use App\Models\Menu;
 use App\Models\MenuSub;
+use App\Models\User;
+use App\Models\Role;
 use App\Models\MenuSubsChild;
 use App\Models\UserRole;
 use App\Models\AccessMenu;
@@ -31,92 +35,12 @@ use PDF;
 
 class ProductController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index(Request $request)
     {
-        //Check Access
-            $requestedUrl   = $request->path();      
-            $urlParts       = explode('/', $requestedUrl);
-            $urlPart        = $urlParts[0]; // Ambil bagian pertama dari URL    
-            $menuSub        = MenuSub::where('url', $urlPart)->first();
-            
-            if ($menuSub) {
-            
-                $menuSubId = $menuSub->id;
-                $userRole = session('user_role');
-                $accessSub = AccessSub::where('role_id', $userRole)
-                                    ->where('submenu_id', $menuSubId)
-                                    ->first();
-                if (!$accessSub) {
-                    return redirect()->route('user.profile')->with([
-                        'response' => [
-                            'success' => false,
-                            'title' => 'Eror',
-                            'message' => 'Anda Tidak Memiliki Akses!',
-                        ],
-                    ]);
-                }                  
-            } else {
-                return redirect()->route('user.profile')->with([
-                    'response' => [
-                        'success' => false,
-                        'title' => 'Eror',
-                        'message' => 'URL tidak ditemukan!',
-                    ],
-                ]);
-            }
-        //!Check Access
-        // Check Subs Child Access
-            $requestedUrl = $request->path();       
-            $routes = Route::getRoutes();
-            $matchedRouteName = null;
-                    
-            foreach ($routes as $route) {
-                if ($route->uri() == $requestedUrl) {
-                    // Jika cocok, simpan nama rute dan keluar dari loop
-                    $matchedRouteName = $route->getName();
-                    break;
-                }
-            }
-
-            if ($matchedRouteName) {
-            $url            = $matchedRouteName;
-            $menuChildSub   = MenuSubsChild::where('url', $url)->first();         
-            $userRole       = session('user_role');
-            $accChildSub    = AccessSubChild::where('role_id', $userRole)
-                            ->where('childsubmenu_id', $menuChildSub->id)
-                            ->first();
-
-            if (!$accChildSub) {
-
-
-                
-                return redirect()->route('user.profile')->with([
-                    'response' => [
-                        'success' => false,
-                        'title' => 'Eror',
-                        'message' => 'Anda Tidak Memiliki Akses!',
-                    ],
-                ]);
-            }       
-            } else {
-            return redirect()->route('user.profile')->with([
-                'response' => [
-                    'success' => false,
-                    'title' => 'Eror',
-                    'message' => 'Anda Tidak Memiliki Akses!',
-                ],
-            ]);
-            }
-        //! Check Subs Child Access
-
-        $user = Auth::user();
-        if (!$user) {
-          
-            return redirect('/login');
-        }
+        $accessMenus            = $request->get('accessMenus');
+        $id                     = $request->session()->get('user_id');
+        $user                   = User::find($id);
+        $role                   = Role::where('id', $user->role_id)->first();
 
         if ($request->ajax()) {
             $keuangan = Product::orderBy('created_at', 'desc')->get();
@@ -149,30 +73,21 @@ class ProductController extends Controller
         $inProductCount = Product::where('status', '=', 'inactive')->count();
         $categor        = Category::all()->pluck('nama')->toArray();
 
-        $accessMenus    = AccessMenu::where('user_id', $user->role)->pluck('menu_id');
-        $accessSubmenus = AccessSub::where('role_id', $user->role)->pluck('submenu_id');
-        $accessChildren = AccessSubChild::where('role_id', $user->role)->pluck('childsubmenu_id');
     
-        $menus          = Menu::whereIn('id', $accessMenus)->get();
-        $subMenus       = MenuSub::whereIn('id', $accessSubmenus)->get();
-        $childSubMenus  = MenuSubsChild::whereIn('id', $accessChildren)->get();
-        $roleData       = UserRole::where('id', $user->role)->first();
     
         $additionalData = [
-            'title'         => 'Product & Stock',
-            'subtitle'      => 'Index',
-            'user'          => $user,
-            'role'          => $roleData,
-            'menus'         => $menus,
-            'subMenus'      => $subMenus,
-            'childSubMenus' => $childSubMenus,
-            'categories'    => $categories, 
-            'cateCount'     => $cateCount, 
-            'productData'   => $productData,
-            'productCount'  => $productCount,
-            'productLow'    => $productLow,
+            'title'             => 'Product',
+            'subtitle'          => 'List',
+            'users'             => $user,
+            'role'              => $role,  
+            'sidebar'           => $accessMenus,
+            'categories'        => $categories, 
+            'cateCount'         => $cateCount, 
+            'productData'       => $productData,
+            'productCount'      => $productCount,
+            'productLow'        => $productLow,
             'inProductCount'    => $inProductCount,
-            'categor'       => $categor,
+            'categor'           => $categor,
         ];
     
         return view('Konten/Produk/indexProduk', $additionalData);
@@ -180,6 +95,11 @@ class ProductController extends Controller
 
     public function create(Request $request)
     {
+        $user       = Auth::user();
+        $device     = Agent::device();
+        $platform   = Agent::platform();
+        $browser    = Agent::browser();
+        
         try {
             // Validasi data sesuai kebutuhan
             $request->validate([
@@ -210,7 +130,15 @@ class ProductController extends Controller
 
             // Simpan data produk ke database
             $product = Product::create($productData);
-
+            $adminActivity = new UserActivity([
+                'user_id' => $user->id,
+                'activity' => 'Tambah Product',
+                'ip_address' => $request->ip(),
+                'description' => 'Product ' . $request->input('productName') .  ' berhasil ditambah',
+                'device_info' => "$device $platform $browser",
+            ]);
+            
+            $adminActivity->save();
             // Commit the transaction if successful
             DB::commit();
 
@@ -218,8 +146,8 @@ class ProductController extends Controller
                 'success' => true,
                 'message' => 'Data berhasil disimpan.',
             ];
-
-            return redirect()->to('product')->with('response', $response);
+            
+            return redirect()->route('product.list')->with('response', $response);
         } catch (QueryException $e) {
             // Rollback the transaction in case of an error
             DB::rollback();
@@ -234,7 +162,7 @@ class ProductController extends Controller
                     'message' => 'Duplicate entry. Product code already exists.',
                 ];
 
-                return redirect()->route('home')->with('response', $response);
+                return redirect()->route('product.list')->with('response', $response);
             }
 
             // Re-throw other exceptions
@@ -244,6 +172,11 @@ class ProductController extends Controller
 
     public function updateProduct(Request $request)
     {
+        $user       = Auth::user();
+        $device     = Agent::device();
+        $platform   = Agent::platform();
+        $browser    = Agent::browser();
+
         $request->validate([
             'editProductName' => 'required',
             'editProductCode' => 'required',
@@ -280,43 +213,73 @@ class ProductController extends Controller
         }
     
         $product->save();
+
+         $adminActivity = new UserActivity([
+            'user_id' => $user->id,
+            'activity' => 'Edit Product',
+            'ip_address' => $request->ip(),
+            'description' => 'Product ' . $product->name .  ' berhasil diperbarui',
+            'device_info' => "$device $platform $browser",
+        ]);
+        
+        $adminActivity->save();
         
         return redirect()->back()->with('response', [
             'success' => true,
             'message' => 'Product updated successfully.',
         ]);
     }
-    
-    public function indexCategory()
+
+    public function deleteProduct(Request $request, $id)
     {
+        $user       = Auth::user();
+        $device     = Agent::device();
+        $platform   = Agent::platform();
+        $browser    = Agent::browser();
 
-        $user = Auth::user();
-        if (!$user) {
-          
-            return redirect('/login');
+        try {
+            // Find the product by ID
+            $product = Product::findOrFail($id);
+
+            // Delete the product
+            $product->delete();
+
+               $adminActivity = new UserActivity([
+                'user_id' => $user->id,
+                'activity' => 'Hapus Product',
+                'ip_address' => $request->ip(),
+                'description' => 'Product ' . $product->name .  ' berhasil dihapus',
+                'device_info' => "$device $platform $browser",
+            ]);
+            
+            $adminActivity->save();
+            return redirect()->route('product.list')->with('success', 'Product deleted successfully');
+        } catch (\Exception $e) {
+            // Handle error (if product not found or any failure)
+            return redirect()->route('product.list')->with('error', 'Failed to delete product: ' . $e->getMessage());
         }
+    }
+    
+    public function indexCategory(Request $request)
+    {
+        $accessMenus            = $request->get('accessMenus');
+        $id                     = $request->session()->get('user_id');
+        $user                   = User::find($id);
+        $role                   = Role::where('id', $user->role_id)->first();
 
+        
         $categories     = Category::all();        
 
-        $accessMenus    = AccessMenu::where('user_id', $user->role)->pluck('menu_id');
-        $accessSubmenus = AccessSub::where('role_id', $user->role)->pluck('submenu_id');
-        $accessChildren = AccessSubChild::where('role_id', $user->role)->pluck('childsubmenu_id');
-    
-        // Mengambil data berdasarkan hak akses
-        $menus          = Menu::whereIn('id', $accessMenus)->get();
-        $subMenus       = MenuSub::whereIn('id', $accessSubmenus)->get();
-        $childSubMenus  = MenuSubsChild::whereIn('id', $accessChildren)->get();
-        $roleData       = UserRole::where('id', $user->role)->first();
+
 
         $additionalData = [
             'title'         => 'Product',
             'subtitle'      => 'Categories',
-            'user'          => $user,
-            'role'          => $roleData,
+             'users'             => $user,
+            'role'              => $role,  
+            'sidebar'           => $accessMenus,
             'categories'    => $categories,
-            'menus'         => $menus,
-            'subMenus'      => $subMenus,
-            'childSubMenus' => $childSubMenus,
+       
         ];
     
         return view('Konten/Produk/categoryProduk', $additionalData);
@@ -324,6 +287,11 @@ class ProductController extends Controller
 
     public function storeCategory(Request $request)
     {
+        $user       = Auth::user();
+        $device     = Agent::device();
+        $platform   = Agent::platform();
+        $browser    = Agent::browser();
+
         // Validasi request jika diperlukan
         $request->validate([
             'categoryName' => 'required|string|max:255', // Sesuaikan dengan aturan validasi Anda
@@ -334,6 +302,16 @@ class ProductController extends Controller
             $category = new Category();
             $category->nama = $request->input('categoryName');
             $category->save();
+
+            $adminActivity = new UserActivity([
+                'user_id' => $user->id,
+                'activity' => 'Tambah Category',
+                'ip_address' => $request->ip(),
+                'description' => 'Category ' . $request->input('categoryName') .  ' berhasil ditambah',
+                'device_info' => "$device $platform $browser",
+            ]);
+            
+            $adminActivity->save();
 
             // Berhasil, kirimkan respons ke view
             return redirect()->back()->with('response', [
@@ -351,7 +329,11 @@ class ProductController extends Controller
 
     public function updateCategory(Request $request)
     {
-        // Validasi request jika diperlukan
+        $user       = Auth::user();
+        $device     = Agent::device();
+        $platform   = Agent::platform();
+        $browser    = Agent::browser();
+
         $request->validate([
             'editCategoryId' => 'required|exists:categories,id',
             'editCategoryName' => 'required|string|max:255', // Sesuaikan dengan aturan validasi Anda
@@ -365,7 +347,16 @@ class ProductController extends Controller
             $category->nama = $request->input('editCategoryName');
             $category->save();
 
-            // Berhasil, kirimkan respons ke view
+             $adminActivity = new UserActivity([
+                'user_id' => $user->id,
+                'activity' => 'Edit Category',
+                'ip_address' => $request->ip(),
+                'description' => 'Edit Category berhasil',
+                'device_info' => "$device $platform $browser",
+            ]);
+            
+            $adminActivity->save();
+
             return redirect()->back()->with('response', [
                 'success' => true,
                 'message' => 'Kategori berhasil diperbarui.',
@@ -379,14 +370,30 @@ class ProductController extends Controller
         }
     }
 
-    public function deleteCategory($id)
-    {
+    public function deleteCategory(Request $request, $id)
+    {  
+        $user       = Auth::user();
+        $device     = Agent::device();
+        $platform   = Agent::platform();
+        $browser    = Agent::browser();
+
         try {
             // Temukan kategori berdasarkan ID
             $category = Category::findOrFail($id);
 
             // Hapus kategori
             $category->delete();
+
+               $adminActivity = new UserActivity([
+                'user_id' => $user->id,
+                'activity' => 'Hapus Category',
+                'ip_address' => $request->ip(),
+                'description' => 'Hapus Category berhasil',
+                'device_info' => "$device $platform $browser",
+            ]);
+            
+            $adminActivity->save();
+
 
             return redirect()->back()->with('response', [
                 'success' => true,
@@ -398,11 +405,6 @@ class ProductController extends Controller
                 'message' => 'Terjadi kesalahan: ' . $e->getMessage(),
             ]);
         }
-    }
-
-    public function store(Request $request)
-    {
-        //
     }
 
     public function getProduct($id)
@@ -422,32 +424,5 @@ class ProductController extends Controller
         $products = Product::all();
 
         return response()->json($products);
-    }
-
-    public function show(string $id)
-    {
-        //
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
-    {
-        //
-    }
-
-     
-    public function destroy(string $id)
-    {
-        //
     }
 }

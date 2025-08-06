@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use App\Models\Menu;
+use App\Models\Role;
 use App\Models\MenuSub;
 use App\Models\MenuSubsChild;
 use App\Models\UserRole;
@@ -29,96 +30,10 @@ class GajiController extends Controller
     //View
         public function showKaryawanEditForGaji(Request $request)
         {
-            //System
-                //Check Access
-                    $requestedUrl = $request->path();      
-                    $urlParts = explode('/', $requestedUrl);
-                    $urlPart = $urlParts[0]; // Ambil bagian pertama dari URL    
-                    $menuSub = MenuSub::where('url', $urlPart)->first();
-                    
-                    if ($menuSub) {
-                    
-                        $menuSubId = $menuSub->id;
-                        $userRole = session('user_role');
-                        $accessSub = AccessSub::where('role_id', $userRole)
-                                            ->where('submenu_id', $menuSubId)
-                                            ->first();
-                        if (!$accessSub) {
-                            return redirect()->route('user.profile')->with([
-                                'response' => [
-                                    'success' => false,
-                                    'title' => 'Eror',
-                                    'message' => 'Anda Tidak Memiliki Akses!',
-                                ],
-                            ]);
-                        }                  
-                    } else {
-                        return redirect()->route('user.profile')->with([
-                            'response' => [
-                                'success' => false,
-                                'title' => 'Eror',
-                                'message' => 'URL tidak ditemukan!',
-                            ],
-                        ]);
-                    }
-                //!Check Access
-                // Check Subs Child Access
-                    $requestedUrl = $request->path();       
-                    $routes = Route::getRoutes();
-                    $matchedRouteName = null;
-                            
-                    foreach ($routes as $route) {
-                        if ($route->uri() == $requestedUrl) {
-                            // Jika cocok, simpan nama rute dan keluar dari loop
-                            $matchedRouteName = $route->getName();
-                            break;
-                        }
-                    }
-
-                    if ($matchedRouteName) {
-                    $url            = $matchedRouteName;
-                    $menuChildSub   = MenuSubsChild::where('url', $url)->first();         
-                    $userRole       = session('user_role');
-                    $accChildSub    = AccessSubChild::where('role_id', $userRole)
-                                    ->where('childsubmenu_id', $menuChildSub->id)
-                                    ->first();
-
-                    if (!$accChildSub) {
-                        return redirect()->route('user.profile')->with([
-                            'response' => [
-                                'success' => false,
-                                'title' => 'Eror',
-                                'message' => 'Anda Tidak Memiliki Akses!',
-                            ],
-                        ]);
-                    }       
-                    } else {
-                    return redirect()->route('user.profile')->with([
-                        'response' => [
-                            'success' => false,
-                            'title' => 'Eror',
-                            'message' => 'Anda Tidak Memiliki Akses!',
-                        ],
-                    ]);
-                    }
-                //! Check Subs Child Access
-
-                $user = Auth::user();
-                if (!$user) {
-                
-                    return redirect('/login');
-                }       
-
-                $accessMenus        = AccessMenu::where('user_id', $user->role)->pluck('menu_id');
-                $accessSubmenus     = AccessSub::where('role_id', $user->role)->pluck('submenu_id');
-                $accessChildren     = AccessSubChild::where('role_id', $user->role)->pluck('childsubmenu_id');
-
-                $menus              = Menu::whereIn('id', $accessMenus)->get();
-                $subMenus           = MenuSub::whereIn('id', $accessSubmenus)->get();
-                $childSubMenus      = MenuSubsChild::whereIn('id', $accessChildren)->get();
-                $roleData           = UserRole::where('id', $user->role)->first();
-                $users              = User::all();
-            //!System
+            $accessMenus            = $request->get('accessMenus');
+            $id                     = $request->session()->get('user_id');
+            $user                   = User::find($id);
+            $role                   = Role::where('id', $user->role_id)->first();
 
             
             $bulanLalu                      = Carbon::now()->subMonth()->format('n');
@@ -130,7 +45,7 @@ class GajiController extends Controller
                                             ->whereRaw("SUBSTRING_INDEX(reference_number, '_', 1) = ?", [$referenceNumberToCheck])
                                             ->exists();
     
-             $userActive                    = User::where('status', '!=', 0)->get(['id', 'name', 'salary', 'status', 'masa_kerja']);
+             $userActive                    = User::where('status', '=', 1)->get(['id', 'fullname', 'salary', 'status', 'masa_kerja']);
              $totalGaji                     = 0;
 
             if (!$checkGajiBulanLalu) {
@@ -160,10 +75,10 @@ class GajiController extends Controller
                                             ->whereRaw("SUBSTRING_INDEX(reference_number, '_', 1) = ?", [$referenceNumberToCheck])
                                             ->exists();
 
-                     $userActive = User::where('status', '=', 1)
-                ->get(['id', 'name', 'salary', 'status', 'jabatan', 'masa_kerja']);
+            $userActive = User::where('status', '=', 1)
+                ->get(['id', 'fullname', 'salary', 'image', 'email', 'rekening', 'status', 'jabatan', 'masa_kerja']);
 
-            $totalGaji                     = 0;
+            $totalGaji = 0;
 
 
             foreach ($userActive as $u) {
@@ -188,21 +103,70 @@ class GajiController extends Controller
                 }
             }
 
+            // Ambil semua data transaksi yang diawali dengan 'BYRGJ', 'ab', atau 'bs' untuk tahun ini
+            $gajiData   = FinancialTransaction::where(function($query) {
+                        $query->where('reference_number', 'LIKE', 'BYRGJ%')
+                            ->orWhere('reference_number', 'LIKE', 'ab%')
+                            ->orWhere('reference_number', 'LIKE', 'bs%');
+                        })
+                        ->whereRaw("YEAR(transaction_date) = ?", [$tahunIni])  // Mengambil data untuk tahun ini
+                        ->get(); 
+
+            // Ambil semua data karyawan (user) tanpa filter status
+            $karyawan = User::whereIn('status', [0, 1])->get(); // Mengambil karyawan dengan status 1 atau 0
+
+            // Ambil data transaksi berdasarkan ID dan Old ID
+            $filteredTransactions = [];
+
+            // Mengambil transaksi `ab` dan `bs` untuk semua karyawan tanpa filter berdasarkan ID
+            $transactions = FinancialTransaction::where(function($query) {
+                $query->where('reference_number', 'LIKE', 'ab%')
+                    ->orWhere('reference_number', 'LIKE', 'bs%')
+                    ->orWhere('reference_number', 'LIKE', 'BYRGJ%'. '_');              
+            })
+            ->whereRaw("YEAR(transaction_date) = ?", [$tahunIni])
+            ->get();
+
+            
+            foreach ($karyawan as $k) {
+                $userId = $k->id;
+                $userOldId = $k->old_id ?? null;
+
+                // Ambil transaksi berdasarkan bulan transaksi
+                $userTransactions = $transactions->filter(function($transaction) use ($userId, $userOldId) {
+                    $transactionMonth = \Carbon\Carbon::parse($transaction->transaction_date)->month;
+
+                    // Jika bulan transaksi >= 7, cari berdasarkan user_id
+                    if ($transactionMonth >= 7) {
+                        // Cek reference_number untuk user_id
+                        return strpos($transaction->reference_number, $userId) !== false;
+                    } else {
+                        // Jika bulan transaksi < 7, cari berdasarkan old_id
+                        return $userOldId && strpos($transaction->reference_number, $userOldId) !== false;
+                    }
+                });
+
+                // Menyimpan transaksi yang ditemukan untuk karyawan
+                $filteredTransactions[$userId] = $userTransactions;
+            }   
+
+                        // Debugging: Dump filteredTransactions untuk memverifikasi
+                        
+
                 $additionalData = [
-                    'title'                     => 'Gaji',
-                    'subtitle'                  => 'Daftar Gaji',
-                    'user'                      => $user,
-                    'users'                     => $users,
-                    'role'                      => $roleData,
-                    'menus'                     => $menus,
-                    'subMenus'                  => $subMenus,
-                    'childSubMenus'             => $childSubMenus,      
-                    
+                    'title'                     => 'Office',
+                    'subtitle'                  => 'Gaji Karyawan',
+                    'users'                     => $user,
+                    'role'                      => $role,  
+                    'sidebar'                   => $accessMenus,   
+                    'filteredTransactions'      => $filteredTransactions,
                     'currentMonth'              => $currentMonth,
                     'gajiSudahDibayar'          => $gajiSudahDibayar,
                     'userActive'                => $userActive,
                     'periode'                   => $periode,
                     'totalGaji'                 => $totalGaji,
+                    'currentBulan'              => $bulanIni, 
+                      'karyawan' => $karyawan,
                 ];
             
             return view('Konten/Keuangan/editListGaji', $additionalData);
@@ -237,7 +201,7 @@ class GajiController extends Controller
             $namaBulan = $namaBulan[$bulan] ?? 'Tidak Diketahui';
 
             $userActive = User::where('status', '=', 1)
-                ->get(['id', 'name', 'salary', 'status', 'jabatan', 'masa_kerja']);
+                ->get(['id', 'fullname', 'salary', 'status', 'jabatan', 'masa_kerja']);
             
             // Menyiapkan data untuk view
             $gajiData = [];
@@ -278,7 +242,7 @@ class GajiController extends Controller
 
                 // Simpan data gaji, ambilan, bonus, dan transaction_date untuk dikirim ke view
                 $gajiData[] = [
-                    'nama' => $user->name,
+                    'nama' => $user->fullname,
                     'jabatan' => $user->jabatan,
                     'total_gaji' => $user->salary,                    
                     'gaji_bersih' => $user->salary + $totalBonus - $totalAmbilan,  // Total gaji dikurangi potongan, ditambah bonus dan dikurangi ambilan
@@ -309,10 +273,7 @@ class GajiController extends Controller
 
             // Menghasilkan PDF dan mengunduhnya
             return $pdf->stream("slip_gaji_{$namaBulan}_{$tahun}.pdf");
-        }
-
-        
-
+        }       
     //!View
 
     public function checkSlipGaji(Request $request)

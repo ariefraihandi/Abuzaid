@@ -267,7 +267,7 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    <form id="editChildSubmenuForm" method="POST" action="{{ route('childmenu.update') }}">
+                    <form id="editChildSubmenuForm" method="POST" action="">
                         @csrf                 
                         <input type="hidden" id="editId" name="id">
                         <div class="mb-3">

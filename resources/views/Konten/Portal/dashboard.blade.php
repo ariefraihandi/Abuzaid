@@ -37,7 +37,7 @@
                   Semangat
                 @else
                   Selamat
-                @endif {{$user->name}}</h6>
+                @endif {{$users->fullname}}</h6>
               <small class="d-block mb-3 text-nowrap">
                   Pendapatan Hari Ini 
                 @if ($income > $incomeTotalYes)
@@ -56,7 +56,7 @@
                   <?php $increasePercentage = 100;?>
               @endif
               <small class="d-block mb-4 pb-1 text-muted">{{ round($increasePercentage, 2) }}% {{ $income > $incomeTotalYes ? 'Peningkatan' : 'Penururnan' }}</small>
-              <a href="{{ route('laporan') }}" class="btn btn-sm btn-{{ $income > $incomeTotalYes ? 'success' : 'danger' }}">Lihat Laporan</a>
+              <a href="{{ route('office.laporan.harian') }}" class="btn btn-sm btn-{{ $income > $incomeTotalYes ? 'success' : 'danger' }}">Lihat Laporan</a>
             </div>
           </div>
           <div class="col-4 pt-3 ps-0">

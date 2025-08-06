@@ -136,127 +136,183 @@
         </div>
     </div>
   </div>
-     
-<div class="modal fade" id="modalAddMenus" tabindex="-1" aria-labelledby="modalAddMenusLabel" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="modalAddMenusLabel">Add Menu</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                <form id="addMenuForm" action="{{ route('menu.add') }}" method="post">
-                    @csrf
-                    <div class="mb-3">
-                        <label for="menuName" class="form-label">Menu Name</label>
-                        <input type="text" class="form-control" id="menuName" name="menu_name" required>
-                    </div>
-                    <div class="mb-3" style="display:none;">
-                        <label for="order" class="form-label">Order</label>
-                        <input type="number" class="form-control" id="order" name="order" value="1" required>
-                    </div>
-                    <div class="mb-3 form-check">
-                        <input type="checkbox" class="form-check-input" id="status" name="status" value="1" checked>
-                        <label class="form-check-label" for="status">Activate Menu</label>
-                    </div>
-                    <button type="submit" class="btn btn-primary">Add Menu</button>
-                </form>
-            </div>
-        </div>
-    </div>
-</div>
 
-<div class="modal fade" id="modalAddSubmenus" tabindex="-1" aria-labelledby="modalAddSubmenusLabel" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="modalAddSubmenusLabel">Add Submenu</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    {{-- Tambah Menu Sub & Child--}}
+        <div class="modal fade" id="modalAddMenus" tabindex="-1" aria-labelledby="modalAddMenusLabel" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="modalAddMenusLabel">Add Menu</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="addMenuForm" action="{{ route('menu.add') }}" method="post">
+                            @csrf
+                            <div class="mb-3">
+                                <label for="menuName" class="form-label">Menu Name</label>
+                                <input type="text" class="form-control" id="menuName" name="menu_name" required>
+                            </div>
+                            <div class="mb-3" style="display:none;">
+                                <label for="order" class="form-label">Order</label>
+                                <input type="number" class="form-control" id="order" name="order" value="1" required>
+                            </div>
+                            <div class="mb-3 form-check">
+                                <input type="checkbox" class="form-check-input" id="status" name="status" value="1" checked>
+                                <label class="form-check-label" for="status">Activate Menu</label>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Add Menu</button>
+                        </form>
+                    </div>
+                </div>
             </div>
-            <div class="modal-body">
-                <form id="addSubmenuForm" action="{{ route('add.submenu') }}" method="post">
-                    @csrf
-                    <div class="mb-3">
-                        <label for="submenuName" class="form-label">Submenu Name</label>
-                        <input type="text" class="form-control" id="submenuName" name="submenu_name" required>
-                    </div>
-                    <div class="mb-3">
-                        <label for="menuId" class="form-label">Select Menu</label>
-                        <select class="select2 form-select" id="menuId" name="menu_id" data-allow-clear="true" required>
-                            <option value="">Select a menu</option>
-                            @foreach($menus as $menuItem)
-                                <option value="{{ $menuItem->id }}">{{ ucfirst($menuItem->menu_name) }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="mb-3" style="display:none;">
-                        <label for="order" class="form-label">Order</label>
-                        <input type="number" class="form-control" id="order" name="order" value="1" required>
-                    </div>
-                    <div class="mb-3">
-                        <label for="url" class="form-label">URL</label>
-                        <input type="text" class="form-control" id="url" name="url" required>
-                    </div>
-                    <div class="mb-3">
-                        <label for="icon" class="form-label">Icon</label>
-                        <input type="text" class="form-control" id="icon" name="icon" required>
-                    </div>
-                    <div class="mb-3 form-check">
-                        <input type="checkbox" class="form-check-input" id="itemSub" name="itemsub" value="1">
-                        <label class="form-check-label" for="itemSub">Enable Dropdown</label>
-                    </div>
-                    <div class="mb-3 form-check">
-                        <input type="checkbox" class="form-check-input" id="submenuStatus" name="status" value="1" checked>
-                        <label class="form-check-label" for="submenuStatus">Activate Submenu</label>
-                    </div>
-                    <button type="submit" class="btn btn-primary">Add Submenu</button>
-                </form>
-            </div>            
         </div>
-    </div>
-</div>
 
-<div class="modal fade" id="modalAddChildSubmenus" tabindex="-1" aria-labelledby="modalAddChildSubmenusLabel" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="modalAddChildSubmenusLabel">Add Child Submenu</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        <div class="modal fade" id="modalAddSubmenus" tabindex="-1" aria-labelledby="modalAddSubmenusLabel" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="modalAddSubmenusLabel">Add Submenu</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="addSubmenuForm" action="{{ route('add.submenu') }}" method="post">
+                            @csrf
+                            <div class="mb-3">
+                                <label for="submenuName" class="form-label">Submenu Name</label>
+                                <input type="text" class="form-control" id="submenuName" name="submenu_name" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="menuId" class="form-label">Select Menu</label>
+                                <select class="select2 form-select" id="menuId" name="menu_id" data-allow-clear="true" required>
+                                    <option value="">Select a menu</option>
+                                    @foreach($menus as $menuItem)
+                                        <option value="{{ $menuItem->id }}">{{ ucfirst($menuItem->menu_name) }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="mb-3" style="display:none;">
+                                <label for="order" class="form-label">Order</label>
+                                <input type="number" class="form-control" id="order" name="order" value="1" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="url" class="form-label">URL</label>
+                                <input type="text" class="form-control" id="url" name="url" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="icon" class="form-label">Icon</label>
+                                <input type="text" class="form-control" id="icon" name="icon" required>
+                            </div>
+                            <div class="mb-3 form-check">
+                                <input type="checkbox" class="form-check-input" id="itemSub" name="itemsub" value="1">
+                                <label class="form-check-label" for="itemSub">Enable Dropdown</label>
+                            </div>
+                            <div class="mb-3 form-check">
+                                <input type="checkbox" class="form-check-input" id="submenuStatus" name="status" value="1" checked>
+                                <label class="form-check-label" for="submenuStatus">Activate Submenu</label>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Add Submenu</button>
+                        </form>
+                    </div>            
+                </div>
             </div>
-            <div class="modal-body">
-                <form id="addChildSubmenuForm" action="{{ route('add.ChildSubmenu') }}" method="post">
+        </div>
+
+        <div class="modal fade" id="modalAddChildSubmenus" tabindex="-1" aria-labelledby="modalAddChildSubmenusLabel" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="modalAddChildSubmenusLabel">Add Child Submenu</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="addChildSubmenuForm" action="{{ route('add.ChildSubmenu') }}" method="post">
+                            @csrf
+                            <div class="mb-3">
+                                <label for="childsubmenuName" class="form-label">Child Submenu Name</label>
+                                <input type="text" class="form-control" id="childsubmenuName" name="childsubmenu_name" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="submenuId" class="form-label">Select Submenu</label>
+                                <select class="select2 form-select" id="submenu_id" name="submenu_id" data-allow-clear="true" required>
+                                    <option value="">Select a submenu</option>
+                                    @foreach($menuSubs as $sub)
+                                        <option value="{{ $sub->id }}">{{ ucfirst($sub->title) }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="mb-3" style="display:none;">
+                                <label for="order" class="form-label">Order</label>
+                                <input type="number" class="form-control" id="order" name="order" value="1" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="url" class="form-label">URL</label>
+                                <input type="text" class="form-control" id="url" name="url" required>
+                            </div>                    
+                            <div class="mb-3 form-check">
+                                <input type="checkbox" class="form-check-input" id="childSubmenuStatus" name="childSubmenuStatus" value="1" checked>
+                                <label class="form-check-label" for="childSubmenuStatus">Activate Child Submenu</label>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Add Child Submenu</button>
+                        </form>
+                    </div>            
+                </div>
+            </div>
+        </div>
+    {{-- Tambah Menu Sub & Child--}}
+
+    <!-- Modal untuk Edit Submenu -->
+    <div class="modal fade" id="editMenuModal" tabindex="-1" aria-labelledby="editMenuModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editMenuModalLabel">Edit Submenu</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="editUserForm" action="{{ route('edit.submenu') }}" method="POST">
                     @csrf
-                    <div class="mb-3">
-                        <label for="childsubmenuName" class="form-label">Child Submenu Name</label>
-                        <input type="text" class="form-control" id="childsubmenuName" name="childsubmenu_name" required>
+                    <div class="modal-body">
+                        <!-- Input untuk Title -->
+                        <div class="mb-3">
+                            <label for="title" class="form-label">Title</label>
+                            <input type="text" class="form-control" id="title" name="title" required>
+                        </div>
+
+                        <!-- Input untuk URL -->
+                        <div class="mb-3">
+                            <label for="url" class="form-label">URL</label>
+                            <input type="text" class="form-control" id="url" name="url" required>
+                        </div>
+
+                        <!-- Input untuk Icon -->
+                        <div class="mb-3">
+                            <label for="icon" class="form-label">Icon</label>
+                            <input type="text" class="form-control" id="icon" name="icon" required>
+                        </div>
+
+                        <!-- Checkbox untuk Itemsub (Enable Dropdown) -->
+                        <div class="mb-3 form-check">
+                            <input type="checkbox" class="form-check-input" id="itemsub" name="itemsub">
+                            <label class="form-check-label" for="itemsub">Enable Dropdown (Item Submenu)</label>
+                        </div>
+
+                        <!-- Checkbox untuk Is Active (Enable Dropdown) -->
+                        <div class="mb-3 form-check">
+                            <input type="checkbox" class="form-check-input" id="is_active" name="is_active">
+                            <label class="form-check-label" for="is_active">Enable Dropdown (Is Active)</label>
+                        </div>
+
+                        <!-- Hidden input untuk menyimpan ID Submenu -->
+                        <input type="hidden" id="submenu_id" name="submenu_id">
                     </div>
-                    <div class="mb-3">
-                        <label for="submenuId" class="form-label">Select Submenu</label>
-                        <select class="select2 form-select" id="submenu_id" name="submenu_id" data-allow-clear="true" required>
-                            <option value="">Select a submenu</option>
-                            @foreach($menuSubs as $sub)
-                                <option value="{{ $sub->id }}">{{ ucfirst($sub->title) }}</option>
-                            @endforeach
-                        </select>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-primary">Update Submenu</button>
                     </div>
-                    <div class="mb-3" style="display:none;">
-                        <label for="order" class="form-label">Order</label>
-                        <input type="number" class="form-control" id="order" name="order" value="1" required>
-                    </div>
-                    <div class="mb-3">
-                        <label for="url" class="form-label">URL</label>
-                        <input type="text" class="form-control" id="url" name="url" required>
-                    </div>                    
-                    <div class="mb-3 form-check">
-                        <input type="checkbox" class="form-check-input" id="childSubmenuStatus" name="childSubmenuStatus" value="1" checked>
-                        <label class="form-check-label" for="childSubmenuStatus">Activate Child Submenu</label>
-                    </div>
-                    <button type="submit" class="btn btn-primary">Add Child Submenu</button>
                 </form>
-            </div>            
+            </div>
         </div>
     </div>
-</div>
+
 @endsection
 
 @push('footer-script')            
@@ -283,7 +339,32 @@
               { data: 'action', name: 'action' },
           ]
       });
-  });
+    });
+
+    function handleEdit(id, title, url, itemsub, icon, is_active) {
+        console.log('Tombol Edit diklik untuk Submenu dengan ID:', id);
+        console.log('Title:', title);
+        console.log('URL:', url);
+        console.log('Itemsub:', itemsub);  // Menampilkan itemsub
+        console.log('Icon:', icon);
+        console.log('Is Active:', is_active);  // Menampilkan is_active
+
+        // Isi data di modal dengan nilai yang dikirimkan
+        $('#editMenuModal').find('#title').val(title);  // Mengisi input title
+        $('#editMenuModal').find('#url').val(url);  // Mengisi input url
+        $('#editMenuModal').find('#icon').val(icon);  // Mengisi input icon
+        
+        // Mengatur checkbox untuk Itemsub dan Is Active
+        $('#editMenuModal').find('#itemsub').prop('checked', itemsub == '1');  // Jika itemsub = 1, maka centang
+        $('#editMenuModal').find('#is_active').prop('checked', is_active == '1');  // Jika is_active = 1, maka centang
+
+        // Menyembunyikan ID di input tersembunyi
+        $('#editMenuModal').find('#submenu_id').val(id);
+
+        // Menampilkan modal
+        $('#editMenuModal').modal('show');
+    }
+
 </script>
 
 <script>
@@ -328,5 +409,4 @@
       });
   }
 </script>
-
 @endpush

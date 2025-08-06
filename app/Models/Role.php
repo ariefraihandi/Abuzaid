@@ -14,15 +14,18 @@ class Role extends Model
     /**
      * Get the users associated with the role.
      */
+
     public function users()
     {
-        return $this->hasMany(User::class, 'role_id', 'name');
+        return $this->hasMany(User::class, 'role_id'); // Menghubungkan dengan 'role_id' di model User
     }
     
     public function role()
-{
-    return $this->belongsTo(Role::class, 'role_id');
-}
+    {
+        return $this->belongsTo(Role::class, 'role_id');
+    }
+
+
     
 }
 

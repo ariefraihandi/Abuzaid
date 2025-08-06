@@ -2,7 +2,7 @@ function updateUrl() {
     var selectedYear = document.getElementById('tahun').value;
     var startDate = selectedYear + '-01-01';
     var endDate = selectedYear + '-12-31';
-    var newUrl = window.location.origin + '/laporan/tahunan/?startDate=' + startDate + '&endDate=' + endDate;
+    var newUrl = window.location.origin + '/office/laporan/tahunan/?startDate=' + startDate + '&endDate=' + endDate;
     window.location.href = newUrl;
 }
 

@@ -14,6 +14,7 @@ use Illuminate\Validation\ValidationException;
 use App\Models\Invoice;
 use App\Models\Customer;
 use App\Models\ItemInvoice;
+use App\Models\Role;
 use App\Models\FinancialTransaction;
 use App\Models\Menu;
 use App\Models\MenuSub;
@@ -33,94 +34,10 @@ class LaporanController extends Controller
 {
     public function laporanHarian(Request $request)
     {
-        //Sistem
-            //Check Access
-                $requestedUrl   = $request->path();      
-                $urlParts       = explode('/', $requestedUrl);
-                $urlPart        = $urlParts[0]; // Ambil bagian pertama dari URL    
-                $menuSub        = MenuSub::where('url', $urlPart)->first();
-                
-                if ($menuSub) {
-                
-                    $menuSubId = $menuSub->id;
-                    $userRole = session('user_role');
-                    $accessSub = AccessSub::where('role_id', $userRole)
-                                        ->where('submenu_id', $menuSubId)
-                                        ->first();
-                    if (!$accessSub) {
-                        return redirect()->route('user.profile')->with([
-                            'response' => [
-                                'success' => false,
-                                'title' => 'Eror',
-                                'message' => 'Anda Tidak Memiliki Akses!',
-                            ],
-                        ]);
-                    }                  
-                } else {
-                    return redirect()->route('user.profile')->with([
-                        'response' => [
-                            'success' => false,
-                            'title' => 'Eror',
-                            'message' => 'URL tidak ditemukan!',
-                        ],
-                    ]);
-                }
-            //!Check Access
-            // Check Subs Child Access
-                $requestedUrl = $request->path();       
-                $routes = Route::getRoutes();
-                $matchedRouteName = null;
-                        
-                foreach ($routes as $route) {
-                    if ($route->uri() == $requestedUrl) {
-                        // Jika cocok, simpan nama rute dan keluar dari loop
-                        $matchedRouteName = $route->getName();
-                        break;
-                    }
-                }
-
-                if ($matchedRouteName) {
-                $url            = $matchedRouteName;
-                $menuChildSub   = MenuSubsChild::where('url', $url)->first();         
-                $userRole       = session('user_role');
-                $accChildSub    = AccessSubChild::where('role_id', $userRole)
-                                ->where('childsubmenu_id', $menuChildSub->id)
-                                ->first();
-
-                if (!$accChildSub) {
-                    return redirect()->route('user.profile')->with([
-                        'response' => [
-                            'success' => false,
-                            'title' => 'Eror',
-                            'message' => 'Anda Tidak Memiliki Akses!',
-                        ],
-                    ]);
-                }       
-                } else {
-                return redirect()->route('user.profile')->with([
-                    'response' => [
-                        'success' => false,
-                        'title' => 'Eror',
-                        'message' => 'Anda Tidak Memiliki Akses!',
-                    ],
-                ]);
-                }
-            //! Check Subs Child Access
-                $user = Auth::user();
-                if (!$user) {
-                
-                    return redirect('/login');
-                }
-
-                $accessMenus            = AccessMenu::where('user_id', $user->role)->pluck('menu_id');
-                $accessSubmenus         = AccessSub::where('role_id', $user->role)->pluck('submenu_id');
-                $accessChildren         = AccessSubChild::where('role_id', $user->role)->pluck('childsubmenu_id');
-            
-                $menus                  = Menu::whereIn('id', $accessMenus)->get();
-                $subMenus               = MenuSub::whereIn('id', $accessSubmenus)->get();
-                $childSubMenus          = MenuSubsChild::whereIn('id', $accessChildren)->get();
-                $roleData               = UserRole::where('id', $user->role)->first();
-        //!Sistem  
+        $accessMenus            = $request->get('accessMenus');
+        $id                     = $request->session()->get('user_id');
+        $user                   = User::find($id);
+        $role                   = Role::where('id', $user->role_id)->first();
         
         //Date
             $starting       = Carbon::createFromDate(2023, 12, 1);
@@ -174,11 +91,9 @@ class LaporanController extends Controller
             //Config
                 'title'                     => 'Laporan',
                 'subtitle'                  => 'Harian',
-                'user'                      => $user,
-                'role'                      => $roleData,
-                'menus'                     => $menus,
-                'subMenus'                  => $subMenus,
-                'childSubMenus'             => $childSubMenus,
+                'users'                     => $user,
+                'role'                      => $role,  
+                'sidebar'                   => $accessMenus,        
                 'startDate'                 => $startDate,
                 'startMonth'                => $startMonth,
                 'endMonth'                  => $endMonth,
@@ -216,94 +131,10 @@ class LaporanController extends Controller
     
     public function laporanBulanan(Request $request)
     {
-        //Sistem
-            //Check Access
-                $requestedUrl   = $request->path();      
-                $urlParts       = explode('/', $requestedUrl);
-                $urlPart        = $urlParts[0]; // Ambil bagian pertama dari URL    
-                $menuSub        = MenuSub::where('url', $urlPart)->first();
-                
-                if ($menuSub) {
-                
-                    $menuSubId = $menuSub->id;
-                    $userRole = session('user_role');
-                    $accessSub = AccessSub::where('role_id', $userRole)
-                                        ->where('submenu_id', $menuSubId)
-                                        ->first();
-                    if (!$accessSub) {
-                        return redirect()->route('user.profile')->with([
-                            'response' => [
-                                'success' => false,
-                                'title' => 'Eror',
-                                'message' => 'Anda Tidak Memiliki Akses!',
-                            ],
-                        ]);
-                    }                  
-                } else {
-                    return redirect()->route('user.profile')->with([
-                        'response' => [
-                            'success' => false,
-                            'title' => 'Eror',
-                            'message' => 'URL tidak ditemukan!',
-                        ],
-                    ]);
-                }
-            //!Check Access
-            // Check Subs Child Access
-                $requestedUrl = $request->path();       
-                $routes = Route::getRoutes();
-                $matchedRouteName = null;
-                        
-                foreach ($routes as $route) {
-                    if ($route->uri() == $requestedUrl) {
-                        // Jika cocok, simpan nama rute dan keluar dari loop
-                        $matchedRouteName = $route->getName();
-                        break;
-                    }
-                }
-
-                if ($matchedRouteName) {
-                $url            = $matchedRouteName;
-                $menuChildSub   = MenuSubsChild::where('url', $url)->first();         
-                $userRole       = session('user_role');
-                $accChildSub    = AccessSubChild::where('role_id', $userRole)
-                                ->where('childsubmenu_id', $menuChildSub->id)
-                                ->first();
-
-                if (!$accChildSub) {
-                    return redirect()->route('user.profile')->with([
-                        'response' => [
-                            'success' => false,
-                            'title' => 'Eror',
-                            'message' => 'Anda Tidak Memiliki Akses!',
-                        ],
-                    ]);
-                }       
-                } else {
-                return redirect()->route('user.profile')->with([
-                    'response' => [
-                        'success' => false,
-                        'title' => 'Eror',
-                        'message' => 'Anda Tidak Memiliki Akses!',
-                    ],
-                ]);
-                }
-            //! Check Subs Child Access
-                $user = Auth::user();
-                if (!$user) {
-                
-                    return redirect('/login');
-                }
-
-                $accessMenus            = AccessMenu::where('user_id', $user->role)->pluck('menu_id');
-                $accessSubmenus         = AccessSub::where('role_id', $user->role)->pluck('submenu_id');
-                $accessChildren         = AccessSubChild::where('role_id', $user->role)->pluck('childsubmenu_id');
-            
-                $menus                  = Menu::whereIn('id', $accessMenus)->get();
-                $subMenus               = MenuSub::whereIn('id', $accessSubmenus)->get();
-                $childSubMenus          = MenuSubsChild::whereIn('id', $accessChildren)->get();
-                $roleData               = UserRole::where('id', $user->role)->first();
-        //!Sistem  
+        $accessMenus            = $request->get('accessMenus');
+        $id                     = $request->session()->get('user_id');
+        $user                   = User::find($id);
+        $role                   = Role::where('id', $user->role_id)->first();
         
         //Date
             $starting       = Carbon::createFromDate(2023, 12, 1);
@@ -362,11 +193,9 @@ class LaporanController extends Controller
             //Config
                 'title'                     => 'Laporan',
                 'subtitle'                  => 'Bulanan',
-                'user'                      => $user,
-                'role'                      => $roleData,
-                'menus'                     => $menus,
-                'subMenus'                  => $subMenus,
-                'childSubMenus'             => $childSubMenus,
+                'users'                     => $user,
+                'role'                      => $role,  
+                'sidebar'                   => $accessMenus,  
                 'today'                     => $today,
                 'startDate'                 => $startDate,
                 'dateStarUnduh'             => $startDate,
@@ -407,94 +236,10 @@ class LaporanController extends Controller
     
     public function laporanTahunan(Request $request)
     {
-        //Sistem
-            //Check Access
-                $requestedUrl   = $request->path();      
-                $urlParts       = explode('/', $requestedUrl);
-                $urlPart        = $urlParts[0]; // Ambil bagian pertama dari URL    
-                $menuSub        = MenuSub::where('url', $urlPart)->first();
-                
-                if ($menuSub) {
-                
-                    $menuSubId = $menuSub->id;
-                    $userRole = session('user_role');
-                    $accessSub = AccessSub::where('role_id', $userRole)
-                                        ->where('submenu_id', $menuSubId)
-                                        ->first();
-                    if (!$accessSub) {
-                        return redirect()->route('user.profile')->with([
-                            'response' => [
-                                'success' => false,
-                                'title' => 'Eror',
-                                'message' => 'Anda Tidak Memiliki Akses!',
-                            ],
-                        ]);
-                    }                  
-                } else {
-                    return redirect()->route('user.profile')->with([
-                        'response' => [
-                            'success' => false,
-                            'title' => 'Eror',
-                            'message' => 'URL tidak ditemukan!',
-                        ],
-                    ]);
-                }
-            //!Check Access
-            // Check Subs Child Access
-                $requestedUrl = $request->path();       
-                $routes = Route::getRoutes();
-                $matchedRouteName = null;
-                        
-                foreach ($routes as $route) {
-                    if ($route->uri() == $requestedUrl) {
-                        // Jika cocok, simpan nama rute dan keluar dari loop
-                        $matchedRouteName = $route->getName();
-                        break;
-                    }
-                }
-
-                if ($matchedRouteName) {
-                $url            = $matchedRouteName;
-                $menuChildSub   = MenuSubsChild::where('url', $url)->first();         
-                $userRole       = session('user_role');
-                $accChildSub    = AccessSubChild::where('role_id', $userRole)
-                                ->where('childsubmenu_id', $menuChildSub->id)
-                                ->first();
-
-                if (!$accChildSub) {
-                    return redirect()->route('user.profile')->with([
-                        'response' => [
-                            'success' => false,
-                            'title' => 'Eror',
-                            'message' => 'Anda Tidak Memiliki Akses!',
-                        ],
-                    ]);
-                }       
-                } else {
-                return redirect()->route('user.profile')->with([
-                    'response' => [
-                        'success' => false,
-                        'title' => 'Eror',
-                        'message' => 'Anda Tidak Memiliki Akses!',
-                    ],
-                ]);
-                }
-            //! Check Subs Child Access
-                $user = Auth::user();
-                if (!$user) {
-                
-                    return redirect('/login');
-                }
-
-                $accessMenus            = AccessMenu::where('user_id', $user->role)->pluck('menu_id');
-                $accessSubmenus         = AccessSub::where('role_id', $user->role)->pluck('submenu_id');
-                $accessChildren         = AccessSubChild::where('role_id', $user->role)->pluck('childsubmenu_id');
-            
-                $menus                  = Menu::whereIn('id', $accessMenus)->get();
-                $subMenus               = MenuSub::whereIn('id', $accessSubmenus)->get();
-                $childSubMenus          = MenuSubsChild::whereIn('id', $accessChildren)->get();
-                $roleData               = UserRole::where('id', $user->role)->first();
-        //!Sistem  
+        $accessMenus            = $request->get('accessMenus');
+        $id                     = $request->session()->get('user_id');
+        $user                   = User::find($id);
+        $role                   = Role::where('id', $user->role_id)->first();
         
         //Date
             $starting       = Carbon::createFromDate(2023, 12, 1);
@@ -553,11 +298,9 @@ class LaporanController extends Controller
             //Config
                 'title'                     => 'Laporan',
                 'subtitle'                  => 'Tahunan',
-                'user'                      => $user,
-                'role'                      => $roleData,
-                'menus'                     => $menus,
-                'subMenus'                  => $subMenus,
-                'childSubMenus'             => $childSubMenus,
+               'users'                      => $user,
+                'role'                      => $role,  
+                'sidebar'                   => $accessMenus,  
                 'today'                     => $today,
                 'startDate'                 => $startDate,
                 'dateStarUnduh'             => $startDate,
