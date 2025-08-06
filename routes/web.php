@@ -38,7 +38,7 @@ Route::get('slip/status/{transaksi_id}',        [InvoiceController::class, 'slip
 
 Route::get('invoice/status/{invoiceNumber}',    [InvoiceController::class, 'invoiceStatus'])->name('invoice.status');
 
-// Route::middleware([AuthMiddleware::class, SidebarMiddleware::class])->group(function () {   
+Route::middleware([AuthMiddleware::class, SidebarMiddleware::class])->group(function () {   
     Route::get('dashboard/analytic',                [DashboardController::class, 'showPortalPage'])->name('dashboard.analytic'); //done
 
     Route::get('bisnis/customer',                   [CustomerController::class, 'showCustIndex'])->name('bisnis.customer'); 
@@ -76,7 +76,7 @@ Route::get('invoice/status/{invoiceNumber}',    [InvoiceController::class, 'invo
         Route::get('/setting',  'showSetting')  ->name('setting');
         Route::get('/security', 'showSecurity') ->name('security');
     });
-// });
+});
 
 Route::middleware([AuthMiddleware::class])->group(function () {
 
