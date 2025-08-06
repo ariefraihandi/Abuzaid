@@ -275,7 +275,7 @@ class KeuanganController extends Controller
                     // If there's a matching invoice, create the link
                     if ($invoice) {
                         $customerUuid = $invoice->customer_uuid;
-                        $link = '/invoice/add?invoiceNumber=' . $referenceNumber . '&customerUuid=' . $customerUuid;
+                        $link = '/bisnis/invoice/add?invoiceNumber=' . $referenceNumber . '&customerUuid=' . $customerUuid;
                         return '<div class="text-center">' . $sourceReceiver . '<br>' . '<a href="' . $link . '" class="invoice-link" target="_blank"><span class="fw-medium">#' . $referenceNumber . '</span></a></div>';
                     } else {
                         return '<div class="text-center">' . $sourceReceiver . '<br>#' . $referenceNumber . '</div>';
