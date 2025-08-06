@@ -178,99 +178,99 @@
                 </table>
             </div>
         </div> 
-           <div class="container">
+     <div class="container">
 
     @php
-    $bulanSingkatan = [
-        '01' => 'Jan', '02' => 'Feb', '03' => 'Mar', '04' => 'Apr',
-        '05' => 'May', '06' => 'Jun', '07' => 'Jul', '08' => 'Aug',
-        '09' => 'Sep', '10' => 'Oct', '11' => 'Nov', '12' => 'Dec',
-    ];
-    $currentMonth = date('m');
-@endphp
+        $bulanSingkatan = [
+            '01' => 'Jan', '02' => 'Feb', '03' => 'Mar', '04' => 'Apr',
+            '05' => 'May', '06' => 'Jun', '07' => 'Jul', '08' => 'Aug',
+            '09' => 'Sep', '10' => 'Oct', '11' => 'Nov', '12' => 'Dec',
+        ];
+        $currentMonth = date('m');
+    @endphp
 
-<ul class="nav nav-tabs mb-3" id="bulanTab" role="tablist">
-    @foreach ($bulanSingkatan as $key => $label)
-        <li class="nav-item" role="presentation">
-            <button class="nav-link @if ($key == $currentMonth) active @endif" id="tab-{{ $key }}" data-bs-toggle="tab" data-bs-target="#bulan-{{ $key }}" type="button" role="tab">
-                {{ $label }}
-            </button>
-        </li>
-    @endforeach
-</ul>
+    <ul class="nav nav-tabs mb-3" id="bulanTab" role="tablist">
+        @foreach ($bulanSingkatan as $key => $label)
+            <li class="nav-item" role="presentation">
+                <button class="nav-link @if ($key == $currentMonth) active @endif" id="tab-{{ $key }}"
+                        data-bs-toggle="tab" data-bs-target="#bulan-{{ $key }}" type="button" role="tab">
+                    {{ $label }}
+                </button>
+            </li>
+        @endforeach
+    </ul>
 
-<div class="tab-content" id="bulanTabContent">
-    @foreach ($bulanSingkatan as $key => $label)
-        <div class="tab-pane fade @if ($key == $currentMonth) show active @endif" id="bulan-{{ $key }}" role="tabpanel">
-            <div class="card">
-                <div class="card-header">
-                    Data Gaji Bulan {{ $label }}
-                </div>
-                <div class="card-body">
-                    @php
-                        $dataBulan = $filteredTransactions[$key] ?? collect([]);
-                        $totalGajiBulan = $dataBulan->sum('gaji');
-                    @endphp
+    <div class="tab-content" id="bulanTabContent">
+        @foreach ($bulanSingkatan as $key => $label)
+            <div class="tab-pane fade @if ($key == $currentMonth) show active @endif" id="bulan-{{ $key }}"
+                 role="tabpanel">
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <strong>Data Gaji Bulan {{ $label }} {{ date('Y') }}</strong>
+                    </div>
+                    <div class="card-body">
+                        @php
+                            $dataBulan = collect($filteredTransactions[$key] ?? []);
+                            $totalGajiBulan = $dataBulan->sum('gaji');
+                        @endphp
 
-                    @if ($dataBulan->isEmpty())
-                        <p class="text-muted">Tidak ada data gaji bulan ini.</p>
-                    @else
-                        <div class="table-responsive">
-                            <table class="table table-bordered table-hover">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th>#</th>
-                                        <th>Nama</th>
-                                        <th>Gaji</th>
-                                        <th>Ambilan</th>
-                                        <th>Bonus</th>
-                                        <th>Total Diterima</th>
-                                        <th>Aksi</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach ($dataBulan as $index => $row)
+                        @if ($dataBulan->isEmpty())
+                            <p class="text-muted">Tidak ada data gaji bulan ini.</p>
+                        @else
+                            <div class="table-responsive">
+                                <table class="table table-sm table-bordered">
+                                    <thead class="table-light">
                                         <tr>
-                                            <td>{{ $index + 1 }}</td>
-                                            <td>{{ $row['karyawan']->fullname }}</td>
-                                            <td>{{ number_format($row['karyawan']->salary) }}</td>
-                                            <td>Rp. {{ number_format($row['ambilan']) }}</td>
-                                            <td>Rp. {{ number_format($row['bonus']) }}</td>
-                                            <td>Rp. {{ number_format($row['gaji']) }}</td>
-                                             <td>
-                                            @if ($row['gaji_id'])
-                                                {{-- Tombol Download Slip --}}
-                                                <a href="{{ route('generateSlip', ['transaksi_id' => $row['gaji_id']]) }}"
-                                                class="btn btn-primary btn-sm text-white" title="Download Slip Gaji" target="_blank">
-                                                    <i class="bx bx-download"></i>
-                                                </a>
-
-                                                {{-- Tombol Kirim Slip via WhatsApp --}}
-                                                <a href="https://wa.me/62{{ preg_replace('/^0/', '', $row['karyawan']->whatsapp) }}?text=Assalamualaikum%0A%0APembayaran%20Gaji%20*{{ urlencode($row['karyawan']->fullname) }}*%20Berhasil.%0A%0AGaji%20Pokok%20%3A%20Rp.%20{{ number_format($row['gaji'], 2, ',', '.') }}%0A%0AAmbilan%20%3A%20Rp.%20{{ number_format($row['ambilan'], 2, ',', '.') }}%0A%0ABonus%20%3A%20Rp.%20{{ number_format($row['bonus'], 2, ',', '.') }}%0A%0ATotal%20Gaji%20%3A%20Rp.%20{{ number_format($row['gaji'] + $row['bonus'] - $row['ambilan'], 2, ',', '.') }}%0A%0ASlip%20Online%20%3A%20{{ route('slip.status', ['transaksi_id' => $row['gaji_id']]) }}"
-                                                target="_blank"
-                                                class="btn btn-success btn-sm text-white"
-                                                title="Kirim Slip Gaji">
-                                                    <i class="bx bx-send"></i>
-                                                </a>
-                                            @else
-                                                <span class="badge bg-warning text-dark">Belum Ada Gaji</span>
-                                            @endif
-                                        </td>
+                                            <th>#</th>
+                                            <th>Nama</th>
+                                            <th>Gaji Pokok</th>
+                                            <th>Ambilan</th>
+                                            <th>Bonus</th>
+                                            <th>Total Diterima</th>
+                                            <th>Aksi</th>
                                         </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        </div>
+                                    </thead>
+                                    <tbody>
+                                        @foreach ($dataBulan as $i => $row)
+                                            <tr>
+                                                <td>{{ $i + 1 }}</td>
+                                                <td>{{ $row['karyawan']->fullname }}</td>
+                                                <td>Rp {{ number_format($row['gaji_pokok']) }}</td>
+                                                <td>Rp {{ number_format($row['ambilan']) }}</td>
+                                                <td>Rp {{ number_format($row['bonus']) }}</td>
+                                                <td>Rp {{ number_format($row['gaji']) }}</td>
+                                                <td>
+                                                    <a href="{{ route('generateSlip', ['transaksi_id' => $row['gaji_id']]) }}"
+                                                       class="btn btn-sm btn-primary text-white" target="_blank"
+                                                       title="Download Slip Gaji">
+                                                        <i class="bx bx-download"></i>
+                                                    </a>
 
-                        <div class="mt-3">
-                            <strong>Total Gaji Bulan {{ $label }}:</strong> Rp {{ number_format($totalGajiBulan) }}
-                        </div>
-                    @endif
+                                                    <a href="https://wa.me/62{{ preg_replace('/^0/', '', $row['karyawan']->whatsapp) }}?text=Assalamualaikum%0A%0APembayaran%20Gaji%20*{{ urlencode($row['karyawan']->fullname) }}*%20Berhasil.%0A%0AGaji%20Pokok%20%3A%20Rp.%20{{ number_format($row['gaji_pokok'], 2, ',', '.') }}%0A%0AAmbilan%20%3A%20Rp.%20{{ number_format($row['ambilan'], 2, ',', '.') }}%0A%0ABonus%20%3A%20Rp.%20{{ number_format($row['bonus'], 2, ',', '.') }}%0A%0ATotal%20Gaji%20%3A%20Rp.%20{{ number_format($row['gaji'], 2, ',', '.') }}%0A%0ASlip%20Online%20%3A%20{{ route('slip.status', ['transaksi_id' => $row['gaji_id']]) }}"
+                                                       class="btn btn-sm btn-success text-white" target="_blank"
+                                                       title="Kirim Slip Gaji">
+                                                        <i class="bx bx-send"></i>
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <div class="mt-3">
+                                <strong>Total Gaji Bulan {{ $label }}:</strong>
+                                Rp {{ number_format($totalGajiBulan) }}
+                            </div>
+                        @endif
+                    </div>
                 </div>
             </div>
-        </div>
-    @endforeach
+        @endforeach
+    </div>
+
 </div>
+
 
 </div>
 
