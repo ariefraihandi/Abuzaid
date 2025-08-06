@@ -1266,7 +1266,7 @@ class InvoiceController extends Controller
                     $uuid = $invoice->customer_uuid;
                     $invoiceType = strtolower(substr($invoice_number, 0, 1));
                     $invoiceLabel = ($invoiceType == 's') ? 'Sales' : 'Project';
-                    $link = '/project?invoiceNumber=' . $invoice_number . '&customerUuid=' . $uuid;
+                    $link = '/bisnis/project?invoiceNumber=' . $invoice_number . '&customerUuid=' . $uuid;
                     $row_output = '<a href="' . $link . '" class="invoice-link"><span class="fw-medium">#' . $invoice_number . '</span></a>';
                     return '<div class="text-center">' . $invoiceLabel . '<br>' . $row_output . '</div>';
                 })

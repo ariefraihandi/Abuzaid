@@ -116,6 +116,7 @@ Route::middleware([AuthMiddleware::class])->group(function () {
     Route::get('delete-item/',              [InvoiceController::class, 'deleteItem'])->name('delete.invoice');
     Route::post('updateItem/',              [InvoiceController::class, 'updateItem'])->name('updateItem'); //NF
     Route::post('bayarInvoice',             [InvoiceController::class, 'bayarInvoice'])->name('bayarInvoice');    
+    Route::get('/get-all-invoice-project',  [InvoiceController::class, 'getAllInvoicesProject'])->name('getAllInvoicesProject');
 
     Route::post('keuangan',                 [KeuanganController::class, 'addNewTransaction'])->name('addNewTransaction');
     Route::get('getDataKeuangan',           [KeuanganController::class, 'getDataKeuangan'])->name('getDataKeuangan');
@@ -161,7 +162,7 @@ Route::middleware(['auth'])->group(function () {
 
     //invoice fix route
         Route::get('/get-all-invoice',          [InvoiceController::class, 'getAllInvoices'])->name('getAllInvoices');
-        Route::get('/get-all-invoice-project',  [InvoiceController::class, 'getAllInvoicesProject'])->name('getAllInvoicesProject');
+        
         
         
         

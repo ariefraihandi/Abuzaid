@@ -242,11 +242,12 @@
                                             <td>
                                                 @if($gajiTransactions->sum('transaction_amount') > 0)
                                                     <!-- Tampilkan ikon Download dan Kirim hanya jika total gaji lebih besar dari 0 -->
-                                                    @foreach($gajiTransactions as $transaction) 
-                                                        <a href="{{ route('generateSlip', ['transaksi_id' => $transaction->id]) }}" class="btn btn-primary btn-sm text-white" title="Download Slip Gaji">
-                                                            <i class="bx bx-download"></i> 
-                                                        </a>
-                                                    @endforeach
+                                                @foreach($gajiTransactions as $transaction)
+                                                    <a href="{{ route('generateSlip', ['transaksi_id' => $transaction->id]) }}" class="btn btn-primary btn-sm text-white" title="Download Slip Gaji" target="_blank">
+                                                        <i class="bx bx-download"></i>
+                                                    </a>
+                                                @endforeach
+
                                                     <a href="https://wa.me/62{{ preg_replace('/^0/', '', $user->whatsapp) }}?text=Assalamualaikum%0A%0APembayaran%20Gaji%20*{{ urlencode($user->fullname) }}*%20Berhasil.%0A%0AGaji%20Pokok%20%3A%20Rp.%20{{ number_format($user->salary, 2) }}%0A%0AAmbilan%20%3A%20Rp.%20{{ number_format($otherTransactions->where('source_receiver', 'Ambilan')->sum('transaction_amount'), 2) }}%0A%0ABonus%20%3A%20Rp.%20{{ number_format($otherTransactions->where('source_receiver', 'Bonus')->sum('transaction_amount'), 2) }}%0A%0ATotal%20Gaji%20%3A%20Rp.%20{{ number_format($gajiTransactions->sum('transaction_amount'), 2) }}%0A%0A%20Slip%20Online%20%3A%20{{ route('slip.status', ['transaksi_id' => $transaction->id]) }}" target="_blank" class="btn btn-success btn-sm text-white" title="Kirim Slip Gaji">
                                                         <i class="bx bx-send"></i> 
                                                     </a>

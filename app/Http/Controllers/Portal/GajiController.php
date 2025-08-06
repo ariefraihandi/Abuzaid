@@ -104,13 +104,13 @@ class GajiController extends Controller
             }
 
             // Ambil semua data transaksi yang diawali dengan 'BYRGJ', 'ab', atau 'bs' untuk tahun ini
-            $gajiData   = FinancialTransaction::where(function($query) {
-                        $query->where('reference_number', 'LIKE', 'BYRGJ%')
-                            ->orWhere('reference_number', 'LIKE', 'ab%')
-                            ->orWhere('reference_number', 'LIKE', 'bs%');
-                        })
-                        ->whereRaw("YEAR(transaction_date) = ?", [$tahunIni])  // Mengambil data untuk tahun ini
-                        ->get(); 
+           $gajiData = FinancialTransaction::where(function($query) {
+                        $query->where('reference_number', 'LIKE', 'BYRGJ%'); // Hanya ambil yang 'BYRGJ%'
+                    })
+                    ->whereRaw("SUBSTRING(reference_number, 7, 4) = ?", [$tahun]) // Mengecek tahun di reference_number
+                    ->whereRaw("SUBSTRING(reference_number, 3, 2) = ?", [$bulan]) // Mengecek bulan di reference_number
+                    ->get();
+// dd($gajiData);
 
             // Ambil semua data karyawan (user) tanpa filter status
             $karyawan = User::whereIn('status', [0, 1])->get(); // Mengambil karyawan dengan status 1 atau 0
