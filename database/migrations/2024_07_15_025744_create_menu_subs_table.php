@@ -16,16 +16,14 @@ class CreateMenuSubsTable extends Migration
         Schema::create('menu_subs', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('menu_id');
-            $table->string('title');
+            $table->foreign('menu_id')->references('id')->on('menus')->onDelete('cascade');
+            $table->string('title', 255);
             $table->unsignedInteger('order')->default(0);
-            $table->string('url');
-            $table->string('icon')->nullable();
+            $table->string('url', 255);
+            $table->string('icon', 255)->nullable();
             $table->integer('itemsub')->nullable();
             $table->tinyInteger('is_active')->default(1);
             $table->timestamps();
-
-            // Menambahkan indeks ke kolom menu_id
-            $table->index('menu_id');
         });
     }
 

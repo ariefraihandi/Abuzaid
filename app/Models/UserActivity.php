@@ -15,9 +15,9 @@ class UserActivity extends Model
         'device_info',
         'description',
     ];
-    
-    // Set timestamps menjadi false untuk menghindari asumsi kolom 'updated_at'
-    public $timestamps = false;
+
+    // Mengaktifkan timestamps untuk menggunakan 'created_at' dan 'updated_at'
+    public $timestamps = true;
 
     public function user()
     {

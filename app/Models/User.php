@@ -5,51 +5,61 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Laravel\Sanctum\HasApiTokens;
+use Illuminate\Support\Str;
 
 class User extends Authenticatable
 {
-    use HasApiTokens, HasFactory, Notifiable;
+    use HasFactory, Notifiable;
 
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var array
-     */
     protected $fillable = [
-        'name',
+        'id', // UUID
+        'fullname',
         'username',
         'email',
         'password',
-        'role',
-        'wa',
-        'token',
+        'whatsapp',
+        'role_id',        
         'image',
-        'address',
-        'salary',
+        'status',
         'jabatan',
         'rekening',
-        'status',
         'masa_kerja',
+        'address',
+        'old_id',
+        'salary',
         'date_of_birth',
     ];
 
-    /**
-     * The attributes that should be hidden for serialization.
-     *
-     * @var array
-     */
     protected $hidden = [
         'password',
         'remember_token',
     ];
 
-    /**
-     * The attributes that should be cast.
-     *
-     * @var array
-     */
     protected $casts = [
         'email_verified_at' => 'datetime',
+        'password' => 'hashed',
     ];
+
+    protected $keyType = 'string'; // UUID type
+
+     protected static function boot()
+    {
+        parent::boot();
+
+        static::creating(function ($user) {
+            $user->id = Str::uuid(); // Generate UUID ketika user dibuat
+        });
+    }
+
+
+    public function details()
+    {
+        return $this->hasOne(UserDetail::class, 'user_id');
+    }
+    
+    public function role()
+    {
+        return $this->belongsTo(Role::class);
+    }
+    
 }

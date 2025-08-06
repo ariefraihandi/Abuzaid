@@ -12,8 +12,7 @@
 @section('content')
   <div class="container-xxl flex-grow-1 container-p-y">
     <div class="row invoice-add">
-      <div class="container-xxl flex-grow-1 container-p-y">
-        <h4 class="py-3 mb-4"><span class="text-muted fw-light">{{$title}} /</span> {{$subtitle}}</h4>
+      <div class="container-xxl flex-grow-1 container-p-y">        
         <!-- Invoice List Widget -->
         {{-- <div class="card mb-4">
           <div class="card-widget-separator-wrapper">
@@ -165,14 +164,15 @@
                             </div>
                         </div>
                         <div class="mb-3">
-                            <label for="role" class="form-label">Role</label>
-                            <select class="form-select" id="role" name="role" required>
-                                <option value="">Select Role</option>
-                                @foreach(App\Models\UserRole::all() as $userRole)
-                                    <option value="{{ $userRole->id }}">{{ ucwords($userRole->role) }}</option>
-                                @endforeach
-                            </select>
+                          <label for="role" class="form-label">Role</label>
+                          <select class="form-select" id="role" name="role" required>
+                              <option value="">Select Role</option>
+                              @foreach(App\Models\Role::all() as $userRole)
+                                  <option value="{{ $userRole->id }}">{{ ucwords($userRole->name) }}</option>  <!-- Gunakan 'name' sebagai teks -->
+                              @endforeach
+                          </select>
                         </div>
+
                         <div class="mb-3">
                             <label for="jabatan" class="form-label">Jabatan</label>
                             <select class="form-select" id="jabatan" name="jabatan" required>
@@ -235,12 +235,12 @@
   <!--/ Add New Users -->
 
   <!-- Edit user -->
-    @foreach($users as $user)
-      <div class="modal fade" id="editUserModal{{ $user->id }}" tabindex="-1" aria-labelledby="editUserModalLabel{{ $user->id }}" aria-hidden="true">
+    @foreach($userall as $usersatuan)
+      <div class="modal fade" id="editUserModal{{ $usersatuan->id }}" tabindex="-1" aria-labelledby="editUserModalLabel{{ $usersatuan->id }}" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="editUserModalLabel{{ $user->id }}">Edit User</h5>
+                    <h5 class="modal-title" id="editUserModalLabel{{ $usersatuan->id }}">Edit User</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <form id="editUserForm" action="{{ route('update.user') }}" method="POST">
@@ -248,29 +248,29 @@
                     <div class="modal-body">
                         <div class="mb-3">
                             <label for="name" class="form-label">Nama Lengkap</label>
-                            <input type="text" class="form-control" id="name" name="name" value="{{ $user->name }}" required>
+                            <input type="text" class="form-control" id="name" name="name" value="{{ $usersatuan->name }}" required>
                         </div>
                         <div class="mb-3">
                           <label for="email" class="form-label">Email</label>
-                          <input type="email" class="form-control" id="email" name="email" value="{{ $user->email }}" required>
+                          <input type="email" class="form-control" id="email" name="email" value="{{ $usersatuan->email }}" required>
                       </div>
                       <div class="mb-3">
                           <label for="username" class="form-label">Username</label>
-                          <input type="text" class="form-control" id="username" name="username" value="{{ $user->username }}" required>
+                          <input type="text" class="form-control" id="username" name="username" value="{{ $usersatuan->username }}" required>
                       </div>
                       <div class="mb-3">
                           <label for="wa" class="form-label">WhatsApp</label>
                           <div class="input-group">
                               <span class="input-group-text">+62</span>
-                              <input type="text" class="form-control" id="wa" name="wa" value="{{ $user->wa }}" required>
+                              <input type="text" class="form-control" id="wa" name="wa" value="{{ $usersatuan->wa }}" required>
                           </div>
                       </div>
                       <div class="mb-3">
                         <label for="status" class="form-label">Status</label>
                         <select class="form-select" id="status" name="status" required>
-                            <option value="0" {{ $user->status == 0 ? 'selected' : '' }}>Inactive</option>
-                            <option value="1" {{ $user->status == 1 ? 'selected' : '' }}>Karyawan Tetap</option>
-                            <option value="2" {{ $user->status == 2 ? 'selected' : '' }}>Karyawan Harian</option>
+                            <option value="0" {{ $usersatuan->status == 0 ? 'selected' : '' }}>Inactive</option>
+                            <option value="1" {{ $usersatuan->status == 1 ? 'selected' : '' }}>Karyawan Tetap</option>
+                            <option value="2" {{ $usersatuan->status == 2 ? 'selected' : '' }}>Karyawan Harian</option>
                         </select>
                       </div>
                     
@@ -278,8 +278,8 @@
                         <label for="role" class="form-label">Role</label>
                         <select class="form-select" id="role" name="role" required>
                             <option value="">Select Role</option>
-                            @foreach(App\Models\UserRole::all() as $userRole)
-                                <option value="{{ $userRole->id }}" @if($userRole->id == $user->role) selected @endif>{{ ucwords($userRole->role) }}</option>
+                            @foreach(App\Models\Role::all() as $userRole)
+                                <option value="{{ $userRole->id }}" @if($userRole->id == $usersatuan->name) selected @endif>{{ ucwords($userRole->name) }}</option>
                             @endforeach
                         </select>
                       </div>
@@ -287,43 +287,43 @@
                         <label for="jabatan" class="form-label">Jabatan</label>
                         <select class="form-select" id="jabatan" name="jabatan" required>
                             <option value="">Select Jabatan</option>
-                            <option value="direktur" @if($user->jabatan == 'direktur') selected @endif>Direktur</option>
-                            <option value="supervisor percetakan" @if($user->jabatan == 'supervisor percetakan') selected @endif>SPV Percetakan</option>
-                            <option value="supervisor production" @if($user->jabatan == 'supervisor production') selected @endif>SPV Production</option>
-                            <option value="designer" @if($user->jabatan == 'designer') selected @endif>Design Grafis</option>
-                            <option value="kasir" @if($user->jabatan == 'kasir') selected @endif>Admin / Kasir</option>
-                            <option value="welder" @if($user->jabatan == 'welder') selected @endif>Welder</option>
-                            <option value="driver" @if($user->jabatan == 'driver') selected @endif>Driver</option>
-                            <option value="office support" @if($user->jabatan == 'office support') selected @endif>Office Support</option>
-                            <option value="stickerman" @if($user->jabatan == 'stickerman') selected @endif>Stickerman</option>
-                            <option value="admin" @if($user->jabatan == 'admin') selected @endif>Admin</option>
+                            <option value="direktur" @if($usersatuan->jabatan == 'direktur') selected @endif>Direktur</option>
+                            <option value="supervisor percetakan" @if($usersatuan->jabatan == 'supervisor percetakan') selected @endif>SPV Percetakan</option>
+                            <option value="supervisor production" @if($usersatuan->jabatan == 'supervisor production') selected @endif>SPV Production</option>
+                            <option value="designer" @if($usersatuan->jabatan == 'designer') selected @endif>Design Grafis</option>
+                            <option value="kasir" @if($usersatuan->jabatan == 'kasir') selected @endif>Admin / Kasir</option>
+                            <option value="welder" @if($usersatuan->jabatan == 'welder') selected @endif>Welder</option>
+                            <option value="driver" @if($usersatuan->jabatan == 'driver') selected @endif>Driver</option>
+                            <option value="office support" @if($usersatuan->jabatan == 'office support') selected @endif>Office Support</option>
+                            <option value="stickerman" @if($usersatuan->jabatan == 'stickerman') selected @endif>Stickerman</option>
+                            <option value="admin" @if($usersatuan->jabatan == 'admin') selected @endif>Admin</option>
                         </select>
                       </div>    
                       <div class="mb-3">
                         <label for="rekening" class="form-label">Rekening</label>
                         <div class="input-group">
-                            <input type="text" class="form-control" id="rekening" name="rekening" value="{{ $user->rekening }}">
+                            <input type="text" class="form-control" id="rekening" name="rekening" value="{{ $usersatuan->rekening }}">
                         </div>
                     </div>                                    
                       <div class="mb-3">
                         <label for="gaji" class="form-label">Gaji</label>
                         <div class="input-group">
                             <span class="input-group-text">Rp.</span>
-                            <input type="text" class="form-control" id="gaji" name="gaji" oninput="formatCurrency(this, 'gaji')" value="{{ number_format($user->salary, 0, ',', '.') }}" required>
+                            <input type="text" class="form-control" id="gaji" name="gaji" oninput="formatCurrency(this, 'gaji')" value="{{ number_format($usersatuan->salary, 0, ',', '.') }}" required>
                             <span class="input-group-text">.00</span>
                         </div>
                       </div>
                       <div class="mb-3">
                         <label for="date_of_birth" class="form-label">Date of Birth</label>
-                        <input type="date" class="form-control" id="date_of_birth" name="date_of_birth" value="{{$user->date_of_birth}}">
+                        <input type="date" class="form-control" id="date_of_birth" name="date_of_birth" value="{{$usersatuan->date_of_birth}}">
                       </div>      
                       <div class="mb-3">
                         <label for="created_at" class="form-label">Join Since</label>
-                        <input type="date" class="form-control" id="created_at" name="created_at" value="{{ date('Y-m-d', strtotime($user->created_at)) }}">
+                        <input type="date" class="form-control" id="created_at" name="created_at" value="{{ date('Y-m-d', strtotime($usersatuan->created_at)) }}">
                     </div>
                      
                     </div>
-                    <input type="hidden" class="form-control" id="id" name="id"  value="{{$user->id}}" required>
+                    <input type="hidden" class="form-control" id="id" name="id"  value="{{$usersatuan->id}}" required>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
                         <button type="submit" class="btn btn-primary">Update User</button>

@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-class CreateAccessSubChildsTable extends Migration
+class CreateAccessSubsTable extends Migration
 {
     /**
      * Run the migrations.
@@ -13,15 +13,13 @@ class CreateAccessSubChildsTable extends Migration
      */
     public function up()
     {
-        Schema::create('access_sub_childs', function (Blueprint $table) {
+        Schema::create('access_subs', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('role_id');
-            $table->unsignedBigInteger('childsubmenu_id');
+            $table->foreign('role_id')->references('id')->on('roles')->onDelete('cascade');
+            $table->unsignedBigInteger('submenu_id');
+            $table->foreign('submenu_id')->references('id')->on('menu_subs')->onDelete('cascade');
             $table->timestamps();
-
-            // Menambahkan indeks ke kolom role_id dan childsubmenu_id
-            $table->index('role_id');
-            $table->index('childsubmenu_id');
         });
     }
 
@@ -32,6 +30,6 @@ class CreateAccessSubChildsTable extends Migration
      */
     public function down()
     {
-        Schema::dropIfExists('access_sub_childs');
+        Schema::dropIfExists('access_subs');
     }
 }

@@ -8,7 +8,7 @@ id="layout-navbar">
 </div>
 
 <div class="navbar-nav-right d-flex align-items-center" id="navbar-collapse">
-
+<h4 class="py-3 mb-0"><span class="text-muted fw-light">{{$title}} / </span> {{$subtitle}}</h4>
   <ul class="navbar-nav flex-row align-items-center ms-auto">
     <!-- Style Switcher -->
     <li class="nav-item dropdown-style-switcher dropdown me-2 me-xl-0">
@@ -35,25 +35,11 @@ id="layout-navbar">
     </li>
     <!-- / Style Switcher-->
 
-    <!-- Notification -->
-    {{-- <li class="nav-item dropdown-notifications navbar-dropdown dropdown me-3 me-xl-1">
-      <a
-        class="nav-link dropdown-toggle hide-arrow"
-        href="javascript:void(0);"
-        data-bs-toggle="dropdown"
-        data-bs-auto-close="outside"
-        aria-expanded="false">
-        <i class="bx bx-bell bx-sm"></i>
-        <span class="badge bg-danger rounded-pill badge-notifications">5</span>
-      </a>
-      
-    </li> --}}
-    <!--/ Notification -->
     <!-- User -->
     <li class="nav-item navbar-dropdown dropdown-user dropdown">
       <a class="nav-link dropdown-toggle hide-arrow" href="javascript:void(0);" data-bs-toggle="dropdown">
         <div class="avatar avatar-online">
-          <img src="{{ asset('assets') }}/img/staff/{{ $user->image }}" alt="" class="w-40 h-40 rounded-circle"/>
+          <img src="{{ asset('assets') }}/img/staff/{{ $users->image }}" alt="" class="w-40 h-40 rounded-circle"/>
         </div>
       </a>
       <ul class="dropdown-menu dropdown-menu-end">
@@ -62,12 +48,12 @@ id="layout-navbar">
             <div class="d-flex">
               <div class="flex-shrink-0 me-3">
                 <div class="avatar avatar-online">
-                  <img src="{{ asset('assets') }}/img/staff/{{ $user->image }}" alt="" class="w-40 h-40 rounded-circle"/>
+                  <img src="{{ asset('assets') }}/img/staff/{{ $users->image }}" alt="" class="w-40 h-40 rounded-circle"/>
                 </div>
               </div>
               <div class="flex-grow-1">
-                <span class="fw-medium d-block">{{ $user->name }}</span>
-                <small class="text-muted">{{ $role->role }}</small>
+                <span class="fw-medium d-block">{{ $users->fullname }}</span>
+                <small class="text-muted">{{ $role->name }}</small>
               </div>
             </div>
           </a>
@@ -76,7 +62,7 @@ id="layout-navbar">
           <div class="dropdown-divider"></div>
         </li>
         <li>
-          <a class="dropdown-item" href="{{ route('user.profile') }}">
+          <a class="dropdown-item" href="{{ route('user.profile.account') }}">
             <i class="bx bx-user me-2"></i>
             <span class="align-middle">My Profile</span>
           </a>

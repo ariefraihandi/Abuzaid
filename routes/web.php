@@ -15,11 +15,13 @@ use App\Http\Controllers\Portal\ReportController;
 use App\Http\Controllers\Portal\DownloadController;
 use App\Http\Controllers\Portal\kirimWhatsapp;
 use App\Http\Controllers\Portal\LaporanController;
-
+use App\Http\Middleware\RedirectIfAuthenticated;
+use App\Http\Middleware\AuthMiddleware;
+use App\Http\Middleware\SidebarMiddleware;
 
 
 Route::get('/',                         [AuthController::class, 'showLoginPage'])->name('login');
-Route::get('/login',                    [AuthController::class, 'showLoginPage'])->name('login');
+Route::get('/login',                    [AuthController::class, 'showLoginPage'])->name('login.view');
 Route::post('/login',                   [AuthController::class, 'login'])->name('login.post');
 Route::get('/register',                 [AuthController::class, 'showRegisForm'])->name('register');
 Route::post('/register',                [AuthController::class, 'register'])->name('register.post');
@@ -31,9 +33,54 @@ Route::get('/send-invoice',             [DownloadController::class, 'sendInvoice
 
 Route::get('invoice/status/{invoiceNumber}', [InvoiceController::class, 'invoiceStatus'])->name('invoice.status');
 
+Route::middleware([AuthMiddleware::class, SidebarMiddleware::class])->group(function () {    
+    Route::get('/admin/users/roles',                [MenuController::class, 'showRoleList'])->name('admin.users.roles');
+    Route::get('admin/menus/menulist',              [MenuController::class, 'showMenu'])->name('admin.menus.menulist');
+    Route::get('admin/menus/submenulist',           [MenuController::class, 'showsubMenu'])->name('admin.menus.submenulist');
+    
+    Route::get('admin/menus/childmenulist',         [MenuController::class, 'showchildMenu'])->name('admin.menus.childmenulist');
+
+    Route::get('/admin/users/list',                            [MenuController::class, 'showUserAdminIndex'])->name('admin.users.list');
+
+    Route::get('/delete/childsubmenu',              [MenuController::class, 'deleteChildSubMenu'])->name('delete.ChildSubmenu');
+    Route::post('/admin/update/childsubmenu',       [MenuController::class, 'updateChildSubMenu'])->name('childmenu.update');
+    
+    
+    
+    Route::controller(UserController::class)->prefix('user/profile')->name('user.profile.')->group(function () {
+        Route::get('/account',  'index')        ->name('account');
+        Route::get('/gaji',     'showPayroll')  ->name('gaji');
+        Route::get('/setting',  'showSetting')  ->name('setting');
+        Route::get('/security', 'showSecurity') ->name('security');
+    });
+
+});
+
+Route::middleware([AuthMiddleware::class])->group(function () {
+    Route::get('/getdata/menu',                             [MenuController::class, 'getDataMenu'])->name('menu.getData');
+    Route::get('/getdata/submenu',                          [MenuController::class, 'getDatasubMenu'])->name('getDatasubMenu');
+    Route::get('/getdata/rolelist',                         [MenuController::class, 'getDataRoleList'])->name('roleList.getData');
+    Route::get('/getdata/childmenu',                        [MenuController::class, 'getDataChildMenu'])->name('getDataChildMenu');
+    Route::get('/delete/menu',                              [MenuController::class, 'deleteMenu'])->name('delete.menu');
+    Route::post('/edit-menu',                       [MenuController::class, 'editMenu'])->name('menu.edit');
+
+    Route::post('/add-menu',                        [MenuController::class, 'addMenu'])->name('menu.add');
+    
+    Route::post('/add-role',                        [MenuController::class, 'addRole'])->name('role.add');
+    Route::get('/delete-role',                      [MenuController::class, 'deleteRole'])->name('delete.role');
+    Route::post('/role/edit',                       [MenuController::class, 'editRole'])->name('role.edit');
+
+Route::post('users',                            [MenuController::class, 'addUsers'])->name('add.users');
+    Route::controller(UserController::class)->group(function () {
+        Route::post('/upload-avatar', 'uploadAvatar')->name('upload.avatar');
+        Route::post('/change-password', 'changePassword')->name('change.password');
+        Route::post('/update/user', 'updateDetail')->name('update.user');
+    });
+
+});
 Route::middleware(['auth'])->group(function () {
     // Route::get('dashboard/a',                 [DashboardController::class, 'dashv'])->name('dashboard'); //done
-    Route::get('dashboard',                 [DashboardController::class, 'showPortalPage'])->name('dashboard'); //done
+    Route::get('dashboard',                 [DashboardController::class, 'showPortalPage'])->name('dashboard.analytic'); //done
     
 
     //custumer fix route
@@ -121,37 +168,31 @@ Route::middleware(['auth'])->group(function () {
 
     //menus
     Route::get('/get-all-menus',                    [MenuController::class, 'getAllMenus'])->name('getAll.Menus');
-    Route::get('menu',                              [MenuController::class, 'showMenusIndex'])->name('menu');
-    Route::post('/add-menu',                        [MenuController::class, 'addMenu'])->name('add.menu');
+    
+    
     Route::get('/delete-menu',                      [MenuController::class, 'deleteMenu'])->name('delete.menu');
     Route::post('/change-access',                   [MenuController::class, 'changeAccess'])->name('change.access');
 
     //submenus
     Route::get('/get-all-submenus',                 [MenuController::class, 'getAllSubmenus'])->name('getAll.Submenus');
-    Route::get('menu/submenu',                      [MenuController::class, 'showSubmenusIndex'])->name('menu.submenu');
+    
     Route::post('/add-submenu',                     [MenuController::class, 'addSubmenu'])->name('add.submenu');
     Route::post('/edit-submenu',                    [MenuController::class, 'editSubmenu'])->name('edit.submenu');
     Route::get('/delete-submenu',                   [MenuController::class, 'deleteSubmenu'])->name('delete.submenu');
 
     //child Submenu
     Route::get('/get-all-child',                    [MenuController::class, 'getAllChildSubmenus'])->name('getAll.childSubmenus');
-    Route::get('menu/child',                        [MenuController::class, 'showChildSubmenusIndex'])->name('menu.child');
+    
     Route::post('/add-childsubmenu',                [MenuController::class, 'addChildSubmenu'])->name('add.ChildSubmenu');
     Route::get('/delete-childsubmenu',              [MenuController::class, 'deleteChildSubmenu'])->name('delete.childsubmenu');
 
     //menu role
     Route::get('/get-all-role',                     [MenuController::class, 'getAllRole'])->name('getAll.role');
     Route::get('menu/role',                         [MenuController::class, 'showRoleIndex'])->name('menu.role');
-    Route::post('/add-role',                        [MenuController::class, 'addRole'])->name('add.role');
-    Route::get('/delete-role',                      [MenuController::class, 'deleteRole'])->name('delete.role');
+    
 
-    //user
-    Route::get('/user/profile',                     [UserController::class, 'index'])->name('user.profile');
-    Route::get('/user/gaji',                        [UserController::class, 'showPayroll'])->name('user.gaji');
-    Route::get('/user/setting',                     [UserController::class, 'showSetting'])->name('user.setting');
-    Route::get('/user/security',                    [UserController::class, 'showSecurity'])->name('user.security');
-    Route::post('/upload-avatar',                   [UserController::class, 'uploadAvatar'])->name('upload.avatar');
-    Route::post('/change-password',                 [UserController::class, 'changePassword'])->name('change.password');
+    
+    
     //!!user
 
     //Send Report
@@ -161,10 +202,10 @@ Route::middleware(['auth'])->group(function () {
 
     // users Administrator
     Route::get('/get-all-user',                     [UserController::class, 'getAllUser'])->name('getAll.User');
-    Route::get('/users',                            [UserController::class, 'showUserAdminIndex'])->name('users');
-    Route::post('users',                            [UserController::class, 'addUsers'])->name('add.users');
+    
+    
     Route::get('/delete/user',                      [UserController::class, 'deleteUser'])->name('delete.user');
-    Route::post('/update/user',                     [UserController::class, 'update'])->name('update.user');
+    
     Route::post('/update/dataUser',                 [UserController::class, 'updateData'])->name('update.dataUser');
     //!! users Administrator
 

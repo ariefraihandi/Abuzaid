@@ -15,8 +15,9 @@ class CreateMenusTable extends Migration
     {
         Schema::create('menus', function (Blueprint $table) {
             $table->id();
-            $table->string('menu_name');
+            $table->string('menu_name', 255);
             $table->unsignedInteger('order')->default(0);
+            $table->boolean('status')->default(1);
             $table->timestamps();
         });
     }
@@ -30,4 +31,4 @@ class CreateMenusTable extends Migration
     {
         Schema::dropIfExists('menus');
     }
-};
+}

@@ -54,12 +54,7 @@
                             />
                             <span class="input-group-text cursor-pointer"><i class="bx bx-hide"></i></span>
                         </div>
-                    </div>
-                
-                    <div class="mb-3">
-                        <label for="token" class="form-label">Token</label>
-                        <input type="text" class="form-control" id="token" name="token" placeholder="Enter your token" />
-                    </div>
+                    </div>                             
                 
                     <div class="mb-3">
                         <div class="form-check">

@@ -16,14 +16,12 @@ class CreateMenuSubsChildsTable extends Migration
         Schema::create('menu_subs_childs', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('id_submenu');
-            $table->string('title');
+            $table->foreign('id_submenu')->references('id')->on('menu_subs')->onDelete('cascade');
+            $table->string('title', 255);
             $table->unsignedInteger('order');
-            $table->string('url');
+            $table->string('url', 255);
             $table->tinyInteger('is_active')->default(1);
             $table->timestamps();
-
-            // Menambahkan indeks ke kolom id_submenu
-            $table->index('id_submenu');
         });
     }
 

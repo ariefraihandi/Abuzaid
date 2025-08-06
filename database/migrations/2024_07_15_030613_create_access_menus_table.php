@@ -15,13 +15,12 @@ class CreateAccessMenusTable extends Migration
     {
         Schema::create('access_menus', function (Blueprint $table) {
             $table->id();
-            $table->unsignedBigInteger('user_id');
+            $table->unsignedBigInteger('role_id');
             $table->unsignedBigInteger('menu_id');
             $table->timestamps();
 
-            // Menambahkan indeks ke kolom user_id dan menu_id
-            $table->index('user_id');
-            $table->index('menu_id');
+            $table->foreign('role_id')->references('id')->on('roles')->onDelete('cascade');
+            $table->foreign('menu_id')->references('id')->on('menus')->onDelete('cascade');
         });
     }
 

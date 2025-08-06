@@ -19,8 +19,7 @@
 @endphp
 
 @section('content')
-<div class="container-xxl flex-grow-1 container-p-y">
-  <h4 class="py-3 mb-4"><span class="text-muted fw-light">{{$title}} / {{$subtitle}} /</span> Payroll Gaji</h4>
+<div class="container-xxl flex-grow-1 container-p-y">  
   <div class="row">
     <!-- User Sidebar -->
     <div class="col-xl-4 col-lg-5 col-md-5 order-1 order-md-0">
@@ -31,13 +30,13 @@
             <div class="d-flex align-items-center flex-column">
               <img
                 class="img-fluid rounded my-4"
-                src="{{ asset('assets') }}/img/staff/{{ $user->image }}"
+                src="{{ asset('assets') }}/img/staff/{{ $users->image }}"
                 height="110"
                 width="110"
                 alt="User avatar" />
               <div class="user-info text-center">
-                <h4 class="mb-2">{{ $user->name }}</h4>
-                <span class="badge bg-label-secondary">{{$role->role}}</span>
+                <h4 class="mb-2">{{ $users->fullname }}</h4>
+                <span class="badge bg-label-secondary">{{$role->name}}</span>
               </div>
             </div>
           </div>
@@ -45,7 +44,7 @@
             <div class="d-flex align-items-start me-4 mt-3 gap-3">
               <span class="badge bg-label-primary p-2 rounded"><i class="bx bx-timer bx-sm"></i></span>
               <div>
-                <h5 class="mb-0">{{ Carbon::parse($user->created_at)->format('M y') }}</h5>
+                <h5 class="mb-0">{{ Carbon::parse($users->created_at)->format('M y') }}</h5>
                 <span>Join Since</span>
               </div>
             </div>
@@ -56,11 +55,11 @@
             <ul class="list-unstyled">
               <li class="mb-3">
                 <span class="fw-medium me-2">Username:</span>
-                <span>{{ $user->username }}</span>
+                <span>{{ $users->username }}</span>
               </li>
               <li class="mb-3">
                 <span class="fw-medium me-2">Email:</span>
-                <span>{{ $user->email }}</span>
+                <span>{{ $users->email }}</span>
               </li>
               <li class="mb-3">
                 <span class="fw-medium me-2">Status:</span>
@@ -68,15 +67,15 @@
               </li>
               <li class="mb-3">
                 <span class="fw-medium me-2">Role:</span>
-                <span>{{$role->role}}</span>
+                <span>{{$role->name}}</span>
               </li>
               <li class="mb-3">
                 <span class="fw-medium me-2">Contact:</span>
-                <span>{{$user->wa}}</span>
+                <span>{{$users->wa}}</span>
               </li>
             </ul>
             <div class="d-flex justify-content-center pt-3">
-              <a href="{{ route('user.security') }}" class="btn btn-primary me-3">Edit</a>
+              <a href="{{ route('user.profile.security') }}" class="btn btn-primary me-3">Edit</a>
             </div>
           
             </div>
@@ -89,33 +88,33 @@
 
     <!-- User Content -->
     <div class="col-xl-8 col-lg-7 col-md-7 order-0 order-md-1">
-      <!-- User Pills -->
-      @php        
-        $variabel1 = '<li class="nav-item">
-                        <a class="nav-link" href="' . route('user.profile') . '"><i class="bx bx-user me-1"></i>Account</a>
-                      </li>';
-        $variabel2 = '<li class="nav-item">
-                        <a class="nav-link active" href="' . route('user.gaji') . '"><i class="bx bxs-wallet me-1"></i>Gaji</a>
-                      </li>';
-        $variabel3 = '<li class="nav-item">
-                        <a class="nav-link" href="' . route('user.setting') . '"><i class="bx bx-cog me-1"></i>Setting</a>
-                      </li>';
-        $variabel4 = '<li class="nav-item">
-                        <a class="nav-link" href="' . route('user.security') . '"><i class="bx bx-lock-alt me-1"></i>Security</a>
-                      </li>';
-        $urls = $childSubMenus->pluck('url')->toArray();
-      @endphp
-
       <ul class="nav nav-pills flex-column flex-md-row mb-3">
-        @foreach($urls as $url)
-          @if(in_array($url, ['user.profile', 'user.gaji', 'user.setting', 'user.security']))
-            @php
-              $routeName = array_search($url, ['user.profile', 'user.gaji', 'user.setting', 'user.security']);
-              $variableName = 'variabel' . ($routeName + 1);
-              echo $$variableName;
-            @endphp
-          @endif
-        @endforeach
+          <!-- Account Menu -->
+          <li class="nav-item">
+              <a class="nav-link " href="{{ route('user.profile.account') }}">
+                  <i class="bx bx-user me-1"></i>Account
+              </a>
+          </li>     
+  
+          <!-- Security Menu -->
+          <li class="nav-item">
+              <a class="nav-link active" href="{{ route('user.profile.gaji') }}">
+                  <i class="bx bxs-wallet me-1"></i>Gaji
+              </a>
+          </li>
+           <li class="nav-item">
+              <a class="nav-link" href="{{ route('user.profile.security') }}">
+                  <i class="bx bx-lock-alt me-1"></i>Security
+              </a>
+          </li>
+          <li class="nav-item">
+              <a class="nav-link" href="{{ route('user.profile.setting') }}">
+                  <i class="bx bx-cog me-1"></i>Setting
+              </a>
+          </li>     
+  
+          <!-- Security Menu -->
+         
       </ul>
       <!--/ User Pills -->
       <!-- Activity Timeline -->
@@ -125,7 +124,7 @@
             <p>Pembayaran Gaji Selanjutnya:</p>
             <h3>{{ \Carbon\Carbon::now()->addMonth()->startOfMonth()->format('d-m-Y') }}</h3>
             <p>Sebesar:</p>
-            <h3>Rp. {{ number_format($user->salary + $totalBonus - $ambilan, 0, ',', '.') }},-</h3>
+            <h3>Rp. {{ number_format($users->salary + $totalBonus - $ambilan, 0, ',', '.') }},-</h3>
         </div>
     </div>  
     <div class="card mb-4">

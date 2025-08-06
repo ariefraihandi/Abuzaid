@@ -1,15 +1,31 @@
 <?php
 
-namespace App\Models; // Update the namespace to App\Models
+namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class AccessMenu extends Model
 {
-    protected $fillable = ['user_id', 'menu_id'];
+    use HasFactory;
 
-    public function accessMenus()
+    protected $fillable = [
+        'role_id',
+        'menu_id',
+    ];
+
+    public function role()
     {
-        return $this->hasMany(AccessMenu::class, 'menu_id');
+        return $this->belongsTo(Role::class);
+    }
+
+    public function menu()
+    {
+        return $this->belongsTo(Menu::class, 'menu_id');
+    }
+    
+    public function accessSubs()
+    {
+        return $this->hasMany(AccessSub::class, 'role_id', 'role_id');
     }
 }
