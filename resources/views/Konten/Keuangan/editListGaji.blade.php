@@ -178,97 +178,103 @@
                 </table>
             </div>
         </div> 
-            @php
-                use Carbon\Carbon; // Gunakan Carbon di dalam Blade
-            @endphp
-        <div class="card">
-            <div class="container mt-5">    
-                <!-- Nav tabs -->
-                <ul class="nav nav-tabs" id="myTab" role="tablist">
-                    @foreach(range(1, 12) as $bulan)
-                        <li class="nav-item" role="presentation">
-                            <a class="nav-link @if($bulan == $currentBulan) active @endif" id="{{ strtolower(\Carbon\Carbon::create()->month($bulan)->isoFormat('MMM')) }}-tab" data-bs-toggle="tab" href="#{{ strtolower(\Carbon\Carbon::create()->month($bulan)->isoFormat('MMM')) }}" role="tab" aria-controls="{{ strtolower(\Carbon\Carbon::create()->month($bulan)->isoFormat('MMM')) }}" aria-selected="true">
-                                {{ \Carbon\Carbon::create()->month($bulan)->isoFormat('MMM') }}
-                            </a>
-                        </li>
-                    @endforeach
-                </ul>
+           <div class="container">
 
-                <!-- Tab content -->
-                <div class="tab-content" id="myTabContent">
-                    @foreach(range(1, 12) as $bulan)
-                        <div class="tab-pane fade @if($bulan == $currentBulan) show active @endif" id="{{ strtolower(\Carbon\Carbon::create()->month($bulan)->isoFormat('MMM')) }}" role="tabpanel" aria-labelledby="{{ strtolower(\Carbon\Carbon::create()->month($bulan)->isoFormat('MMM')) }}-tab">
-                            <h2>Data Gaji untuk {{ \Carbon\Carbon::create()->month($bulan)->isoFormat('MMMM') }}</h2>
-                            
-                            <!-- Tabel pembayaran gaji -->
-                            <table class="table table-bordered">
-                                <thead>
+    @php
+    $bulanSingkatan = [
+        '01' => 'Jan', '02' => 'Feb', '03' => 'Mar', '04' => 'Apr',
+        '05' => 'May', '06' => 'Jun', '07' => 'Jul', '08' => 'Aug',
+        '09' => 'Sep', '10' => 'Oct', '11' => 'Nov', '12' => 'Dec',
+    ];
+    $currentMonth = date('m');
+@endphp
+
+<ul class="nav nav-tabs mb-3" id="bulanTab" role="tablist">
+    @foreach ($bulanSingkatan as $key => $label)
+        <li class="nav-item" role="presentation">
+            <button class="nav-link @if ($key == $currentMonth) active @endif" id="tab-{{ $key }}" data-bs-toggle="tab" data-bs-target="#bulan-{{ $key }}" type="button" role="tab">
+                {{ $label }}
+            </button>
+        </li>
+    @endforeach
+</ul>
+
+<div class="tab-content" id="bulanTabContent">
+    @foreach ($bulanSingkatan as $key => $label)
+        <div class="tab-pane fade @if ($key == $currentMonth) show active @endif" id="bulan-{{ $key }}" role="tabpanel">
+            <div class="card">
+                <div class="card-header">
+                    Data Gaji Bulan {{ $label }}
+                </div>
+                <div class="card-body">
+                    @php
+                        $dataBulan = $filteredTransactions[$key] ?? collect([]);
+                        $totalGajiBulan = $dataBulan->sum('gaji');
+                    @endphp
+
+                    @if ($dataBulan->isEmpty())
+                        <p class="text-muted">Tidak ada data gaji bulan ini.</p>
+                    @else
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-hover">
+                                <thead class="table-light">
                                     <tr>
+                                        <th>#</th>
                                         <th>Nama</th>
-                                        <th>Jabatan</th>
-                                        <th>Gaji Pokok</th>
+                                        <th>Gaji</th>
                                         <th>Ambilan</th>
-                                        <th>Bonus</th>                                        
-                                        <th>Total Gaji</th>
-                                        <th>Slip Gaji</th>
+                                        <th>Bonus</th>
+                                        <th>Total Diterima</th>
+                                        <th>Aksi</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    @foreach($karyawan as $user)
-                                        @php
-                                            // Ambil transaksi untuk bulan ini
-                                            $month = sprintf('%02d', $bulan);
-                                            $transactions = $filteredTransactions[$user->id] ?? collect([]); // Ambil data transaksi untuk bulan ini
-
-                                            // Filter transaksi Gaji berdasarkan 'BYRGJ' dan bulan pada reference_number
-                                            $gajiTransactions = $transactions->filter(function($transaction) use ($month) {
-                                                // Memeriksa apakah reference_number mengandung 'BYRGJ' dan bulan yang sesuai
-                                                return strpos($transaction->reference_number, 'BYRGJ') !== false && 
-                                                    substr($transaction->reference_number, 5, 2) == $month;
-                                            });
-
-                                            // Ambil transaksi Ambilan dan Bonus berdasarkan created_at
-                                            $otherTransactions = $transactions->filter(function($transaction) use ($month) {
-                                                return !strpos($transaction->reference_number, 'BYRGJ') && Carbon::parse($transaction->transaction_date)->format('m') == $month;
-                                            });
-                                        @endphp
+                                    @foreach ($dataBulan as $index => $row)
                                         <tr>
-                                            <td>{{ $user->fullname ?? 'N/A' }}</td>
-                                            <td>{{ $user->jabatan ?? 'N/A' }}</td>
-                                            <td>{{ number_format($user->salary, 2) }}</td>
-                                            <td>{{ number_format($otherTransactions->where('source_receiver', 'Ambilan')->sum('transaction_amount'), 2) }}</td>
-                                            <td>{{ number_format($otherTransactions->where('source_receiver', 'Bonus')->sum('transaction_amount'), 2) }}</td>                                          
-                                            <td>{{ number_format($gajiTransactions->sum('transaction_amount'), 2) }}</td> <!-- Menampilkan total gaji berdasarkan 'BYRGJ' -->
-                                            <td>
-                                                @if($gajiTransactions->sum('transaction_amount') > 0)
-                                                    <!-- Tampilkan ikon Download dan Kirim hanya jika total gaji lebih besar dari 0 -->
-                                                @foreach($gajiTransactions as $transaction)
-                                                    <a href="{{ route('generateSlip', ['transaksi_id' => $transaction->id]) }}" class="btn btn-primary btn-sm text-white" title="Download Slip Gaji" target="_blank">
-                                                        <i class="bx bx-download"></i>
-                                                    </a>
-                                                @endforeach
-
-                                                    <a href="https://wa.me/62{{ preg_replace('/^0/', '', $user->whatsapp) }}?text=Assalamualaikum%0A%0APembayaran%20Gaji%20*{{ urlencode($user->fullname) }}*%20Berhasil.%0A%0AGaji%20Pokok%20%3A%20Rp.%20{{ number_format($user->salary, 2) }}%0A%0AAmbilan%20%3A%20Rp.%20{{ number_format($otherTransactions->where('source_receiver', 'Ambilan')->sum('transaction_amount'), 2) }}%0A%0ABonus%20%3A%20Rp.%20{{ number_format($otherTransactions->where('source_receiver', 'Bonus')->sum('transaction_amount'), 2) }}%0A%0ATotal%20Gaji%20%3A%20Rp.%20{{ number_format($gajiTransactions->sum('transaction_amount'), 2) }}%0A%0A%20Slip%20Online%20%3A%20{{ route('slip.status', ['transaksi_id' => $transaction->id]) }}" target="_blank" class="btn btn-success btn-sm text-white" title="Kirim Slip Gaji">
-                                                        <i class="bx bx-send"></i> 
-                                                    </a>
-                                                @else
-                                                    <!-- Jika gaji 0, tampilkan tombol disabled atau tidak aktif -->
-                                                    <button class="btn btn-secondary btn-sm" disabled>
-                                                        Tidak Tersedia
-                                                    </button>
-                                                @endif
+                                            <td>{{ $index + 1 }}</td>
+                                            <td>{{ $row['karyawan']->fullname }}</td>
+                                            <td>{{ number_format($row['karyawan']->salary) }}
                                             </td>
+                                            <td>Rp. {{ number_format($row['ambilan']) }}</td>
+                                            <td>Rp. {{ number_format($row['bonus']) }}</td>
+                                            <td>Rp. {{ number_format($row['gaji']) }}</td>
+                                             <td>
+                                        @if ($row['gaji_id'])
+                                            {{-- Tombol Download Slip --}}
+                                            <a href="{{ route('generateSlip', ['transaksi_id' => $row['gaji_id']]) }}"
+                                               class="btn btn-primary btn-sm text-white" title="Download Slip Gaji" target="_blank">
+                                                <i class="bx bx-download"></i>
+                                            </a>
 
-
+                                            {{-- Tombol Kirim Slip via WhatsApp --}}
+                                            <a href="https://wa.me/62{{ preg_replace('/^0/', '', $row['karyawan']->whatsapp) }}?text=Assalamualaikum%0A%0APembayaran%20Gaji%20*{{ urlencode($row['karyawan']->fullname) }}*%20Berhasil.%0A%0AGaji%20Pokok%20%3A%20Rp.%20{{ number_format($row['gaji'], 2, ',', '.') }}%0A%0AAmbilan%20%3A%20Rp.%20{{ number_format($row['ambilan'], 2, ',', '.') }}%0A%0ABonus%20%3A%20Rp.%20{{ number_format($row['bonus'], 2, ',', '.') }}%0A%0ATotal%20Gaji%20%3A%20Rp.%20{{ number_format($row['gaji'] + $row['bonus'] - $row['ambilan'], 2, ',', '.') }}%0A%0ASlip%20Online%20%3A%20{{ route('slip.status', ['transaksi_id' => $row['gaji_id']]) }}"
+                                               target="_blank"
+                                               class="btn btn-success btn-sm text-white"
+                                               title="Kirim Slip Gaji">
+                                                <i class="bx bx-send"></i>
+                                            </a>
+                                        @else
+                                            <span class="badge bg-warning text-dark">Belum Ada Gaji</span>
+                                        @endif
+                                    </td>
                                         </tr>
                                     @endforeach
                                 </tbody>
                             </table>
                         </div>
-                    @endforeach
+
+                        <div class="mt-3">
+                            <strong>Total Gaji Bulan {{ $label }}:</strong> Rp {{ number_format($totalGajiBulan) }}
+                        </div>
+                    @endif
                 </div>
             </div>
         </div>
+    @endforeach
+</div>
+
+</div>
+
 
 
 

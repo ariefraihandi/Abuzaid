@@ -102,56 +102,98 @@ class GajiController extends Controller
                     $totalGaji += ($u->salary - $totalAmbilan + $totalBonus);
                 }
             }
+   $currentYear = date('Y');
+$karyawan = User::whereIn('status', [0, 1])->get();
 
-            // Ambil semua data transaksi yang diawali dengan 'BYRGJ', 'ab', atau 'bs' untuk tahun ini
-           $gajiData = FinancialTransaction::where(function($query) {
-                        $query->where('reference_number', 'LIKE', 'BYRGJ%'); // Hanya ambil yang 'BYRGJ%'
-                    })
-                    ->whereRaw("SUBSTRING(reference_number, 7, 4) = ?", [$tahun]) // Mengecek tahun di reference_number
-                    ->whereRaw("SUBSTRING(reference_number, 3, 2) = ?", [$bulan]) // Mengecek bulan di reference_number
-                    ->get();
-// dd($gajiData);
+$gajiData = FinancialTransaction::where('reference_number', 'like', 'BYRGJ%' . $currentYear . '%')
+    ->whereYear('transaction_date', $currentYear)
+    ->get();
 
-            // Ambil semua data karyawan (user) tanpa filter status
-            $karyawan = User::whereIn('status', [0, 1])->get(); // Mengambil karyawan dengan status 1 atau 0
+$ambilanData = FinancialTransaction::where('reference_number', 'like', 'ab%')
+    ->whereYear('transaction_date', $currentYear)
+    ->get();
 
-            // Ambil data transaksi berdasarkan ID dan Old ID
-            $filteredTransactions = [];
+$bonusData = FinancialTransaction::where('reference_number', 'like', 'bs%')
+    ->whereYear('transaction_date', $currentYear)
+    ->get();
 
-            // Mengambil transaksi `ab` dan `bs` untuk semua karyawan tanpa filter berdasarkan ID
-            $transactions = FinancialTransaction::where(function($query) {
-                $query->where('reference_number', 'LIKE', 'ab%')
-                    ->orWhere('reference_number', 'LIKE', 'bs%')
-                    ->orWhere('reference_number', 'LIKE', 'BYRGJ%'. '_');              
-            })
-            ->whereRaw("YEAR(transaction_date) = ?", [$tahunIni])
-            ->get();
+$filteredTransactions = [];
 
-            
-            foreach ($karyawan as $k) {
-                $userId = $k->id;
-                $userOldId = $k->old_id ?? null;
+for ($month = 1; $month <= 12; $month++) {
+    $monthFormatted = str_pad($month, 2, '0', STR_PAD_LEFT);
+    $bulanData = [];
 
-                // Ambil transaksi berdasarkan bulan transaksi
-                $userTransactions = $transactions->filter(function($transaction) use ($userId, $userOldId) {
-                    $transactionMonth = \Carbon\Carbon::parse($transaction->transaction_date)->month;
+    // Gabungkan semua data transaksi dari 3 jenis
+    $allData = collect()
+        ->merge($gajiData)
+        ->merge($ambilanData)
+        ->merge($bonusData)
+        ->filter(function ($item) use ($month) {
+            return date('n', strtotime($item->transaction_date)) == $month;
+        });
 
-                    // Jika bulan transaksi >= 7, cari berdasarkan user_id
-                    if ($transactionMonth >= 7) {
-                        // Cek reference_number untuk user_id
-                        return strpos($transaction->reference_number, $userId) !== false;
-                    } else {
-                        // Jika bulan transaksi < 7, cari berdasarkan old_id
-                        return $userOldId && strpos($transaction->reference_number, $userOldId) !== false;
-                    }
-                });
+    // Proses per transaksi
+    foreach ($allData as $transaksi) {
+        // Identifikasi jenis dan ambil userId/UUID
+        $reference = $transaksi->reference_number;
+        $userIdOrUuid = null;
+        $type = null;
 
-                // Menyimpan transaksi yang ditemukan untuk karyawan
-                $filteredTransactions[$userId] = $userTransactions;
-            }   
+        if (str_starts_with($reference, 'BYRGJ')) {
+            $type = 'gaji';
+            $parts = explode('_', $reference);
+            $userIdOrUuid = $parts[1] ?? null;
+        } elseif (str_starts_with($reference, 'ab')) {
+            $type = 'ambilan';
+            preg_match('/^ab([a-z0-9\-]+)_/i', $reference, $matches);
+            $userIdOrUuid = $matches[1] ?? null;
+        } elseif (str_starts_with($reference, 'bs')) {
+            $type = 'bonus';
+            preg_match('/^bs([a-z0-9\-]+)_/i', $reference, $matches);
+            $userIdOrUuid = $matches[1] ?? null;
+        }
 
-                        // Debugging: Dump filteredTransactions untuk memverifikasi
-                        
+        // Cari user
+        $user = $karyawan->first(function ($k) use ($userIdOrUuid) {
+            return $k->id === $userIdOrUuid || (is_numeric($userIdOrUuid) && $k->old_id == $userIdOrUuid);
+        });
+
+        if (!$user) continue; // skip jika user tidak ditemukan
+
+        $userKey = $user->id;
+
+        // Inisialisasi data user jika belum ada
+    // Inisialisasi data user jika belum ada
+            if (!isset($bulanData[$userKey])) {
+                $bulanData[$userKey] = [
+                    'karyawan' => $user,
+                    'gaji' => 0,
+                    'gaji_id' => null, // Tambahan ID transaksi gaji
+                    'ambilan' => 0,
+                    'bonus' => 0,
+                ];
+            }
+
+            // Tambahkan nominal ke masing-masing jenis
+            if ($type === 'gaji') {
+                $bulanData[$userKey]['gaji'] = $transaksi->transaction_amount;
+                $bulanData[$userKey]['gaji_id'] = $transaksi->id; // Simpan ID transaksi gaji
+            } elseif ($type === 'ambilan') {
+                $bulanData[$userKey]['ambilan'] += $transaksi->transaction_amount;
+            } elseif ($type === 'bonus') {
+                $bulanData[$userKey]['bonus'] += $transaksi->transaction_amount;
+            }
+
+    }
+
+    // Simpan ke hasil utama
+    $filteredTransactions[$monthFormatted] = collect($bulanData)->values(); // Reset index
+}
+
+// Sekarang kamu bisa gunakan $filteredTransactions untuk ditampilkan di blade atau view lain
+// dd($filteredTransactions);
+
+
 
                 $additionalData = [
                     'title'                     => 'Office',
