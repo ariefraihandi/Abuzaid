@@ -33,6 +33,52 @@ use DataTables;
 
 class MenuController extends Controller
 {
+    public function showActivities(Request $request)
+    {
+        $accessMenus            = $request->get('accessMenus');
+        $id                     = $request->session()->get('user_id');
+        $user                   = User::find($id);
+        $role                   = Role::where('id', $user->role_id)->first();
+      
+
+        $data = [
+            'title'             => 'Office',
+            'subtitle'          => 'Activities',
+            'users'             => $user,
+            'role'              => $role,  
+            'sidebar'           => $accessMenus,
+          
+        ];
+
+        return view('Konten.Menu.activities', $data);
+    }     
+
+    public function getActivities(Request $request)
+    {
+        $activities = UserActivity::with('user')->latest();
+
+        return DataTables::of($activities)
+            ->addColumn('fullname', function ($activity) {
+                return $activity->user->fullname ?? '-';
+            })
+            ->addColumn('avatar', function ($activity) {
+                $u = $activity->user;
+                if ($u && $u->image) {
+                    return '<div class="avatar me-2">
+                                <img src="'.asset('assets/img/staff/' . $u->image).'" alt="Avatar" class="rounded-circle" width="40" height="40">
+                            </div>';
+                } elseif ($u) {
+                    return '<div class="avatar me-2">
+                                <span class="avatar-initial rounded-circle bg-primary">'.strtoupper(substr($u->fullname, 0, 1)).'</span>
+                            </div>';
+                }
+                return '-';
+            })
+            ->rawColumns(['avatar']) // agar HTML tidak di-escape
+            ->make(true);
+    }
+
+
     //Menu
         public function showMenu(Request $request)
         {

@@ -68,6 +68,9 @@ Route::middleware([AuthMiddleware::class, SidebarMiddleware::class])->group(func
         Route::get('/admin/users/roles',                'showRoleList')->name('admin.users.roles');
         Route::get('/admin/users/list',                 'showUserAdminIndex')->name('admin.users.list');
         Route::get('/admin/users/access',               'showRoleAccess')->name('admin.users.access');
+        
+        Route::get('/office/activities',                'showActivities')->name('office.activities');        
+
     });
     
     Route::controller(UserController::class)->prefix('user/profile')->name('user.profile.')->group(function () {
@@ -106,6 +109,9 @@ Route::middleware([AuthMiddleware::class])->group(function () {
         Route::post('/move-menu',           'moveMenu')->name('move.menu');
         Route::post('/move-submenu',        'moveSubmenu')->name('move.submenu');
         Route::post('/move-childsubmenu',   'moveChildSubmenu')->name('moveChildSubmenu');
+        
+        Route::get('/office/activities/data',   'getActivities')->name('office.activities.data');      
+
        
     });    
 
