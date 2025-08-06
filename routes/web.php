@@ -117,7 +117,7 @@ Route::middleware([AuthMiddleware::class])->group(function () {
     Route::post('updateItem/',              [InvoiceController::class, 'updateItem'])->name('updateItem'); //NF
     Route::post('bayarInvoice',             [InvoiceController::class, 'bayarInvoice'])->name('bayarInvoice');    
     Route::get('/get-all-invoice-project',  [InvoiceController::class, 'getAllInvoicesProject'])->name('getAllInvoicesProject');
-
+    Route::post('/project/details',         [InvoiceController::class, 'projectDetailsStore'])->name('project.details.store');
     Route::post('keuangan',                 [KeuanganController::class, 'addNewTransaction'])->name('addNewTransaction');
     Route::get('getDataKeuangan',           [KeuanganController::class, 'getDataKeuangan'])->name('getDataKeuangan');
     Route::post('/edit-transaction',        [KeuanganController::class, 'editTransaction'])->name('editTransaction');
@@ -182,7 +182,7 @@ Route::middleware(['auth'])->group(function () {
         
         Route::get('/edit-items/{itemId}',      [InvoiceController::class, 'getItemById'])->name('get.items.byId');
         Route::get('itemData/{ItemId}',         [InvoiceController::class, 'getInvoiceItemData'])->name('getId.Item');
-        Route::post('/project/details',         [InvoiceController::class, 'projectDetailsStore'])->name('project.details.store');
+        
         Route::post('/project/update',          [InvoiceController::class, 'updateDetailsProject'])->name('project.details.update');
         Route::get('project/details/delete',    [InvoiceController::class, 'destroyDetilsProject'])->name('project.details.delete');
 

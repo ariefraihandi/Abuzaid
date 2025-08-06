@@ -77,7 +77,7 @@
                     <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#myModal">
                         Tambah Rincian Project
                     </button>
-                    <a href="{{ url('invoice/add') }}?invoiceNumber={{ $invoiceNumber }}&customerUuid={{ $customerUuid }}" class="btn btn-success">
+                    <a href="{{ url('bisnis/invoice/add') }}?invoiceNumber={{ $invoiceNumber }}&customerUuid={{ $customerUuid }}" class="btn btn-success">
                         Lihat Invoice
                     </a>
                 </div>
@@ -175,7 +175,7 @@
                     </div>
                     <input type="hidden" name="invoiceNumber" id="invoiceNumber" value="{{ $invoiceNumber }}">
                     <input type="hidden" name="customerUuid" id="customerUuid" value="{{ $customerUuid }}">
-                    <input type="hidden" name="url" id="url" value="project">                    
+                    <input type="hidden" name="url" id="url" value="bisnis/project">                    
                     <button type="submit" class="btn btn-primary">Simpan</button>
                 </form>
             </div>
