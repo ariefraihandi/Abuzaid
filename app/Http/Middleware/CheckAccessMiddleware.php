@@ -27,8 +27,8 @@ class CheckAccessMiddleware
             ->exists();
 
         if (!$hasAccess) {
-            // Jika tidak memiliki akses, Anda dapat mengarahkan ke halaman tertentu
-            return redirect('/user/profile');
+            // Jika tidak memiliki akses, Anda dapat mengarahkan ke halaman tertentu            
+            return redirect()->route('user.profile.account');
         }
 
         // Melanjutkan ke pemeriksaan akses submenu
@@ -38,7 +38,7 @@ class CheckAccessMiddleware
 
         if (!$hasSubAccess) {
             // Jika tidak memiliki akses submenu, Anda dapat mengarahkan ke halaman tertentu
-            return redirect('/user/profile');
+            return redirect()->route('user.profile.account');
         }
 
         // Melanjutkan ke pemeriksaan akses child submenu
@@ -48,7 +48,7 @@ class CheckAccessMiddleware
 
         if (!$hasChildAccess) {
             // Jika tidak memiliki akses child submenu, Anda dapat mengarahkan ke halaman tertentu
-            return redirect('/user/profile');
+            return redirect()->route('user.profile.account');
         }
 
         return $next($request);

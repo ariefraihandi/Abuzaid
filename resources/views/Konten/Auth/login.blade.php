@@ -21,7 +21,7 @@
               src="{{ asset('assets') }}/img/illustrations/boy-with-rocket-light.png"
               class="img-fluid"
               alt="Login image"
-              width="700"
+              width="100%"
               data-app-dark-img="illustrations/boy-with-rocket-dark.png"
               data-app-light-img="illustrations/boy-with-rocket-light.png" />
           </div>
