@@ -44,6 +44,7 @@ class GajiController extends Controller
             $checkGajiBulanLalu             = DB::table('financial_transactions')
                                             ->whereRaw("SUBSTRING_INDEX(reference_number, '_', 1) = ?", [$referenceNumberToCheck])
                                             ->exists();
+                                        
     
              $userActive                    = User::where('status', '=', 1)->get(['id', 'fullname', 'salary', 'status', 'masa_kerja']);
              $totalGaji                     = 0;
@@ -53,6 +54,7 @@ class GajiController extends Controller
                 $month                      = Carbon::now()->subMonth()->format('Y-m');
                 $periode                    = Carbon::now()->subMonth()->format('m');
                 $gajiSudahDibayar           = false;
+      
             } else {
                 $referenceNumberToCheck     = 'BYRGJ' . sprintf('%02d', $bulanIni) . $tahunIni;
                 $checkGajiBulanIni          = DB::table('financial_transactions')
@@ -62,24 +64,13 @@ class GajiController extends Controller
                 $currentMonth               = Carbon::now()->locale('id')->translatedFormat('F, Y');
                 $month                      = Carbon::now()->format('Y-m');
                 $periode                    = Carbon::now()->format('m');
-    
+
                 if ($checkGajiBulanIni) {
                     $gajiSudahDibayar = true; // Kedua bulan sudah dibayar
                 } else {
                     $gajiSudahDibayar = false; // Bulan lalu sudah dibayar, tetapi bulan ini belum dibayar
                 }
             }
-
-            $referenceNumberToCheck         = 'BYRGJ' . sprintf('%02d', $bulanLalu) . $tahunIni;
-            $checkGajiBulanLalu             = DB::table('financial_transactions')
-                                            ->whereRaw("SUBSTRING_INDEX(reference_number, '_', 1) = ?", [$referenceNumberToCheck])
-                                            ->exists();
-
-            $userActive = User::where('status', '=', 1)
-                ->get(['id', 'fullname', 'salary', 'image', 'email', 'rekening', 'status', 'jabatan', 'masa_kerja']);
-
-            $totalGaji = 0;
-
 
             foreach ($userActive as $u) {
                 $totalAmbilan   = FinancialTransaction::where('source_receiver', 'Ambilan')
@@ -119,10 +110,10 @@ class GajiController extends Controller
                 $bulan = str_pad((int) $bulan, 2, '0', STR_PAD_LEFT);
                 $tahun = (int) $tahun;
 
-                // ✅ Ambil hanya data tahun ini
+            
                 if ($tahun !== $tahunIni) continue;
 
-                $periode = $bulan;
+               
 
                 $kar = Str::isUuid($idOrUuid)
                     ? User::find($idOrUuid)
@@ -134,7 +125,7 @@ class GajiController extends Controller
                 preg_match('/Ambilan:\s*Rp\.([\d.,]+)/', $transaksi->description, $ambilan);
                 preg_match('/Bonus:\s*Rp\.([\d.,]+)/', $transaksi->description, $bonus);
 
-                $filteredTransactions[$periode][] = [
+                $filteredTransactions[$bulan][] = [
                     'gaji_id' => $transaksi->id,
                     'karyawan' => $kar,
                     'gaji_pokok' => isset($gajiPokok[1]) ? (int) str_replace(['.', ','], '', $gajiPokok[1]) : 0,
@@ -143,7 +134,7 @@ class GajiController extends Controller
                     'gaji' => (int) $transaksi->transaction_amount,
                 ];
             }
-
+ 
                 $additionalData = [
                     'title'                     => 'Office',
                     'subtitle'                  => 'Gaji Karyawan',
@@ -151,7 +142,7 @@ class GajiController extends Controller
                     'role'                      => $role,  
                     'sidebar'                   => $accessMenus,   
                     'filteredTransactions'      => $filteredTransactions,
-                    'currentMonth'              => $currentMonth,
+                    'bulanIni'                  => $currentMonth,
                     'gajiSudahDibayar'          => $gajiSudahDibayar,
                     'userActive'                => $userActive,
                     'periode'                   => $periode,
@@ -163,6 +154,7 @@ class GajiController extends Controller
             return view('Konten/Keuangan/editListGaji', $additionalData);
         } 
 
+    
         public function showSlipForGaji(Request $request)
         {
             // Ambil bulan dan tahun dari query string

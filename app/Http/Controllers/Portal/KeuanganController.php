@@ -543,9 +543,9 @@ class KeuanganController extends Controller
                 'users.*.salary'        => 'required|numeric',
                 'users.*.totalAmbilan'  => 'required|numeric',
                 'users.*.totalBonus'    => 'required|numeric',
-                 'users.*.periode'      => 'required', 
+                'users.*.periode'       => 'required', 
             ]);
-            
+                
             // Lakukan iterasi untuk setiap entri yang telah divalidasi
             foreach ($validatedData['users'] as $userData) {
                 
@@ -566,7 +566,7 @@ class KeuanganController extends Controller
                 $transaction->status                = 4; // Atur status sesuai kebutuhan aplikasi Anda
                 $transaction->lunas                 = 1; // Atur lunas sesuai kebutuhan aplikasi Anda
     
-                // Simpan transaksi ke dalam database
+            
                 $transaction->save();
             }
             $response = [
@@ -580,7 +580,7 @@ class KeuanganController extends Controller
             // Jika terjadi kesalahan validasi, tangkap dan tampilkan pesan gagal validasi
             return back()->withInput()->withErrors($e->errors());
         } catch (Exception $e) {
-            // Jika terjadi kesalahan lainnya, tangkap dan tampilkan pesan gagal
+           
         $response = [
             'success' => false,
             'title' => 'Error',
