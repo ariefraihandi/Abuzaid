@@ -16,7 +16,7 @@
             <div class="row align-items-end">
                 <div class="col-sm-12 text-center text-sm-left"> <!-- Mengubah lebar kolom menjadi 12 -->
                     <div class="card-body pb-4 px-4 px-md-4">
-                        <img src="{{ asset('assets/img/illustrations/dashboard.jpg') }}" class="img-fluid" alt="View Badge User"/>
+                        <img src="{{ asset('assets/img/illustrations/kop.jpeg') }}" class="img-fluid" alt="View Badge User"/>
                     </div>
                 </div>
             </div>

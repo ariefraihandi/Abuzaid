@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="{{ asset('assets') }}/vendor/libs/select2/select2.css" />
 <link rel="stylesheet" href="{{ asset('assets') }}/vendor/libs/@form-validation/umd/styles/index.min.css" />
 <link rel="stylesheet" href="{{ asset('assets') }}/vendor/css/pages/page-user-view.css" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 @endpush
 
 @php
@@ -119,6 +120,22 @@
 
       <!--/ User Pills -->
       <!-- Activity Timeline -->
+      <div class="card mb-4 text-center"> <div class="card-body py-5"> <h5 class="card-title mb-3">Panel Absensi</h5>
+        <p class="card-text text-muted mb-4">
+            Silahkan tekan tombol di bawah untuk mencatat kehadiran Anda <br> berdasarkan lokasi saat ini.
+        </p>
+        
+        <button type="button" class="btn btn-primary btn-lg px-5 shadow-sm" 
+                data-bs-toggle="modal" data-bs-target="#modalAbsen" onclick="initMap()" 
+                style="border-radius: 50px; font-weight: 600;">
+            <i class="bi bi-geo-alt-fill me-2"></i> Absen Sekarang
+        </button>
+          </div>
+      </div>
+
+  
+
+
       <div class="card mb-4">
         <h5 class="card-header">User Activity Timeline</h5>
         <div class="card-body">
@@ -180,6 +197,29 @@
   </div>
 </div>
 <!-- / Content -->
+
+
+<div class="modal fade" id="modalAbsen" tabindex="-1" aria-labelledby="modalAbsenLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalAbsenLabel">Konfirmasi Lokasi Absen</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="map" style="height: 350px; width: 100%; border-radius: 8px;"></div>
+                <div class="mt-3">
+                    <label class="form-label">Koordinat Anda:</label>
+                    <input type="text" id="coords" class="form-control" readonly>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                <button type="button" class="btn btn-success">Kirim Absensi</button>
+            </div>
+        </div>
+    </div>
+</div>
   
 @endsection
 
@@ -194,15 +234,62 @@
     <script src="{{ asset('assets') }}/vendor/libs/@form-validation/umd/bundle/popular.min.js"></script>
     <script src="{{ asset('assets') }}/vendor/libs/@form-validation/umd/plugin-bootstrap5/index.min.js"></script>
     <script src="{{ asset('assets') }}/vendor/libs/@form-validation/umd/plugin-auto-focus/index.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
  @endpush
 
 @push('footer-Sec-script')
-<script src="{{ asset('assets') }}/js/modal-edit-user.js"></script>
-<script src="{{ asset('assets') }}/js/app-user-view.js"></script>
-<script>
-  @if(session('response'))
-      var response = @json(session('response'));
-      showSweetAlert(response);
-  @endif
-</script>  
+  <script src="{{ asset('assets') }}/js/modal-edit-user.js"></script>
+  <script src="{{ asset('assets') }}/js/app-user-view.js"></script>
+  <script>
+    @if(session('response'))
+        var response = @json(session('response'));
+        showSweetAlert(response);
+    @endif
+  </script>  
+
+  <script>
+    let map;
+    let marker;
+
+    function initMap() {
+        // Gunakan timeout sedikit agar modal terbuka sempurna sebelum peta dimuat
+        setTimeout(() => {
+            if (!map) {
+                // Inisialisasi peta pertama kali (default ke Jakarta)
+                map = L.map('map').setView([-6.200000, 106.816666], 13);
+
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '© OpenStreetMap'
+                }).addTo(map);
+            }
+
+            // Cek Geolocation
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(function(position) {
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+
+                    document.getElementById('coords').value = lat + ", " + lng;
+
+                    // Update tampilan peta ke lokasi user
+                    map.setView([lat, lng], 15);
+
+                    if (marker) {
+                        marker.setLatLng([lat, lng]);
+                    } else {
+                        marker = L.marker([lat, lng]).addTo(map);
+                    }
+                    
+                    // Penting: Memastikan peta tidak "abu-abu" saat modal muncul
+                    map.invalidateSize();
+
+                }, function() {
+                    alert("Gagal mendapatkan lokasi. Pastikan izin lokasi diaktifkan.");
+                });
+            } else {
+                alert("Browser Anda tidak mendukung Geolocation.");
+            }
+        }, 500);
+    }
+  </script>
 @endpush
