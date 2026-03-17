@@ -125,11 +125,11 @@
             Silahkan tekan tombol di bawah untuk mencatat kehadiran Anda <br> berdasarkan lokasi saat ini.
         </p>
         
-        <button type="button" class="btn btn-primary btn-lg px-5 shadow-sm" 
-                data-bs-toggle="modal" data-bs-target="#modalAbsen" onclick="initMap()" 
-                style="border-radius: 50px; font-weight: 600;">
-            <i class="bi bi-geo-alt-fill me-2"></i> Absen Sekarang
-        </button>
+      <button type="button" class="btn btn-primary btn-lg px-5 shadow-sm" 
+        onclick="mintaIzinLokasi()" 
+        style="border-radius: 50px; font-weight: 600;">
+    <i class="bi bi-geo-alt-fill me-2"></i> Absen Sekarang
+</button>
           </div>
       </div>
 
@@ -251,45 +251,66 @@
     let map;
     let marker;
 
-    function initMap() {
-        // Gunakan timeout sedikit agar modal terbuka sempurna sebelum peta dimuat
-        setTimeout(() => {
-            if (!map) {
-                // Inisialisasi peta pertama kali (default ke Jakarta)
-                map = L.map('map').setView([-6.200000, 106.816666], 13);
-
-                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                    attribution: '© OpenStreetMap'
-                }).addTo(map);
-            }
-
-            // Cek Geolocation
-            if (navigator.geolocation) {
-                navigator.geolocation.getCurrentPosition(function(position) {
+    function mintaIzinLokasi() {
+        // Cek apakah browser mendukung fitur lokasi
+        if (navigator.geolocation) {
+            
+            // Perintah ini akan OTOMATIS memunculkan popup "Allow Location" di browser
+            navigator.geolocation.getCurrentPosition(
+                function(position) {
+                    // === JIKA USER MENEKAN "ALLOW" ===
                     const lat = position.coords.latitude;
                     const lng = position.coords.longitude;
 
-                    document.getElementById('coords').value = lat + ", " + lng;
+                    // 1. Tampilkan modal menggunakan JavaScript Bootstrap
+                    const modalAbsen = new bootstrap.Modal(document.getElementById('modalAbsen'));
+                    modalAbsen.show();
 
-                    // Update tampilan peta ke lokasi user
-                    map.setView([lat, lng], 15);
-
-                    if (marker) {
-                        marker.setLatLng([lat, lng]);
+                    // 2. Render peta HANYA setelah modal selesai terbuka (mencegah peta abu-abu)
+                    document.getElementById('modalAbsen').addEventListener('shown.bs.modal', function () {
+                        loadPeta(lat, lng);
+                    }, { once: true });
+                }, 
+                function(error) {
+                    // === JIKA USER MENEKAN "BLOCK" ATAU ERROR ===
+                    if (error.code === error.PERMISSION_DENIED) {
+                        alert("Anda harus mengizinkan akses lokasi pada browser untuk melakukan absensi.");
                     } else {
-                        marker = L.marker([lat, lng]).addTo(map);
+                        alert("Gagal mendapatkan lokasi. Pastikan GPS Anda aktif.");
                     }
-                    
-                    // Penting: Memastikan peta tidak "abu-abu" saat modal muncul
-                    map.invalidateSize();
-
-                }, function() {
-                    alert("Gagal mendapatkan lokasi. Pastikan izin lokasi diaktifkan.");
-                });
-            } else {
-                alert("Browser Anda tidak mendukung Geolocation.");
-            }
-        }, 500);
+                },
+                { enableHighAccuracy: true } // Memaksa browser mencari titik koordinat paling akurat
+            );
+        } else {
+            alert("Browser Anda tidak mendukung Geolocation.");
+        }
     }
-  </script>
+
+    function loadPeta(lat, lng) {
+        // Isi text input dengan koordinat
+        document.getElementById('coords').value = lat + ", " + lng;
+
+        // Inisialisasi peta jika belum pernah dimuat
+        if (!map) {
+            map = L.map('map').setView([lat, lng], 15);
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap'
+            }).addTo(map);
+        } else {
+            // Jika peta sudah ada, cukup geser tampilannya ke lokasi baru
+            map.setView([lat, lng], 15);
+        }
+
+        // Atur posisi pin marker
+        if (marker) {
+            marker.setLatLng([lat, lng]);
+        } else {
+            marker = L.marker([lat, lng]).addTo(map);
+        }
+        
+        // PENTING: Kalkulasi ulang ukuran peta setelah modal terbuka
+        map.invalidateSize();
+    }
+</script>
 @endpush
