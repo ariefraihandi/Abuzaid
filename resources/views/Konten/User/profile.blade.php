@@ -120,17 +120,18 @@
 
       <!--/ User Pills -->
       <!-- Activity Timeline -->
-      <div class="card mb-4 text-center"> <div class="card-body py-5"> <h5 class="card-title mb-3">Panel Absensi</h5>
-        <p class="card-text text-muted mb-4">
-            Silahkan tekan tombol di bawah untuk mencatat kehadiran Anda <br> berdasarkan lokasi saat ini.
-        </p>
-        
-      <button type="button" class="btn btn-primary btn-lg px-5 shadow-sm" 
-        onclick="mintaIzinLokasi()" 
-        style="border-radius: 50px; font-weight: 600;">
-    <i class="bi bi-geo-alt-fill me-2"></i> Absen Sekarang
-</button>
-          </div>
+      <div class="card mb-4 text-center">
+        <div class="card-body py-5"> <h5 class="card-title mb-3">Panel Absensi</h5>
+          <p class="card-text text-muted mb-4">
+              Silahkan tekan tombol di bawah untuk mencatat kehadiran Anda <br> berdasarkan lokasi saat ini.
+          </p>
+          
+          <button type="button" class="btn btn-primary btn-lg px-5 shadow-sm" 
+              onclick="mintaIzinLokasi()" 
+              style="border-radius: 50px; font-weight: 600;">
+            <i class="bi bi-geo-alt-fill me-2"></i> Absen Sekarang
+          </button>
+        </div>
       </div>
 
   
@@ -200,25 +201,33 @@
 
 
 <div class="modal fade" id="modalAbsen" tabindex="-1" aria-labelledby="modalAbsenLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="modalAbsenLabel">Konfirmasi Lokasi Absen</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+  <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+          <div class="modal-header">
+              <h5 class="modal-title" id="modalAbsenLabel">Konfirmasi Lokasi Absen</h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+              <div id="map" style="height: 350px; width: 100%; border-radius: 8px;"></div>
+              <div class="mt-3">
+                  <label class="form-label">Koordinat Anda:</label>
+                  <input type="text" id="coords" class="form-control" readonly>
+              </div>
+          </div>
+             <div class="modal-footer d-flex flex-column align-items-center">
+              <div id="locationAlert" class="text-danger fw-bold mb-2 d-none">
+                  ⚠️ Anda sedang berada di luar kantor.
+              </div>
+              
+              <div class="w-100 d-flex justify-content-end">
+                  <button type="button" class="btn btn-secondary me-2" data-bs-dismiss="modal">Batal</button>
+                  <button type="button" id="btnKirim" class="btn btn-success">Kirim Absensi</button>
+              </div>
             </div>
-            <div class="modal-body">
-                <div id="map" style="height: 350px; width: 100%; border-radius: 8px;"></div>
-                <div class="mt-3">
-                    <label class="form-label">Koordinat Anda:</label>
-                    <input type="text" id="coords" class="form-control" readonly>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-                <button type="button" class="btn btn-success">Kirim Absensi</button>
-            </div>
-        </div>
-    </div>
+      </div>
+  
+  </div>
+  
 </div>
   
 @endsection
@@ -250,67 +259,168 @@
   <script>
     let map;
     let marker;
+    
+    // === KONFIGURASI KANTOR ===
+    const KANTOR_LAT = 5.163227956822012;
+    const KANTOR_LNG = 97.1379009461604;
+    const RADIUS_MAKSIMAL = 50; // dalam meter
 
+    // 1. FUNGSI JAM LIVE (Format JJ-MM-DD WIB)
+    function updateJam() {
+        const now = new Date();
+        const jam = String(now.getHours()).padStart(2, '0');
+        const menit = String(now.getMinutes()).padStart(2, '0');
+        const detik = String(now.getSeconds()).padStart(2, '0');
+
+        // Format JJ-MM-DD sesuai permintaan
+        const formatWaktu = `${jam}-${menit}-${detik} WIB`;
+        
+        let clockEl = document.getElementById('liveClock');
+        if (!clockEl) {
+            clockEl = document.createElement('div');
+            clockEl.id = 'liveClock';
+            clockEl.style = "text-align: center; font-weight: bold; margin-top: 15px; font-family: 'Courier New', monospace; font-size: 1.3rem; color: #2c3e50;";
+            document.getElementById('map').after(clockEl);
+        }
+        clockEl.innerText = formatWaktu;
+
+        // Validasi ulang setiap detik jika koordinat sudah ada (opsional, untuk real-time waktu)
+        const currentCoords = document.getElementById('coords').value;
+        if (currentCoords) {
+            const parts = currentCoords.split(',');
+            validasiLokasiDanWaktu(parseFloat(parts[0]), parseFloat(parts[1]));
+        }
+    }
+    setInterval(updateJam, 1000);
+
+    // 2. HITUNG JARAK (Haversine Formula)
+    function getDistance(lat1, lon1, lat2, lon2) {
+        const R = 6371e3; // Radius bumi dalam meter
+        const φ1 = lat1 * Math.PI/180;
+        const φ2 = lat2 * Math.PI/180;
+        const Δφ = (lat2-lat1) * Math.PI/180;
+        const Δλ = (lon2-lon1) * Math.PI/180;
+
+        const a = Math.sin(Δφ/2) * Math.sin(Δφ/2) +
+                  Math.cos(φ1) * Math.cos(φ2) *
+                  Math.sin(Δλ/2) * Math.sin(Δλ/2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+
+        return R * c; // Hasil dalam meter
+    }
+
+    // 3. TRIGGER TOMBOL ABSEN SEKARANG
     function mintaIzinLokasi() {
-        // Cek apakah browser mendukung fitur lokasi
         if (navigator.geolocation) {
-            
-            // Perintah ini akan OTOMATIS memunculkan popup "Allow Location" di browser
             navigator.geolocation.getCurrentPosition(
                 function(position) {
-                    // === JIKA USER MENEKAN "ALLOW" ===
                     const lat = position.coords.latitude;
                     const lng = position.coords.longitude;
 
-                    // 1. Tampilkan modal menggunakan JavaScript Bootstrap
                     const modalAbsen = new bootstrap.Modal(document.getElementById('modalAbsen'));
                     modalAbsen.show();
 
-                    // 2. Render peta HANYA setelah modal selesai terbuka (mencegah peta abu-abu)
                     document.getElementById('modalAbsen').addEventListener('shown.bs.modal', function () {
                         loadPeta(lat, lng);
+                        validasiLokasiDanWaktu(lat, lng);
                     }, { once: true });
                 }, 
                 function(error) {
-                    // === JIKA USER MENEKAN "BLOCK" ATAU ERROR ===
-                    if (error.code === error.PERMISSION_DENIED) {
-                        alert("Anda harus mengizinkan akses lokasi pada browser untuk melakukan absensi.");
-                    } else {
-                        alert("Gagal mendapatkan lokasi. Pastikan GPS Anda aktif.");
-                    }
+                    alert("Gagal mendapatkan lokasi. Pastikan GPS Anda aktif.");
                 },
-                { enableHighAccuracy: true } // Memaksa browser mencari titik koordinat paling akurat
+                { enableHighAccuracy: true }
             );
         } else {
             alert("Browser Anda tidak mendukung Geolocation.");
         }
     }
 
+    // 4. LOGIKA VALIDASI RADIUS & WAKTU
+    function validasiLokasiDanWaktu(userLat, userLng) {
+        const jarak = getDistance(userLat, userLng, KANTOR_LAT, KANTOR_LNG);
+        const btnKirim = document.getElementById('btnKirim');
+        const alertMsg = document.getElementById('locationAlert');
+        
+        const now = new Date();
+        const jam = now.getHours();
+        const menit = now.getMinutes();
+        const totalMenit = (jam * 60) + menit;
+
+        // Batasan Waktu (dalam menit)
+        const startMasuk = 7 * 60;          // 07:00
+        const endMasuk = 12 * 60;           // 12:00
+        const startPulang = (17 * 60) + 30; // 17:30
+
+        // CEK RADIUS DULU
+        if (jarak > RADIUS_MAKSIMAL) {
+            btnKirim.disabled = true;
+            btnKirim.classList.replace('btn-success', 'btn-danger');
+            btnKirim.innerText = "Tombol Terkunci";
+            alertMsg.innerHTML = `⚠️ Anda berada di luar kantor (Jarak: ${Math.round(jarak)} meter).`;
+            alertMsg.classList.remove('d-none');
+            return; 
+        }
+
+        // CEK JENDELA WAKTU
+        alertMsg.classList.add('d-none'); // Sembunyikan alert radius jika jarak aman
+        btnKirim.classList.replace('btn-danger', 'btn-success');
+
+        if (totalMenit >= startMasuk && totalMenit <= endMasuk) {
+            // Sesi Masuk
+            btnKirim.disabled = false;
+            btnKirim.innerText = "Kirim Absen Masuk";
+        } 
+        else if (totalMenit >= startPulang) {
+            // Sesi Pulang
+            btnKirim.disabled = false;
+            btnKirim.innerText = "Kirim Absen Pulang";
+        } 
+        else {
+            // Di luar jam operasional
+            btnKirim.disabled = true;
+            btnKirim.innerText = "Kirim Absensi";
+            alertMsg.classList.remove('d-none');
+            
+            if (totalMenit < startMasuk) {
+                alertMsg.innerText = "⚠️ Absen masuk belum dibuka (Mulai jam 07:00).";
+            } else {
+                alertMsg.innerText = "⚠️ Belum masuk waktu absen pulang (Mulai jam 17:30).";
+            }
+        }
+    }
+
+    // 5. RENDER PETA
     function loadPeta(lat, lng) {
-        // Isi text input dengan koordinat
         document.getElementById('coords').value = lat + ", " + lng;
 
-        // Inisialisasi peta jika belum pernah dimuat
         if (!map) {
-            map = L.map('map').setView([lat, lng], 15);
-
+            map = L.map('map').setView([lat, lng], 18);
             L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 attribution: '© OpenStreetMap'
             }).addTo(map);
+            
+            // Lingkaran Hijau (Visualisasi Radius Kantor)
+            L.circle([KANTOR_LAT, KANTOR_LNG], {
+                color: '#28a745',
+                fillColor: '#28a745',
+                fillOpacity: 0.1,
+                radius: RADIUS_MAKSIMAL
+            }).addTo(map);
+
+            // Marker Kantor
+            L.marker([KANTOR_LAT, KANTOR_LNG]).addTo(map).bindPopup("Lokasi Kantor").openPopup();
         } else {
-            // Jika peta sudah ada, cukup geser tampilannya ke lokasi baru
-            map.setView([lat, lng], 15);
+            map.setView([lat, lng], 18);
         }
 
-        // Atur posisi pin marker
+        // Marker User (Pin Biru)
         if (marker) {
             marker.setLatLng([lat, lng]);
         } else {
-            marker = L.marker([lat, lng]).addTo(map);
+            marker = L.marker([lat, lng]).addTo(map).bindPopup("Posisi Anda").openPopup();
         }
         
-        // PENTING: Kalkulasi ulang ukuran peta setelah modal terbuka
         map.invalidateSize();
     }
-</script>
+  </script>
 @endpush
