@@ -88,7 +88,8 @@ class LaporanController extends Controller
             $sisaBefore         = $incomeForSisa+$topupForSisa-$outcomeForSisa-$setorKasForSisa;          
         //!Geting Saldo Sisa
 
-        $pegawaiAbsensi = User::whereIn('status', [1, 2]) // Tambahkan baris ini
+       $pegawaiAbsensi = User::whereIn('status', [1, 2])
+            ->where('jabatan', '!=', 'direktur') // Menampilkan selain Direktur
             ->with(['attendances' => function($query) use ($startDate) {
                 $query->whereDate('date', $startDate->toDateString());
             }])

@@ -29,7 +29,7 @@
     // datatbale bar chart
   
     const horizontalBarChartEl = document.querySelector('#horizontalBarChart'),
-      dataValues = [totalAmount, panjarAmount, belanjaBahan, upahProject, laba]; // Data untuk horizontal bar chart
+      dataValues = [totalAmount, panjarAmount, belanjaBahan, upahProject, feeProject, laba]; // Data untuk horizontal bar chart
   
   // Menemukan nilai maksimum dari data
   const maxDataValue = Math.max(...dataValues);
@@ -75,6 +75,7 @@
         config.colors.info,
         config.colors.warning,
         config.colors.danger,
+        config.colors.secondary,
         config.colors.success
       ],
       dataLabels: {

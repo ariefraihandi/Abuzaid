@@ -129,9 +129,14 @@ class InvoiceController extends Controller
             $upahProject        = ProjectDetail::where('invoice_number', $invoiceNumber)
                                 ->where('type', 2)
                                 ->sum('jumlah');
+            
+            $feeProject         = ProjectDetail::where('invoice_number', $invoiceNumber)
+                                ->where('type', 3)
+                                ->sum('jumlah');
 
             $belanjaBahan       = intval($belanjaBahan);
             $upahProject        = intval($upahProject);
+            $feeProject         = intval($feeProject);
             // dd($totalAmount);
             $additionalData = [
                 'title'                     => 'Project Detail',
@@ -148,6 +153,7 @@ class InvoiceController extends Controller
                 'panjar_amount'             => $panjar_amount,
                 'belanjaBahan'              => $belanjaBahan,
                 'upahProject'               => $upahProject,
+                'feeProject'                => $feeProject,
             ];
             return view('Konten/Invoice/projectDetail', $additionalData);
         } else {
@@ -182,6 +188,7 @@ class InvoiceController extends Controller
         $transdetil = FinancialTransaction::all();
         $products = Product::all();
         $projectDetails = ProjectDetail::where('invoice_number', $invoiceNumber)->get();
+        dd($projectDetails);
     
         if (!$customer || !$invoice) {
             return redirect()->route('bisnis.invoice.list')->with('response', [

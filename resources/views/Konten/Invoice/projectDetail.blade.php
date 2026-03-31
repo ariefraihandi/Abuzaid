@@ -44,7 +44,7 @@
                                     <span class="text-success me-2"><i class="bx bxs-circle"></i></span>
                                     <div>
                                         <p class="mb-2">Laba</p>
-                                        <h5>{{ number_format($panjar_amount - $belanjaBahan - $upahProject, 0) }},-</h5>
+                                        <h5>{{ number_format($panjar_amount - $belanjaBahan - $upahProject - $feeProject, 0) }},-</h5>
                                     </div>
                                 </div>
                             </div>
@@ -61,6 +61,13 @@
                                     <div>
                                         <p class="mb-2">Upah</p>
                                         <h5>{{ number_format($upahProject, 0) }},-</h5>
+                                    </div>
+                                </div>
+                                <div class="d-flex align-items-baseline">
+                                    <span class="text-secondary me-2"><i class="bx bxs-circle"></i></span>
+                                    <div>
+                                        <p class="mb-2">Fee</p>
+                                        <h5>{{ number_format($feeProject, 0) }},-</h5>
                                     </div>
                                 </div>
                             </div>
@@ -136,7 +143,7 @@
                                 </tr>
                                 <tr>
                                     <td colspan="4" style="text-align: right;"><strong>Laba:</strong></td>
-                                    <td>Rp. {{ number_format($panjar_amount - $belanjaBahan - $upahProject, 0) }}</td>
+                                    <td>Rp. {{ number_format($panjar_amount - $belanjaBahan - $upahProject - $feeProject, 0) }}</td>
                                     <td colspan="1" style="text-align: right;"></td>
                                 </tr>
                             </tfoot>
@@ -241,11 +248,12 @@
 
 @push('footer-Sec-script')
 <script>
-    var totalAmount      = {{$totalAmount}};
-    var panjarAmount      = {{$panjar_amount}};
-    var belanjaBahan      = {{$belanjaBahan}};
-    var upahProject      = {{$upahProject}};
-    var laba         = {{$panjar_amount-$belanjaBahan-$upahProject}};
+    var totalAmount         = {{$totalAmount}};
+    var panjarAmount        = {{$panjar_amount}};
+    var belanjaBahan        = {{$belanjaBahan}};
+    var upahProject         = {{$upahProject}};
+    var feeProject          = {{$feeProject}};
+    var laba                = {{$panjar_amount-$belanjaBahan-$upahProject-$feeProject}};
   
 </script>
     <script src="{{ asset('assets') }}/js/project.js"></script>
