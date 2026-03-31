@@ -116,6 +116,7 @@ class LaporanController extends Controller
 
             return [
                 'nama'   => $p->fullname ?? $p->username,
+                'username'   => $p->username,
                 'masuk'  => $masuk ? $masuk->time : '-',
                 'pulang' => $pulang ? $pulang->time : '-',
                 'status' => $statusMasuk,

@@ -305,7 +305,7 @@
                               @foreach($attendanceReport as $index => $abs)
                               <tr>
                                   <td>{{ $index + 1 }}</td>
-                                  <td><strong>{{ $abs['nama'] }}</strong></td>
+                                  <td><strong>{{ $abs['nama'] }}</strong><br>{{$abs['username']}}</td>
                                   <td>
                                       <span class="badge bg-label-{{ $abs['status'] === 'danger' ? 'secondary' : 'primary' }}">
                                           {{ $abs['masuk'] }}
