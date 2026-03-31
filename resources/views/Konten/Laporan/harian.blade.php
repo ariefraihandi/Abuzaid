@@ -281,53 +281,55 @@
         </div>
       </div>
     </div>
-
-    <div class="col-12 mt-4">
-      <div class="card">
-          <div class="card-header d-flex justify-content-between align-items-center">
-              <h5 class="mb-0">Laporan Kehadiran Pegawai ({{ $startDate->format('d M Y') }})</h5>
-              <i class="bx bx-user-check fs-4"></i>
-          </div>
-          <div class="card-datatable table-responsive">
-              <table class="table table-hover" id="tableAbsensi">
-                  <thead>
-                      <tr>
-                          <th width="5%">No</th>
-                          <th>Nama Pegawai</th>
-                          <th>Jam Masuk</th>
-                          <th>Jam Pulang</th>
-                          <th>Status</th>
-                      </tr>
-                  </thead>
-                  <tbody>
-                      @foreach($attendanceReport as $index => $abs)
-                      <tr>
-                          <td>{{ $index + 1 }}</td>
-                          <td><strong>{{ $abs['nama'] }}</strong></td>
-                          <td>
-                              <span class="badge bg-label-{{ $abs['status'] === 'danger' ? 'secondary' : 'primary' }}">
-                                  {{ $abs['masuk'] }}
-                              </span>
-                          </td>
-                          <td>
-                              <span class="badge bg-label-info">
-                                  {{ $abs['pulang'] }}
-                              </span>
-                          </td>
-                          <td>
-                              <span class="badge bg-{{ $abs['status'] }}">
-                                  {{ $abs['label'] }}
-                              </span>
-                          </td>
-                      </tr>
-                      @endforeach
-                  </tbody>
-              </table>
-          </div>
-      </div>
-    </div>
     
     <div class="col-12">
+      <div class="row">
+        <div class="col-12 mb-3">
+          <div class="card">
+                  <div class="card-header d-flex justify-content-between align-items-center">
+                      <h5 class="mb-0">Laporan Kehadiran Pegawai ({{ $startDate->format('d M Y') }})</h5>
+                      <i class="bx bx-user-check fs-4"></i>
+                  </div>
+                  <div class="card-datatable table-responsive">
+                      <table class="table table-hover" id="tableAbsensi">
+                          <thead>
+                              <tr>
+                                  <th width="5%">No</th>
+                                  <th>Nama Pegawai</th>
+                                  <th>Jam Masuk</th>
+                                  <th>Jam Pulang</th>
+                                  <th>Status</th>
+                              </tr>
+                          </thead>
+                          <tbody>
+                              @foreach($attendanceReport as $index => $abs)
+                              <tr>
+                                  <td>{{ $index + 1 }}</td>
+                                  <td><strong>{{ $abs['nama'] }}</strong></td>
+                                  <td>
+                                      <span class="badge bg-label-{{ $abs['status'] === 'danger' ? 'secondary' : 'primary' }}">
+                                          {{ $abs['masuk'] }}
+                                      </span>
+                                  </td>
+                                  <td>
+                                      <span class="badge bg-label-info">
+                                          {{ $abs['pulang'] }}
+                                      </span>
+                                  </td>
+                                  <td>
+                                      <span class="badge bg-{{ $abs['status'] }}">
+                                          {{ $abs['label'] }}
+                                      </span>
+                                  </td>
+                              </tr>
+                              @endforeach
+                          </tbody>
+                      </table>
+                  </div>
+              </div>
+        </div>
+      </div>
+
       <div class="row">
           <div class="col-12">
             <h4>Keungan Data 💸</h4>  
@@ -527,138 +529,138 @@
           </div>
         </div>
       </div>
-      <div class="col-12">
-        <div class="row">
-          <div class="col-12">
-            <h4>Invoice Data 📋</h4>  
-              <div class="col-xl-12">
-                  <div class="nav-align-top mb-4">
-                      <ul class="nav nav-tabs" role="tablist">
-                          <li class="nav-item">
-                              <button type="button" class="nav-link active" role="tab" data-bs-toggle="tab" data-bs-target="#navs-top-invoice" aria-controls="navs-top-invoice" aria-selected="true">
-                                  Invoice Hari Ini
-                              </button>
-                          </li>                          
-                      </ul>
-                      <div class="tab-content">
-                          <div class="tab-pane fade show active" id="navs-top-invoice" role="tabpanel">
-                              <div class="card">                                  
-                                  <div class="table-responsive text-nowrap">
-                                      <table class="table">
-                                        <thead>
-                                          <tr>
-                                            <th>Invoice</th>
-                                            <th>Constumer</th>
-                                            <th>Pembayaran</th>
-                                            <th>Order Status</th>
-                                            <th>Actions</th>
-                                          </tr>
-                                        </thead>
-                                        <tbody class="table-border-bottom-0">
-                                          @foreach($allInvoiceData as $invoice)
-                                              <tr>
-                                                <td>
-                                                  <div class="d-flex align-items-center">
-                                                      @php
-                                                          $imagePath = '';
-                                                          if (Str::startsWith($invoice->invoice_number, 'S')) {
-                                                              $imagePath = 'sales.png';
-                                                          } elseif (Str::startsWith($invoice->invoice_number, 'P')) {
-                                                              $imagePath = 'project.png';
-                                                          }
-                                                      @endphp
-                                                      <img src="{{ asset('assets/img/icons/unicons/' . $imagePath) }}" alt="{{ $invoice->invoice_number }}" height="32" width="32" class="me-2" />
-                                                      <div class="d-flex flex-column">
-                                                          <span class="fw-medium lh-1">{{ $invoice->invoice_number }}</span>
-                                                          <small class="text-muted">{{ $invoice->invoice_name }}</small>
-                                                      </div>
-                                                  </div>
-                                                </td>
-                                                <td>
-                                                  <div class="d-flex align-items-center">
-                                                      @php
-                                                          $imagePath = '';
-                                                          $customer = \App\Models\Customer::where('uuid', $invoice->customer_uuid)->first();
-                                                          
-                                                          if ($customer) {
-                                                              if ($customer->customer_type == 'individual') {
-                                                                  $imagePath = 'user.png';
-                                                              } elseif ($customer->customer_type == 'biro') {
-                                                                  $imagePath = 'biro.png';
-                                                              } elseif ($customer->customer_type == 'instansi') {
-                                                                  $imagePath = 'instansi.png';
-                                                              }
-                                                          }
-                                                      @endphp
-                                                      <img src="{{ asset('assets/img/icons/unicons/' . $imagePath) }}" alt="{{ $invoice->invoice_number }}" height="32" width="32" class="me-2" />
-                                                      <div class="d-flex flex-column">
-                                                          <span class="fw-medium lh-1">{{ $customer->name }}</span>
-                                                          <small class="text-muted">{{ ucfirst($customer->customer_type) }}</small>
-                                                      </div>
-                                                  </div>
-                                                </td>  
-                                                <td>
-                                                  <div class="text-muted lh-1">
-                                                    <span class="text-primary fw-medium">Rp. {{ number_format($invoice->total_amount, 0) }}</span>/{{ number_format($invoice->panjar_amount, 0) }}
-                                                  </div>
-                                                  <small class="text-muted">
-                                                    @if($invoice->status == 0)
-                                                        Belum Bayar
-                                                    @elseif($invoice->status == 1)
-                                                        Panjar
-                                                    @endif
-                                                  </small>   
-                                                </td>
-                                                <td>
+     
+      <div class="row">
+        <div class="col-12">
+          <h4>Invoice Data 📋</h4>  
+            <div class="col-xl-12">
+                <div class="nav-align-top mb-4">
+                    <ul class="nav nav-tabs" role="tablist">
+                        <li class="nav-item">
+                            <button type="button" class="nav-link active" role="tab" data-bs-toggle="tab" data-bs-target="#navs-top-invoice" aria-controls="navs-top-invoice" aria-selected="true">
+                                Invoice Hari Ini
+                            </button>
+                        </li>                          
+                    </ul>
+                    <div class="tab-content">
+                        <div class="tab-pane fade show active" id="navs-top-invoice" role="tabpanel">
+                            <div class="card">                                  
+                                <div class="table-responsive text-nowrap">
+                                    <table class="table">
+                                      <thead>
+                                        <tr>
+                                          <th>Invoice</th>
+                                          <th>Constumer</th>
+                                          <th>Pembayaran</th>
+                                          <th>Order Status</th>
+                                          <th>Actions</th>
+                                        </tr>
+                                      </thead>
+                                      <tbody class="table-border-bottom-0">
+                                        @foreach($allInvoiceData as $invoice)
+                                            <tr>
+                                              <td>
+                                                <div class="d-flex align-items-center">
+                                                    @php
+                                                        $imagePath = '';
+                                                        if (Str::startsWith($invoice->invoice_number, 'S')) {
+                                                            $imagePath = 'sales.png';
+                                                        } elseif (Str::startsWith($invoice->invoice_number, 'P')) {
+                                                            $imagePath = 'project.png';
+                                                        }
+                                                    @endphp
+                                                    <img src="{{ asset('assets/img/icons/unicons/' . $imagePath) }}" alt="{{ $invoice->invoice_number }}" height="32" width="32" class="me-2" />
+                                                    <div class="d-flex flex-column">
+                                                        <span class="fw-medium lh-1">{{ $invoice->invoice_number }}</span>
+                                                        <small class="text-muted">{{ $invoice->invoice_name }}</small>
+                                                    </div>
+                                                </div>
+                                              </td>
+                                              <td>
+                                                <div class="d-flex align-items-center">
+                                                    @php
+                                                        $imagePath = '';
+                                                        $customer = \App\Models\Customer::where('uuid', $invoice->customer_uuid)->first();
+                                                        
+                                                        if ($customer) {
+                                                            if ($customer->customer_type == 'individual') {
+                                                                $imagePath = 'user.png';
+                                                            } elseif ($customer->customer_type == 'biro') {
+                                                                $imagePath = 'biro.png';
+                                                            } elseif ($customer->customer_type == 'instansi') {
+                                                                $imagePath = 'instansi.png';
+                                                            }
+                                                        }
+                                                    @endphp
+                                                    <img src="{{ asset('assets/img/icons/unicons/' . $imagePath) }}" alt="{{ $invoice->invoice_number }}" height="32" width="32" class="me-2" />
+                                                    <div class="d-flex flex-column">
+                                                        <span class="fw-medium lh-1">{{ $customer->name }}</span>
+                                                        <small class="text-muted">{{ ucfirst($customer->customer_type) }}</small>
+                                                    </div>
+                                                </div>
+                                              </td>  
+                                              <td>
+                                                <div class="text-muted lh-1">
+                                                  <span class="text-primary fw-medium">Rp. {{ number_format($invoice->total_amount, 0) }}</span>/{{ number_format($invoice->panjar_amount, 0) }}
+                                                </div>
+                                                <small class="text-muted">
                                                   @if($invoice->status == 0)
-                                                      <div class="progress">
-                                                          <div class="progress-bar bg-danger" role="progressbar" style="width: 10%" aria-valuenow="20" aria-valuemin="0" aria-valuemax="100"></div>
-                                                      </div>
+                                                      Belum Bayar
                                                   @elseif($invoice->status == 1)
-                                                      @php
-                                                          $percentage = ($invoice->panjar_amount / $invoice->total_amount) * 100;
-                                                      @endphp
-                                                      <div class="progress">
-                                                          <div class="progress-bar bg-primary" role="progressbar" style="width: {{ $percentage }}%" aria-valuenow="{{ $percentage }}" aria-valuemin="0" aria-valuemax="100">
-                                                              {{ number_format($percentage, 2) }}%
-                                                          </div>
-                                                      </div>
-                                                  @elseif($invoice->status == 2)
-                                                      <span class="badge badge-success">Lunas</span>
-                                                      @php
-                                                          $percentage = ($invoice->panjar_amount / $invoice->total_amount) * 100;
-                                                      @endphp
-                                                      <div class="progress">
-                                                          <div class="progress-bar bg-success" role="progressbar" style="width: {{ $percentage }}%" aria-valuenow="{{ $percentage }}" aria-valuemin="0" aria-valuemax="100">
-                                                              Lunas
-                                                          </div>
-                                                      </div>
+                                                      Panjar
                                                   @endif
-                                                </td>
-                                              
-                                                <td>
-                                                  <div class="dropdown">
-                                                      <button type="button" class="btn p-0 dropdown-toggle hide-arrow" data-bs-toggle="dropdown">
-                                                          <i class="bx bx-dots-vertical-rounded"></i>
-                                                      </button>
-                                                      <div class="dropdown-menu">
-                                                        <a class="dropdown-item" href="{{ url('/invoice/add') }}?invoiceNumber={{ $invoice->invoice_number }}&customerUuid={{ $invoice->customer_uuid }}" target="_blank"><i class="bx bx-edit-alt me-1"></i> Lihat Invoice</a>
-                                                      </div>
-                                                  </div>
-                                                </td>
-                                              </tr>
-                                          @endforeach
-                                          </tbody>
-                                      </table>
-                                  </div>
-                              </div>
-                          </div>                          
-                      </div>
-                  </div>
-              </div>
-          </div>
+                                                </small>   
+                                              </td>
+                                              <td>
+                                                @if($invoice->status == 0)
+                                                    <div class="progress">
+                                                        <div class="progress-bar bg-danger" role="progressbar" style="width: 10%" aria-valuenow="20" aria-valuemin="0" aria-valuemax="100"></div>
+                                                    </div>
+                                                @elseif($invoice->status == 1)
+                                                    @php
+                                                        $percentage = ($invoice->panjar_amount / $invoice->total_amount) * 100;
+                                                    @endphp
+                                                    <div class="progress">
+                                                        <div class="progress-bar bg-primary" role="progressbar" style="width: {{ $percentage }}%" aria-valuenow="{{ $percentage }}" aria-valuemin="0" aria-valuemax="100">
+                                                            {{ number_format($percentage, 2) }}%
+                                                        </div>
+                                                    </div>
+                                                @elseif($invoice->status == 2)
+                                                    <span class="badge badge-success">Lunas</span>
+                                                    @php
+                                                        $percentage = ($invoice->panjar_amount / $invoice->total_amount) * 100;
+                                                    @endphp
+                                                    <div class="progress">
+                                                        <div class="progress-bar bg-success" role="progressbar" style="width: {{ $percentage }}%" aria-valuenow="{{ $percentage }}" aria-valuemin="0" aria-valuemax="100">
+                                                            Lunas
+                                                        </div>
+                                                    </div>
+                                                @endif
+                                              </td>
+                                            
+                                              <td>
+                                                <div class="dropdown">
+                                                    <button type="button" class="btn p-0 dropdown-toggle hide-arrow" data-bs-toggle="dropdown">
+                                                        <i class="bx bx-dots-vertical-rounded"></i>
+                                                    </button>
+                                                    <div class="dropdown-menu">
+                                                      <a class="dropdown-item" href="{{ url('/invoice/add') }}?invoiceNumber={{ $invoice->invoice_number }}&customerUuid={{ $invoice->customer_uuid }}" target="_blank"><i class="bx bx-edit-alt me-1"></i> Lihat Invoice</a>
+                                                    </div>
+                                                </div>
+                                              </td>
+                                            </tr>
+                                        @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>                          
+                    </div>
+                </div>
+            </div>
+        </div>
       </div>
-    </div>
+  
   </div>
   <!-- / Content -->
 @endsection
@@ -687,28 +689,29 @@
     <script src="{{ asset('assets') }}/js/app-academy-dashboard.js"></script>
 
     <script>
-    $(document).ready(function() {
-        $('#tableAbsensi').DataTable({
-            "paging": true,
-            "ordering": true,
-            "info": true,
-            "language": {
-                "search": "Cari Pegawai:",
-                "lengthMenu": "Tampilkan _MENU_ data",
-                "zeroRecords": "Tidak ada data pegawai ditemukan",
-                "info": "Menampilkan halaman _PAGE_ dari _PAGES_",
-                "infoEmpty": "Data tidak tersedia",
-                "paginate": {
-                    "first": "Pertama",
-                    "last": "Terakhir",
-                    "next": "Lanjut",
-                    "previous": "Kembali"
-                }
-            },
-            "dom": '<"row"<"col-sm-12 col-md-6"l><"col-sm-12 col-md-6"f>>t<"row"<"col-sm-12 col-md-5"i><"col-sm-12 col-md-7"p>>',
-        });
-    });
-</script>
+      $(document).ready(function() {
+          $('#tableAbsensi').DataTable({
+              "paging": true,
+              "ordering": true,
+              "info": true,
+              "language": {
+                  "search": "Cari Pegawai:",
+                  "lengthMenu": "Tampilkan _MENU_ data",
+                  "zeroRecords": "Tidak ada data pegawai ditemukan",
+                  "info": "Menampilkan halaman _PAGE_ dari _PAGES_",
+                  "infoEmpty": "Data tidak tersedia",
+                  "paginate": {
+                      "first": "Pertama",
+                      "last": "Terakhir",
+                      "next": "Lanjut",
+                      "previous": "Kembali"
+                  }
+              },
+              "dom": '<"row"<"col-sm-12 col-md-6"l><"col-sm-12 col-md-6"f>>t<"row"<"col-sm-12 col-md-5"i><"col-sm-12 col-md-7"p>>',
+          });
+      });
+    </script>
+    
     <script>         
         @if(session('response'))
             var response = @json(session('response'));
