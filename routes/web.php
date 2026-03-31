@@ -144,7 +144,8 @@ Route::middleware([AuthMiddleware::class])->group(function () {
         Route::post('/upload-avatar',       'uploadAvatar')->name('upload.avatar');
         Route::post('/change-password',     'changePassword')->name('change.password');
         Route::post('/update/user',         'updateDetail')->name('update.user');
-        Route::post('/update/dataUser',     'updateData')->name('update.dataUser');        
+        Route::post('/update/dataUser',     'updateData')->name('update.dataUser');     
+        Route::post('/attendance/store',    'storeAttendance')->name('attendance.store');   
     });
 
     Route::get('/delete-customer',          [CustomerController::class, 'deleteCustomer'])->name('deleteCustomer');

@@ -126,108 +126,132 @@
               Silahkan tekan tombol di bawah untuk mencatat kehadiran Anda <br> berdasarkan lokasi saat ini.
           </p>
           
-          <button type="button" class="btn btn-primary btn-lg px-5 shadow-sm" 
-              onclick="mintaIzinLokasi()" 
-              style="border-radius: 50px; font-weight: 600;">
-            <i class="bi bi-geo-alt-fill me-2"></i> Absen Sekarang
+          <button type="button" class="btn btn-primary btn-lg" onclick="mintaIzinLokasi()">
+              <i class="bx bx-spreadsheet me-2"></i> Absen Sekarang
           </button>
         </div>
       </div>
-
-  
-
 
       <div class="card mb-4">
         <h5 class="card-header">User Activity Timeline</h5>
         <div class="card-body">
             <ul class="timeline">
-            @if ($anotherActivities)
-              @foreach ($anotherActivities as $acti)
-                <li class="timeline-item timeline-item-transparent">
-                    <span class="timeline-point-wrapper">
-                        <span class="timeline-point timeline-point-primary"></span>
-                    </span>
-                    <div class="timeline-event">
-                        <div class="timeline-header mb-1">
-                            <h6 class="mb-0">{{ $acti->activity }}</h6>
-                            <small class="text-muted">{{ $acti->created_at }}</small>
-                          </div>
-                          <p class="mb-2">{{ $acti->ip_address }}</p>
-                          <small class="text-muted">{{ $acti->description }}</small><br>
-                        @php
-                            $deviceInfo = explode(' ', $acti->device_info);
-                        @endphp
-                        @if ($deviceInfo[1] == 'Windows')
-                            <i class="bx bx-desktop"></i>
-                        @else
-                            <i class="bx bxs-devices"></i>
-                        @endif
-                    </div>
-                </li>
-              @endforeach
-            @endif
-                @if ($latestLoginActivity)
-                  <li class="timeline-item timeline-item-transparent">
-                      <span class="timeline-point-wrapper">
-                          <span class="timeline-point @if($latestLoginActivity->activity === 'Logged in') timeline-point-success @else timeline-point-primary @endif"></span>
-                      </span>
-                      <div class="timeline-event">
-                          <div class="timeline-header mb-1">
-                              <h6 class="mb-0">{{ $latestLoginActivity->activity }}</h6>
-                              <small class="text-muted">{{ $latestLoginActivity->created_at }}</small>
-                          </div>
-                          <p class="mb-2">{{ $latestLoginActivity->ip_address }}</p>
-                          @php
-                              $deviceInfo = explode(' ', $latestLoginActivity->device_info);
-                          @endphp
-                          @if ($deviceInfo[1] == 'Windows')
-                              <i class="bx bx-desktop"></i>
-                          @else
-                              <i class="bx bxs-devices"></i>
-                          @endif
-                      </div>
-                  </li>
+                
+                {{-- LOG DATA ABSENSI HARI INI --}}
+                @if ($todayAttendances->count() > 0)
+                    @foreach ($todayAttendances as $absen)
+                        <li class="timeline-item timeline-item-transparent">
+                            <span class="timeline-point-wrapper">
+                                {{-- Warna hijau untuk masuk, biru/info untuk pulang --}}
+                                <span class="timeline-point {{ $absen->type == 'masuk' ? 'timeline-point-success' : 'timeline-point-info' }}"></span>
+                            </span>
+                            <div class="timeline-event">
+                                <div class="timeline-header mb-1">
+                                    <h6 class="mb-0 text-uppercase">Absen {{ $absen->type }}</h6>
+                                    <small class="text-muted">{{ $absen->time }}</small>
+                                </div>
+                                <p class="mb-2">Terdeteksi pada jarak <strong>{{ $absen->distance }} meter</strong> dari lokasi kantor.</p>
+                                
+                                @if ($absen->type == 'masuk')
+                                    <div class="d-flex align-items-center text-success">
+                                        <i class="bx bx-log-in-circle me-1"></i>
+                                        <span>Presensi Masuk Berhasil</span>
+                                    </div>
+                                @else
+                                    <div class="d-flex align-items-center text-info">
+                                        <i class="bx bx-log-out-circle me-1"></i>
+                                        <span>Presensi Pulang Berhasil</span>
+                                    </div>
+                                @endif
+                            </div>
+                        </li>
+                    @endforeach
                 @endif
-              <li class="timeline-end-indicator">
-                  <i class="bx bx-check-circle"></i>
-              </li>
+
+                {{-- LOG DATA AKTIVITAS LAINNYA --}}
+                @if ($anotherActivities)
+                    @foreach ($anotherActivities as $acti)
+                        <li class="timeline-item timeline-item-transparent">
+                            <span class="timeline-point-wrapper">
+                                <span class="timeline-point timeline-point-primary"></span>
+                            </span>
+                            <div class="timeline-event">
+                                <div class="timeline-header mb-1">
+                                    <h6 class="mb-0">{{ $acti->activity }}</h6>
+                                    <small class="text-muted">{{ $acti->created_at->diffForHumans() }}</small>
+                                </div>
+                                <p class="mb-2">{{ $acti->ip_address }}</p>
+                                <small class="text-muted">{{ $acti->description }}</small><br>
+                                
+                                @php
+                                    $deviceInfo = explode(' ', $acti->device_info);
+                                @endphp
+                                @if (isset($deviceInfo[1]) && $deviceInfo[1] == 'Windows')
+                                    <i class="bx bx-desktop"></i>
+                                @else
+                                    <i class="bx bxs-devices"></i>
+                                @endif
+                            </div>
+                        </li>
+                    @endforeach
+                @endif
+
+                {{-- LOG LOGIN TERAKHIR --}}
+                @if ($latestLoginActivity)
+                    <li class="timeline-item timeline-item-transparent">
+                        <span class="timeline-point-wrapper">
+                            <span class="timeline-point timeline-point-success"></span>
+                        </span>
+                        <div class="timeline-event">
+                            <div class="timeline-header mb-1">
+                                <h6 class="mb-0">{{ $latestLoginActivity->activity }}</h6>
+                                <small class="text-muted">{{ $latestLoginActivity->created_at->format('H:i') }}</small>
+                            </div>
+                            <p class="mb-2">{{ $latestLoginActivity->ip_address }}</p>
+                            <i class="bx bx-power-off text-success"></i> Sesi dimulai
+                        </div>
+                    </li>
+                @endif
+
+                <li class="timeline-end-indicator">
+                    <i class="bx bx-check-circle"></i>
+                </li>
             </ul>
         </div>
       </div>
+
     </div>
   </div>
 </div>
 <!-- / Content -->
 
 
-<div class="modal fade" id="modalAbsen" tabindex="-1" aria-labelledby="modalAbsenLabel" aria-hidden="true">
-  <div class="modal-dialog modal-lg">
-      <div class="modal-content">
-          <div class="modal-header">
-              <h5 class="modal-title" id="modalAbsenLabel">Konfirmasi Lokasi Absen</h5>
-              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-          </div>
-          <div class="modal-body">
-              <div id="map" style="height: 350px; width: 100%; border-radius: 8px;"></div>
-              <div class="mt-3">
-                  <label class="form-label">Koordinat Anda:</label>
-                  <input type="text" id="coords" class="form-control" readonly>
-              </div>
-          </div>
-             <div class="modal-footer d-flex flex-column align-items-center">
-              <div id="locationAlert" class="text-danger fw-bold mb-2 d-none">
-                  ⚠️ Anda sedang berada di luar kantor.
-              </div>
-              
-              <div class="w-100 d-flex justify-content-end">
-                  <button type="button" class="btn btn-secondary me-2" data-bs-dismiss="modal">Batal</button>
-                  <button type="button" id="btnKirim" class="btn btn-success">Kirim Absensi</button>
-              </div>
+<div class="modal fade" id="modalAbsen" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Konfirmasi Kehadiran</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-      </div>
-  
-  </div>
-  
+            <div class="modal-body">
+                <div id="map" style="height: 350px; width: 100%; border-radius: 12px; border: 1px solid #ddd;"></div>
+                
+                <div id="liveClockContainer" class="mt-3 text-center"></div>
+            </div>
+            <div class="modal-footer d-flex flex-column align-items-center">
+                <div id="locationAlert" class="text-danger fw-bold mb-2 d-none text-center"></div>
+
+                <div id="alreadyDoneAlert" class="alert alert-info py-2 px-3 mb-2 d-none w-100 text-center">
+                    <i class="bx bx-info-circle me-1"></i> <span id="alreadyDoneText"></span>
+                </div>
+                
+                <div class="w-100 d-flex justify-content-end">
+                    <button type="button" class="btn btn-secondary me-2" data-bs-dismiss="modal">Batal</button>
+                    <button type="button" id="btnKirim" class="btn btn-success" onclick="submitAbsensi()">Kirim Absensi</button>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
   
 @endsection
@@ -256,171 +280,194 @@
     @endif
   </script>  
 
-  <script>
-    let map;
-    let marker;
-    
-    // === KONFIGURASI KANTOR ===
-    const KANTOR_LAT = 5.162985049429897;
-    const KANTOR_LNG = 97.13750695987648;
-    const RADIUS_MAKSIMAL = 50; // dalam meter
+<script>
+    let map, marker, userCurrentPos = null, currentDistance = 0;
 
-    // 1. FUNGSI JAM LIVE (Format JJ-MM-DD WIB)
+    // Status Absensi dari Backend Laravel
+    const hasCheckedIn = {{ $hasCheckedIn ? 'true' : 'false' }};
+    const hasCheckedOut = {{ $hasCheckedOut ? 'true' : 'false' }};
+
+    // Konfigurasi Kantor
+    const KANTOR_LAT = 5.163051782836896;
+    const KANTOR_LNG = 97.13750431746688;
+    const RADIUS_MAKSIMAL = 50; // Meter
+
+    // 1. Jam Live & Re-Validation Otomatis
     function updateJam() {
         const now = new Date();
         const jam = String(now.getHours()).padStart(2, '0');
         const menit = String(now.getMinutes()).padStart(2, '0');
         const detik = String(now.getSeconds()).padStart(2, '0');
-
-        // Format JJ-MM-DD sesuai permintaan
         const formatWaktu = `${jam}-${menit}-${detik} WIB`;
         
         let clockEl = document.getElementById('liveClock');
         if (!clockEl) {
             clockEl = document.createElement('div');
             clockEl.id = 'liveClock';
-            clockEl.style = "text-align: center; font-weight: bold; margin-top: 15px; font-family: 'Courier New', monospace; font-size: 1.3rem; color: #2c3e50;";
-            document.getElementById('map').after(clockEl);
+            clockEl.style = "font-weight: bold; font-family: 'Courier New', monospace; font-size: 1.5rem; color: #333; text-align: center;";
+            document.getElementById('liveClockContainer').appendChild(clockEl);
         }
         clockEl.innerText = formatWaktu;
 
-        // Validasi ulang setiap detik jika koordinat sudah ada (opsional, untuk real-time waktu)
-        const currentCoords = document.getElementById('coords').value;
-        if (currentCoords) {
-            const parts = currentCoords.split(',');
-            validasiLokasiDanWaktu(parseFloat(parts[0]), parseFloat(parts[1]));
+        // Validasi setiap detik jika lokasi sudah didapat
+        if (userCurrentPos) {
+            validasiSistem(userCurrentPos.lat, userCurrentPos.lng);
         }
     }
     setInterval(updateJam, 1000);
 
-    // 2. HITUNG JARAK (Haversine Formula)
+    // 2. Hitung Jarak (Haversine)
     function getDistance(lat1, lon1, lat2, lon2) {
-        const R = 6371e3; // Radius bumi dalam meter
-        const φ1 = lat1 * Math.PI/180;
-        const φ2 = lat2 * Math.PI/180;
-        const Δφ = (lat2-lat1) * Math.PI/180;
-        const Δλ = (lon2-lon1) * Math.PI/180;
-
-        const a = Math.sin(Δφ/2) * Math.sin(Δφ/2) +
-                  Math.cos(φ1) * Math.cos(φ2) *
-                  Math.sin(Δλ/2) * Math.sin(Δλ/2);
-        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-
-        return R * c; // Hasil dalam meter
+        const R = 6371e3;
+        const φ1 = lat1 * Math.PI/180, φ2 = lat2 * Math.PI/180;
+        const Δφ = (lat2-lat1) * Math.PI/180, Δλ = (lon2-lon1) * Math.PI/180;
+        const a = Math.sin(Δφ/2)**2 + Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ/2)**2;
+        return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)));
     }
 
-    // 3. TRIGGER TOMBOL ABSEN SEKARANG
+    // 3. Ambil Lokasi GPS
     function mintaIzinLokasi() {
         if (navigator.geolocation) {
-            navigator.geolocation.getCurrentPosition(
-                function(position) {
-                    const lat = position.coords.latitude;
-                    const lng = position.coords.longitude;
-
-                    const modalAbsen = new bootstrap.Modal(document.getElementById('modalAbsen'));
-                    modalAbsen.show();
-
-                    document.getElementById('modalAbsen').addEventListener('shown.bs.modal', function () {
-                        loadPeta(lat, lng);
-                        validasiLokasiDanWaktu(lat, lng);
-                    }, { once: true });
-                }, 
-                function(error) {
-                    alert("Gagal mendapatkan lokasi. Pastikan GPS Anda aktif.");
-                },
-                { enableHighAccuracy: true }
-            );
-        } else {
-            alert("Browser Anda tidak mendukung Geolocation.");
+            navigator.geolocation.getCurrentPosition(function(position) {
+                userCurrentPos = { lat: position.coords.latitude, lng: position.coords.longitude };
+                const modal = new bootstrap.Modal(document.getElementById('modalAbsen'));
+                modal.show();
+                
+                document.getElementById('modalAbsen').addEventListener('shown.bs.modal', function () {
+                    loadPeta(userCurrentPos.lat, userCurrentPos.lng);
+                    validasiSistem(userCurrentPos.lat, userCurrentPos.lng);
+                }, { once: true });
+            }, function() { 
+                Swal.fire('GPS Error', 'Harap aktifkan GPS dan izinkan akses lokasi.', 'error');
+            }, { enableHighAccuracy: true });
         }
     }
 
-    // 4. LOGIKA VALIDASI RADIUS & WAKTU
-    function validasiLokasiDanWaktu(userLat, userLng) {
-        const jarak = getDistance(userLat, userLng, KANTOR_LAT, KANTOR_LNG);
-        const btnKirim = document.getElementById('btnKirim');
-        const alertMsg = document.getElementById('locationAlert');
+    // 4. Inti Validasi (Waktu -> Status -> Radius)
+    function validasiSistem(userLat, userLng) {
+        currentDistance = getDistance(userLat, userLng, KANTOR_LAT, KANTOR_LNG);
+        const btn = document.getElementById('btnKirim');
+        const alertLoc = document.getElementById('locationAlert');
+        const alertDone = document.getElementById('alreadyDoneAlert');
+        const textDone = document.getElementById('alreadyDoneText');
         
         const now = new Date();
-        const jam = now.getHours();
-        const menit = now.getMinutes();
-        const totalMenit = (jam * 60) + menit;
+        const totalMenit = (now.getHours() * 60) + now.getMinutes();
 
-        // Batasan Waktu (dalam menit)
+        // Range Waktu
         const startMasuk = 7 * 60;          // 07:00
         const endMasuk = 12 * 60;           // 12:00
         const startPulang = (17 * 60) + 30; // 17:30
 
-        // CEK RADIUS DULU
-        if (jarak > RADIUS_MAKSIMAL) {
-            btnKirim.disabled = true;
-            btnKirim.classList.replace('btn-success', 'btn-danger');
-            btnKirim.innerText = "Tombol Terkunci";
-            alertMsg.innerHTML = `⚠️ Anda berada di luar kantor (Jarak: ${Math.round(jarak)} meter).`;
-            alertMsg.classList.remove('d-none');
-            return; 
+        // Reset State Awal
+        alertLoc.classList.add('d-none');
+        alertDone.classList.add('d-none');
+        btn.disabled = false;
+        btn.classList.remove('btn-danger', 'btn-warning');
+        btn.classList.add('btn-success');
+
+        let tipe = '';
+        let isInWindow = false;
+
+        // Cek Jendela Waktu
+        if (totalMenit >= startMasuk && totalMenit <= endMasuk) {
+            tipe = 'masuk';
+            isInWindow = true;
+        } else if (totalMenit >= startPulang) {
+            tipe = 'pulang';
+            isInWindow = true;
         }
 
-        // CEK JENDELA WAKTU
-        alertMsg.classList.add('d-none'); // Sembunyikan alert radius jika jarak aman
-        btnKirim.classList.replace('btn-danger', 'btn-success');
-
-        if (totalMenit >= startMasuk && totalMenit <= endMasuk) {
-            // Sesi Masuk
-            btnKirim.disabled = false;
-            btnKirim.innerText = "Kirim Absen Masuk";
-        } 
-        else if (totalMenit >= startPulang) {
-            // Sesi Pulang
-            btnKirim.disabled = false;
-            btnKirim.innerText = "Kirim Absen Pulang";
-        } 
-        else {
-            // Di luar jam operasional
-            btnKirim.disabled = true;
-            btnKirim.innerText = "Kirim Absensi";
-            alertMsg.classList.remove('d-none');
-            
+        // A. Jika di luar jam operasional
+        if (!isInWindow) {
+            btn.disabled = true;
+            btn.classList.replace('btn-success', 'btn-warning');
+            btn.innerText = "Bukan Jam Absen";
+            alertLoc.classList.remove('d-none');
             if (totalMenit < startMasuk) {
-                alertMsg.innerText = "⚠️ Absen masuk belum dibuka (Mulai jam 07:00).";
+                alertLoc.innerText = "⚠️ Absen masuk belum dibuka (Mulai jam 07:00).";
             } else {
-                alertMsg.innerText = "⚠️ Belum masuk waktu absen pulang (Mulai jam 17:30).";
+                alertLoc.innerText = "⚠️ Sesi absen masuk berakhir. Tunggu sesi pulang (17:30).";
             }
+            return;
+        }
+
+        // B. Cek apakah sudah absen untuk tipe tersebut
+        if (tipe === 'masuk' && hasCheckedIn) {
+            btn.disabled = true; btn.innerText = "Sudah Absen Masuk";
+            alertDone.classList.remove('d-none'); textDone.innerText = "Anda sudah melakukan absen masuk hari ini.";
+            return;
+        }
+        if (tipe === 'pulang' && hasCheckedOut) {
+            btn.disabled = true; btn.innerText = "Sudah Absen Pulang";
+            alertDone.classList.remove('d-none'); textDone.innerText = "Anda sudah melakukan absen pulang hari ini.";
+            return;
+        }
+
+        // C. Cek Radius (Hanya jika jam & status OK)
+        if (currentDistance > RADIUS_MAKSIMAL) {
+            btn.disabled = true;
+            btn.classList.replace('btn-success', 'btn-danger');
+            btn.innerText = "Di Luar Radius";
+            alertLoc.classList.remove('d-none');
+            alertLoc.innerHTML = `⚠️ Jarak: ${Math.round(currentDistance)}m (Batas: 50m)`;
+        } else {
+            btn.innerText = `Kirim Absen ${tipe.charAt(0).toUpperCase() + tipe.slice(1)}`;
         }
     }
 
-    // 5. RENDER PETA
-    function loadPeta(lat, lng) {
-        document.getElementById('coords').value = lat + ", " + lng;
+    // 5. Submit Ke Laravel dengan Swal
+    async function submitAbsensi() {
+        const now = new Date();
+        const totalMenit = (now.getHours() * 60) + now.getMinutes();
+        const tipe = (totalMenit <= (12 * 60)) ? 'masuk' : 'pulang';
 
+        const data = {
+            latitude: userCurrentPos.lat,
+            longitude: userCurrentPos.lng,
+            distance: Math.round(currentDistance),
+            type: tipe
+        };
+
+        Swal.fire({
+            title: 'Memproses Presensi...',
+            allowOutsideClick: false,
+            didOpen: () => { Swal.showLoading(); }
+        });
+
+        try {
+            const response = await fetch("{{ route('attendance.store') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                },
+                body: JSON.stringify(data)
+            });
+
+            const res = await response.json();
+            if (response.ok) {
+                Swal.fire({ icon: 'success', title: 'Berhasil!', text: res.message, timer: 2000, showConfirmButton: false })
+                .then(() => location.reload());
+            } else {
+                Swal.fire('Gagal!', res.message || 'Terjadi kesalahan.', 'error');
+            }
+        } catch (e) {
+            Swal.fire('Error', 'Koneksi ke server terputus.', 'error');
+        }
+    }
+
+    function loadPeta(lat, lng) {
         if (!map) {
             map = L.map('map').setView([lat, lng], 18);
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                attribution: '© OpenStreetMap'
-            }).addTo(map);
-            
-            // Lingkaran Hijau (Visualisasi Radius Kantor)
-            L.circle([KANTOR_LAT, KANTOR_LNG], {
-                color: '#28a745',
-                fillColor: '#28a745',
-                fillOpacity: 0.1,
-                radius: RADIUS_MAKSIMAL
-            }).addTo(map);
-
-            // Marker Kantor
-            L.marker([KANTOR_LAT, KANTOR_LNG]).addTo(map).bindPopup("Lokasi Kantor").openPopup();
-        } else {
-            map.setView([lat, lng], 18);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+            L.circle([KANTOR_LAT, KANTOR_LNG], { color: 'green', radius: RADIUS_MAKSIMAL }).addTo(map);
+            L.marker([KANTOR_LAT, KANTOR_LNG]).addTo(map).bindPopup("Kantor");
         }
-
-        // Marker User (Pin Biru)
-        if (marker) {
-            marker.setLatLng([lat, lng]);
-        } else {
-            marker = L.marker([lat, lng]).addTo(map).bindPopup("Posisi Anda").openPopup();
-        }
-        
+        if (marker) marker.setLatLng([lat, lng]); 
+        else marker = L.marker([lat, lng]).addTo(map).bindPopup("Anda").openPopup();
         map.invalidateSize();
     }
-  </script>
+</script>
 @endpush

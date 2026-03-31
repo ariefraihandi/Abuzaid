@@ -228,13 +228,19 @@
                                         <td>{{ $loop->iteration }}</td>
                                         <td>{{ $detail->keperluan }}</td>
                                         <td>
-                                          @if($detail->type == 1)
-                                              Belanja bahan
-                                          @elseif($detail->type == 2)
-                                              Upah
-                                          @else
-                                              {{ $detail->type }} <!-- In case there are other types -->
-                                          @endif
+                                            @switch($detail->type)
+                                                @case(1)
+                                                    Belanja bahan
+                                                    @break
+                                                @case(2)
+                                                    Upah
+                                                    @break
+                                                @case(3)
+                                                    Fee
+                                                    @break
+                                                @default
+                                                    {{ $detail->type }}
+                                            @endswitch
                                         </td>
                                         <td>{{ $detail->tanggal }}</td>
                                         <td>Rp. {{ number_format($detail->jumlah, 0) }}</td>
