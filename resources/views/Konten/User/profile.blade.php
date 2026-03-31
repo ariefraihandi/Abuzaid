@@ -261,8 +261,8 @@
     let marker;
     
     // === KONFIGURASI KANTOR ===
-    const KANTOR_LAT = 5.163227956822012;
-    const KANTOR_LNG = 97.1379009461604;
+    const KANTOR_LAT = 5.162985049429897;
+    const KANTOR_LNG = 97.13750695987648;
     const RADIUS_MAKSIMAL = 50; // dalam meter
 
     // 1. FUNGSI JAM LIVE (Format JJ-MM-DD WIB)
