@@ -188,7 +188,6 @@ class InvoiceController extends Controller
         $transdetil = FinancialTransaction::all();
         $products = Product::all();
         $projectDetails = ProjectDetail::where('invoice_number', $invoiceNumber)->get();
-        dd($projectDetails);
     
         if (!$customer || !$invoice) {
             return redirect()->route('bisnis.invoice.list')->with('response', [
