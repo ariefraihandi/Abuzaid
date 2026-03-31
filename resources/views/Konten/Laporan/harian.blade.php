@@ -281,6 +281,51 @@
         </div>
       </div>
     </div>
+
+    <div class="col-12 mt-4">
+      <div class="card">
+          <div class="card-header d-flex justify-content-between align-items-center">
+              <h5 class="mb-0">Laporan Kehadiran Pegawai ({{ $startDate->format('d M Y') }})</h5>
+              <i class="bx bx-user-check fs-4"></i>
+          </div>
+          <div class="card-datatable table-responsive">
+              <table class="table table-hover" id="tableAbsensi">
+                  <thead>
+                      <tr>
+                          <th width="5%">No</th>
+                          <th>Nama Pegawai</th>
+                          <th>Jam Masuk</th>
+                          <th>Jam Pulang</th>
+                          <th>Status</th>
+                      </tr>
+                  </thead>
+                  <tbody>
+                      @foreach($attendanceReport as $index => $abs)
+                      <tr>
+                          <td>{{ $index + 1 }}</td>
+                          <td><strong>{{ $abs['nama'] }}</strong></td>
+                          <td>
+                              <span class="badge bg-label-{{ $abs['status'] === 'danger' ? 'secondary' : 'primary' }}">
+                                  {{ $abs['masuk'] }}
+                              </span>
+                          </td>
+                          <td>
+                              <span class="badge bg-label-info">
+                                  {{ $abs['pulang'] }}
+                              </span>
+                          </td>
+                          <td>
+                              <span class="badge bg-{{ $abs['status'] }}">
+                                  {{ $abs['label'] }}
+                              </span>
+                          </td>
+                      </tr>
+                      @endforeach
+                  </tbody>
+              </table>
+          </div>
+      </div>
+    </div>
     
     <div class="col-12">
       <div class="row">
@@ -640,6 +685,30 @@
     var countInvBB      = {{$countInvBB}};
 </script>
     <script src="{{ asset('assets') }}/js/app-academy-dashboard.js"></script>
+
+    <script>
+    $(document).ready(function() {
+        $('#tableAbsensi').DataTable({
+            "paging": true,
+            "ordering": true,
+            "info": true,
+            "language": {
+                "search": "Cari Pegawai:",
+                "lengthMenu": "Tampilkan _MENU_ data",
+                "zeroRecords": "Tidak ada data pegawai ditemukan",
+                "info": "Menampilkan halaman _PAGE_ dari _PAGES_",
+                "infoEmpty": "Data tidak tersedia",
+                "paginate": {
+                    "first": "Pertama",
+                    "last": "Terakhir",
+                    "next": "Lanjut",
+                    "previous": "Kembali"
+                }
+            },
+            "dom": '<"row"<"col-sm-12 col-md-6"l><"col-sm-12 col-md-6"f>>t<"row"<"col-sm-12 col-md-5"i><"col-sm-12 col-md-7"p>>',
+        });
+    });
+</script>
     <script>         
         @if(session('response'))
             var response = @json(session('response'));

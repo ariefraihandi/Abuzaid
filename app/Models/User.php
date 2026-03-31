@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 class User extends Authenticatable
@@ -60,5 +61,11 @@ class User extends Authenticatable
      public function role()
     {
         return $this->belongsTo(Role::class, 'role_id'); // Menunjukkan bahwa 'role_id' di user terkait dengan ID di role
+    }
+
+    public function attendances(): HasMany
+    {
+        // 'user_id' adalah foreign key di tabel attendances
+        return $this->hasMany(Attendance::class, 'user_id');
     }
 }

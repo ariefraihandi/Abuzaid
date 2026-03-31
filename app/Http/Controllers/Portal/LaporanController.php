@@ -24,6 +24,7 @@ use App\Models\User;
 use App\Models\UserActivity;
 use App\Models\AccessMenu;
 use App\Models\AccessSub;
+use App\Models\Attendance;
 use App\Models\AccessSubChild;
 use App\Models\Tagihan;
 use Carbon\Carbon;
@@ -87,6 +88,38 @@ class LaporanController extends Controller
             $sisaBefore         = $incomeForSisa+$topupForSisa-$outcomeForSisa-$setorKasForSisa;          
         //!Geting Saldo Sisa
 
+        $pegawaiAbsensi = User::with(['attendances' => function($query) use ($startDate) {
+            $query->whereDate('date', $startDate->toDateString());
+        }])->get();
+
+        $attendanceReport = $pegawaiAbsensi->map(function($p) {
+            $masuk  = $p->attendances->where('type', 'masuk')->first();
+            $pulang = $p->attendances->where('type', 'pulang')->first();
+
+            // Logika Status Telat (Misal batas jam 08:00)
+            $statusMasuk = 'danger'; // Default: Tidak Absen
+            $label = 'Tidak Absen';
+
+            if ($masuk) {
+                $jamMasuk = Carbon::parse($masuk->time);
+                if ($jamMasuk->gt(Carbon::createFromTimeString('08:00:00'))) {
+                    $statusMasuk = 'warning'; // Telat
+                    $label = 'Telat';
+                } else {
+                    $statusMasuk = 'success'; // Aman
+                    $label = 'Tepat Waktu';
+                }
+            }
+
+            return [
+                'nama'   => $p->fullname ?? $p->username,
+                'masuk'  => $masuk ? $masuk->time : '-',
+                'pulang' => $pulang ? $pulang->time : '-',
+                'status' => $statusMasuk,
+                'label'  => $label
+            ];
+        });
+
         $data = [
             //Config
                 'title'                     => 'Laporan',
@@ -100,7 +133,7 @@ class LaporanController extends Controller
                 'startYear'                 => $startYear,
                 'endYear'                   => $endYear,
             //!Config
-
+                'attendanceReport' => $attendanceReport,
             //Keuangan
                 'incomeTotal'               => $incomeTotal,//
                 'sisaBefore'                => $sisaBefore,//
