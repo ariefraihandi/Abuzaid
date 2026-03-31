@@ -88,9 +88,11 @@ class LaporanController extends Controller
             $sisaBefore         = $incomeForSisa+$topupForSisa-$outcomeForSisa-$setorKasForSisa;          
         //!Geting Saldo Sisa
 
-        $pegawaiAbsensi = User::with(['attendances' => function($query) use ($startDate) {
-            $query->whereDate('date', $startDate->toDateString());
-        }])->get();
+        $pegawaiAbsensi = User::whereIn('status', [1, 2]) // Tambahkan baris ini
+            ->with(['attendances' => function($query) use ($startDate) {
+                $query->whereDate('date', $startDate->toDateString());
+            }])
+            ->get();
 
         $attendanceReport = $pegawaiAbsensi->map(function($p) {
             $masuk  = $p->attendances->where('type', 'masuk')->first();
