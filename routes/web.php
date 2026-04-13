@@ -12,6 +12,7 @@ use App\Http\Controllers\Portal\ProductController;
 use App\Http\Controllers\Portal\MenuController;
 use App\Http\Controllers\Portal\UserController;
 use App\Http\Controllers\Portal\ReportController;
+use App\Http\Controllers\Portal\OfficeController;
 use App\Http\Controllers\Portal\DownloadController;
 use App\Http\Controllers\Portal\kirimWhatsapp;
 use App\Http\Controllers\Portal\LaporanController;
@@ -54,7 +55,11 @@ Route::middleware([AuthMiddleware::class, SidebarMiddleware::class])->group(func
     Route::get('office/laporan/harian',             [LaporanController::class, 'laporanHarian'])->name('office.laporan.harian');
     Route::get('office/laporan/bulanan',            [LaporanController::class, 'laporanBulanan'])->name('office.laporan.bulanan');
     Route::get('office/laporan/tahunan',            [LaporanController::class, 'laporanTahunan'])->name('office.laporan.tahunan');
-
+    
+    Route::get('office/kepegawaian/data',           [OfficeController::class, 'kepegawaianData'])->name('office.kepegawaian.data');
+    Route::get('office/kepegawaian/absensi',        [OfficeController::class, 'kepegawaianAbsensi'])->name('office.kepegawaian.absensi');
+    Route::get('office/kepegawaian/lembur',         [OfficeController::class, 'kepegawaianLembur'])->name('office.kepegawaian.lembur');
+    
     Route::get('product/list',                      [ProductController::class, 'index'])->name('product.list');
     Route::get('/categories/daftar',                [ProductController::class, 'indexCategory'])->name('categories.daftar');
 
@@ -114,6 +119,10 @@ Route::middleware([AuthMiddleware::class])->group(function () {
 
        
     });    
+
+    Route::post('perizinan.store',              [OfficeController::class, 'perizinanStore'])->name('perizinan.store');
+    Route::post('overtime.store',               [OfficeController::class, 'overtimeStore'])->name('office.overtime.store');
+    Route::get('office/kepegawaian/lembur/delete/{id}', [OfficeController::class, 'deleteOvertime']);
 
     Route::post('add-invoice',              [InvoiceController::class, 'store'])->name('add.invoice');
     Route::get('delete-invoice',            [InvoiceController::class, 'deleteInvoice'])->name('deleteInvoice');

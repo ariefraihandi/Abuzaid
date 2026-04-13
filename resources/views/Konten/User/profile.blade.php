@@ -286,46 +286,49 @@
     // Status Absensi dari Backend Laravel
     const hasCheckedIn = {{ $hasCheckedIn ? 'true' : 'false' }};
     const hasCheckedOut = {{ $hasCheckedOut ? 'true' : 'false' }};
+    const hasCheckedInLembur = {{ $hasCheckedInLembur ? 'true' : 'false' }};
+    const hasCheckedOutLembur = {{ $hasCheckedOutLembur ? 'true' : 'false' }};
+    
+    // Data Lembur (Bisa null jika tidak ada jadwal)
+    const overtimeData = @json($overtimeData);
 
     // Konfigurasi Kantor
     const KANTOR_LAT = 5.163051782836896;
     const KANTOR_LNG = 97.13750431746688;
-    const RADIUS_MAKSIMAL = 50; // Meter
+    const RADIUS_MAKSIMAL = 50;
 
-    // 1. Jam Live & Re-Validation Otomatis
     function updateJam() {
         const now = new Date();
-        const jam = String(now.getHours()).padStart(2, '0');
-        const menit = String(now.getMinutes()).padStart(2, '0');
-        const detik = String(now.getSeconds()).padStart(2, '0');
-        const formatWaktu = `${jam}-${menit}-${detik} WIB`;
+        const formatWaktu = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')} WIB`;
         
         let clockEl = document.getElementById('liveClock');
         if (!clockEl) {
             clockEl = document.createElement('div');
             clockEl.id = 'liveClock';
             clockEl.style = "font-weight: bold; font-family: 'Courier New', monospace; font-size: 1.5rem; color: #333; text-align: center;";
+            
+            // Tambahkan info jika ada lembur di atas jam
+            if (overtimeData) {
+                const infoLembur = document.createElement('div');
+                infoLembur.innerHTML = `<span class="badge bg-label-info mb-2"><i class="bx bx-time-five me-1"></i> Jadwal Lembur: ${overtimeData.start_time} - ${overtimeData.end_time}</span>`;
+                document.getElementById('liveClockContainer').appendChild(infoLembur);
+            }
             document.getElementById('liveClockContainer').appendChild(clockEl);
         }
         clockEl.innerText = formatWaktu;
 
-        // Validasi setiap detik jika lokasi sudah didapat
-        if (userCurrentPos) {
-            validasiSistem(userCurrentPos.lat, userCurrentPos.lng);
-        }
+        if (userCurrentPos) validasiSistem(userCurrentPos.lat, userCurrentPos.lng);
     }
     setInterval(updateJam, 1000);
 
-    // 2. Hitung Jarak (Haversine)
     function getDistance(lat1, lon1, lat2, lon2) {
         const R = 6371e3;
-        const φ1 = lat1 * Math.PI/180, φ2 = lat2 * Math.PI/180;
-        const Δφ = (lat2-lat1) * Math.PI/180, Δλ = (lon2-lon1) * Math.PI/180;
-        const a = Math.sin(Δφ/2)**2 + Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ/2)**2;
+        const p1 = lat1 * Math.PI/180, p2 = lat2 * Math.PI/180;
+        const dp = (lat2-lat1) * Math.PI/180, dl = (lon2-lon1) * Math.PI/180;
+        const a = Math.sin(dp/2)**2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl/2)**2;
         return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)));
     }
 
-    // 3. Ambil Lokasi GPS
     function mintaIzinLokasi() {
         if (navigator.geolocation) {
             navigator.geolocation.getCurrentPosition(function(position) {
@@ -343,7 +346,6 @@
         }
     }
 
-    // 4. Inti Validasi (Waktu -> Status -> Radius)
     function validasiSistem(userLat, userLng) {
         currentDistance = getDistance(userLat, userLng, KANTOR_LAT, KANTOR_LNG);
         const btn = document.getElementById('btnKirim');
@@ -354,73 +356,300 @@
         const now = new Date();
         const totalMenit = (now.getHours() * 60) + now.getMinutes();
 
-        // Range Waktu
-        const startMasuk = 7 * 60;          // 07:00
-        const endMasuk = 12 * 60;           // 12:00
-        const startPulang = (17 * 60) + 30; // 17:30
+        // Standard Range
+        const startMasuk = 7 * 60;
+        const endMasuk = 12 * 60;
+        const startPulang = (17 * 60) + 30;
 
-        // Reset State Awal
-        alertLoc.classList.add('d-none');
-        alertDone.classList.add('d-none');
-        btn.disabled = false;
-        btn.classList.remove('btn-danger', 'btn-warning');
-        btn.classList.add('btn-success');
+        alertLoc.classList.add('d-none'); alertDone.classList.add('d-none');
+        btn.disabled = false; btn.classList.remove('btn-danger', 'btn-warning'); btn.classList.add('btn-success');
 
         let tipe = '';
         let isInWindow = false;
+        let isLemburMode = false;
 
-        // Cek Jendela Waktu
-        if (totalMenit >= startMasuk && totalMenit <= endMasuk) {
-            tipe = 'masuk';
-            isInWindow = true;
-        } else if (totalMenit >= startPulang) {
-            tipe = 'pulang';
-            isInWindow = true;
+        // 1. CEK JAM LEMBUR (PRIORITAS)
+        if (overtimeData) {
+            const [otStartH, otStartM] = overtimeData.start_time.split(':').map(Number);
+            const [otEndH, otEndM] = overtimeData.end_time.split(':').map(Number);
+            const otStartTotal = (otStartH * 60) + otStartM;
+            const otEndTotal = (otEndH * 60) + otEndM;
+
+            // Beri kelonggaran absen masuk 30 mnt sebelum, pulang sampai 60 mnt setelah
+            if (totalMenit >= (otStartTotal - 30) && totalMenit <= (otEndTotal + 60)) {
+                isInWindow = true;
+                isLemburMode = true;
+                
+                // Setengah waktu pertama = masuk lembur, setengah waktu akhir = pulang lembur
+                const midpoint = otStartTotal + ((otEndTotal - otStartTotal) / 2);
+                if (totalMenit <= midpoint) tipe = 'lembur_masuk';
+                else tipe = 'lembur_pulang';
+            }
         }
 
-        // A. Jika di luar jam operasional
+        // 2. CEK JAM REGULER (Jika tidak sedang mode lembur)
+        if (!isLemburMode) {
+            if (totalMenit >= startMasuk && totalMenit <= endMasuk) {
+                tipe = 'masuk'; isInWindow = true;
+            } else if (totalMenit >= startPulang) {
+                tipe = 'pulang'; isInWindow = true;
+            }
+        }
+
+        // A. Filter Jam Operasional
         if (!isInWindow) {
-            btn.disabled = true;
-            btn.classList.replace('btn-success', 'btn-warning');
+            btn.disabled = true; btn.classList.replace('btn-success', 'btn-warning');
             btn.innerText = "Bukan Jam Absen";
             alertLoc.classList.remove('d-none');
-            if (totalMenit < startMasuk) {
-                alertLoc.innerText = "⚠️ Absen masuk belum dibuka (Mulai jam 07:00).";
-            } else {
-                alertLoc.innerText = "⚠️ Sesi absen masuk berakhir. Tunggu sesi pulang (17:30).";
-            }
+            
+            if (overtimeData) alertLoc.innerText = `⚠️ Di luar jam. Anda punya jadwal lembur jam ${overtimeData.start_time} - ${overtimeData.end_time}.`;
+            else if (totalMenit < startMasuk) alertLoc.innerText = "⚠️ Absen masuk belum dibuka (Mulai jam 07:00).";
+            else alertLoc.innerText = "⚠️ Sesi absen masuk berakhir. Tunggu sesi pulang (17:30).";
             return;
         }
 
-        // B. Cek apakah sudah absen untuk tipe tersebut
+        // B. Filter Sudah Absen atau Belum
         if (tipe === 'masuk' && hasCheckedIn) {
             btn.disabled = true; btn.innerText = "Sudah Absen Masuk";
-            alertDone.classList.remove('d-none'); textDone.innerText = "Anda sudah melakukan absen masuk hari ini.";
-            return;
+            alertDone.classList.remove('d-none'); textDone.innerText = "Anda sudah absen masuk reguler hari ini."; return;
         }
         if (tipe === 'pulang' && hasCheckedOut) {
             btn.disabled = true; btn.innerText = "Sudah Absen Pulang";
-            alertDone.classList.remove('d-none'); textDone.innerText = "Anda sudah melakukan absen pulang hari ini.";
-            return;
+            alertDone.classList.remove('d-none'); textDone.innerText = "Anda sudah absen pulang reguler hari ini."; return;
+        }
+        if (tipe === 'lembur_masuk' && hasCheckedInLembur) {
+            btn.disabled = true; btn.innerText = "Sudah Masuk Lembur";
+            alertDone.classList.remove('d-none'); textDone.innerText = "Anda sudah absen masuk lembur."; return;
+        }
+        if (tipe === 'lembur_pulang' && hasCheckedOutLembur) {
+            btn.disabled = true; btn.innerText = "Sudah Pulang Lembur";
+            alertDone.classList.remove('d-none'); textDone.innerText = "Pekerjaan lembur selesai, Anda sudah absen pulang."; return;
         }
 
-        // C. Cek Radius (Hanya jika jam & status OK)
+        // C. Filter Jarak Radius
         if (currentDistance > RADIUS_MAKSIMAL) {
-            btn.disabled = true;
-            btn.classList.replace('btn-success', 'btn-danger');
-            btn.innerText = "Di Luar Radius";
-            alertLoc.classList.remove('d-none');
-            alertLoc.innerHTML = `⚠️ Jarak: ${Math.round(currentDistance)}m (Batas: 50m)`;
+            btn.disabled = true; btn.classList.replace('btn-success', 'btn-danger'); btn.innerText = "Di Luar Radius";
+            alertLoc.classList.remove('d-none'); alertLoc.innerHTML = `⚠️ Jarak: ${Math.round(currentDistance)}m (Batas: ${RADIUS_MAKSIMAL}m)`;
         } else {
-            btn.innerText = `Kirim Absen ${tipe.charAt(0).toUpperCase() + tipe.slice(1)}`;
+            let txt = tipe === 'masuk' ? 'Masuk' : (tipe === 'pulang' ? 'Pulang' : (tipe === 'lembur_masuk' ? 'Masuk Lembur' : 'Pulang Lembur'));
+            btn.innerText = `Kirim Absen ${txt}`;
+            // Simpan tipe di atribut tombol agar bisa diambil saat submit
+            btn.setAttribute('data-tipe', tipe);
         }
     }
 
-    // 5. Submit Ke Laravel dengan Swal
     async function submitAbsensi() {
+        const btn = document.getElementById('btnKirim');
+        const tipe = btn.getAttribute('data-tipe');
+
+        const data = {
+            latitude: userCurrentPos.lat,
+            longitude: userCurrentPos.lng,
+            distance: Math.round(currentDistance),
+            type: tipe
+        };
+
+        Swal.fire({
+            title: 'Memproses Presensi...',
+            allowOutsideClick: false,
+            didOpen: () => { Swal.showLoading(); }
+        });
+
+        try {
+            const response = await fetch("{{ route('attendance.store') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                },
+                body: JSON.stringify(data)
+            });
+
+            const res = await response.json();
+            if (response.ok) {
+                Swal.fire({ icon: 'success', title: 'Berhasil!', text: res.message, timer: 2000, showConfirmButton: false })
+                .then(() => location.reload());
+            } else {
+                Swal.fire('Gagal!', res.message || 'Terjadi kesalahan.', 'error');
+            }
+        } catch (e) {
+            Swal.fire('Error', 'Koneksi ke server terputus.', 'error');
+        }
+    }
+
+    function loadPeta(lat, lng) {
+        if (!map) {
+            map = L.map('map').setView([lat, lng], 18);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+            L.circle([KANTOR_LAT, KANTOR_LNG], { color: 'green', radius: RADIUS_MAKSIMAL }).addTo(map);
+            L.marker([KANTOR_LAT, KANTOR_LNG]).addTo(map).bindPopup("Kantor");
+        }
+        if (marker) marker.setLatLng([lat, lng]); 
+        else marker = L.marker([lat, lng]).addTo(map).bindPopup("Anda").openPopup();
+        map.invalidateSize();
+    }
+</script><script>
+    let map, marker, userCurrentPos = null, currentDistance = 0;
+
+    // Status Absensi dari Backend Laravel
+    const hasCheckedIn = {{ $hasCheckedIn ? 'true' : 'false' }};
+    const hasCheckedOut = {{ $hasCheckedOut ? 'true' : 'false' }};
+    const hasCheckedInLembur = {{ $hasCheckedInLembur ? 'true' : 'false' }};
+    const hasCheckedOutLembur = {{ $hasCheckedOutLembur ? 'true' : 'false' }};
+    
+    // Data Lembur (Bisa null jika tidak ada jadwal)
+    const overtimeData = @json($overtimeData);
+
+    // Konfigurasi Kantor
+    const KANTOR_LAT = 5.163051782836896;
+    const KANTOR_LNG = 97.13750431746688;
+    const RADIUS_MAKSIMAL = 50;
+
+    function updateJam() {
+        const now = new Date();
+        const formatWaktu = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')} WIB`;
+        
+        let clockEl = document.getElementById('liveClock');
+        if (!clockEl) {
+            clockEl = document.createElement('div');
+            clockEl.id = 'liveClock';
+            clockEl.style = "font-weight: bold; font-family: 'Courier New', monospace; font-size: 1.5rem; color: #333; text-align: center;";
+            
+            // Tambahkan info jika ada lembur di atas jam
+            if (overtimeData) {
+                const infoLembur = document.createElement('div');
+                infoLembur.innerHTML = `<span class="badge bg-label-info mb-2"><i class="bx bx-time-five me-1"></i> Jadwal Lembur: ${overtimeData.start_time} - ${overtimeData.end_time}</span>`;
+                document.getElementById('liveClockContainer').appendChild(infoLembur);
+            }
+            document.getElementById('liveClockContainer').appendChild(clockEl);
+        }
+        clockEl.innerText = formatWaktu;
+
+        if (userCurrentPos) validasiSistem(userCurrentPos.lat, userCurrentPos.lng);
+    }
+    setInterval(updateJam, 1000);
+
+    function getDistance(lat1, lon1, lat2, lon2) {
+        const R = 6371e3;
+        const p1 = lat1 * Math.PI/180, p2 = lat2 * Math.PI/180;
+        const dp = (lat2-lat1) * Math.PI/180, dl = (lon2-lon1) * Math.PI/180;
+        const a = Math.sin(dp/2)**2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl/2)**2;
+        return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)));
+    }
+
+    function mintaIzinLokasi() {
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(function(position) {
+                userCurrentPos = { lat: position.coords.latitude, lng: position.coords.longitude };
+                const modal = new bootstrap.Modal(document.getElementById('modalAbsen'));
+                modal.show();
+                
+                document.getElementById('modalAbsen').addEventListener('shown.bs.modal', function () {
+                    loadPeta(userCurrentPos.lat, userCurrentPos.lng);
+                    validasiSistem(userCurrentPos.lat, userCurrentPos.lng);
+                }, { once: true });
+            }, function() { 
+                Swal.fire('GPS Error', 'Harap aktifkan GPS dan izinkan akses lokasi.', 'error');
+            }, { enableHighAccuracy: true });
+        }
+    }
+
+    function validasiSistem(userLat, userLng) {
+        currentDistance = getDistance(userLat, userLng, KANTOR_LAT, KANTOR_LNG);
+        const btn = document.getElementById('btnKirim');
+        const alertLoc = document.getElementById('locationAlert');
+        const alertDone = document.getElementById('alreadyDoneAlert');
+        const textDone = document.getElementById('alreadyDoneText');
+        
         const now = new Date();
         const totalMenit = (now.getHours() * 60) + now.getMinutes();
-        const tipe = (totalMenit <= (12 * 60)) ? 'masuk' : 'pulang';
+
+        // Standard Range
+        const startMasuk = 7 * 60;
+        const endMasuk = 12 * 60;
+        const startPulang = (17 * 60) + 30;
+
+        alertLoc.classList.add('d-none'); alertDone.classList.add('d-none');
+        btn.disabled = false; btn.classList.remove('btn-danger', 'btn-warning'); btn.classList.add('btn-success');
+
+        let tipe = '';
+        let isInWindow = false;
+        let isLemburMode = false;
+
+        // 1. CEK JAM LEMBUR (PRIORITAS)
+        if (overtimeData) {
+            const [otStartH, otStartM] = overtimeData.start_time.split(':').map(Number);
+            const [otEndH, otEndM] = overtimeData.end_time.split(':').map(Number);
+            const otStartTotal = (otStartH * 60) + otStartM;
+            const otEndTotal = (otEndH * 60) + otEndM;
+
+            // Beri kelonggaran absen masuk 30 mnt sebelum, pulang sampai 60 mnt setelah
+            if (totalMenit >= (otStartTotal - 30) && totalMenit <= (otEndTotal + 60)) {
+                isInWindow = true;
+                isLemburMode = true;
+                
+                // Setengah waktu pertama = masuk lembur, setengah waktu akhir = pulang lembur
+                const midpoint = otStartTotal + ((otEndTotal - otStartTotal) / 2);
+                if (totalMenit <= midpoint) tipe = 'lembur_masuk';
+                else tipe = 'lembur_pulang';
+            }
+        }
+
+        // 2. CEK JAM REGULER (Jika tidak sedang mode lembur)
+        if (!isLemburMode) {
+            if (totalMenit >= startMasuk && totalMenit <= endMasuk) {
+                tipe = 'masuk'; isInWindow = true;
+            } else if (totalMenit >= startPulang) {
+                tipe = 'pulang'; isInWindow = true;
+            }
+        }
+
+        // A. Filter Jam Operasional
+        if (!isInWindow) {
+            btn.disabled = true; btn.classList.replace('btn-success', 'btn-warning');
+            btn.innerText = "Bukan Jam Absen";
+            alertLoc.classList.remove('d-none');
+            
+            if (overtimeData) alertLoc.innerText = `⚠️ Di luar jam. Anda punya jadwal lembur jam ${overtimeData.start_time} - ${overtimeData.end_time}.`;
+            else if (totalMenit < startMasuk) alertLoc.innerText = "⚠️ Absen masuk belum dibuka (Mulai jam 07:00).";
+            else alertLoc.innerText = "⚠️ Sesi absen masuk berakhir. Tunggu sesi pulang (17:30).";
+            return;
+        }
+
+        // B. Filter Sudah Absen atau Belum
+        if (tipe === 'masuk' && hasCheckedIn) {
+            btn.disabled = true; btn.innerText = "Sudah Absen Masuk";
+            alertDone.classList.remove('d-none'); textDone.innerText = "Anda sudah absen masuk reguler hari ini."; return;
+        }
+        if (tipe === 'pulang' && hasCheckedOut) {
+            btn.disabled = true; btn.innerText = "Sudah Absen Pulang";
+            alertDone.classList.remove('d-none'); textDone.innerText = "Anda sudah absen pulang reguler hari ini."; return;
+        }
+        if (tipe === 'lembur_masuk' && hasCheckedInLembur) {
+            btn.disabled = true; btn.innerText = "Sudah Masuk Lembur";
+            alertDone.classList.remove('d-none'); textDone.innerText = "Anda sudah absen masuk lembur."; return;
+        }
+        if (tipe === 'lembur_pulang' && hasCheckedOutLembur) {
+            btn.disabled = true; btn.innerText = "Sudah Pulang Lembur";
+            alertDone.classList.remove('d-none'); textDone.innerText = "Pekerjaan lembur selesai, Anda sudah absen pulang."; return;
+        }
+
+        // C. Filter Jarak Radius
+        if (currentDistance > RADIUS_MAKSIMAL) {
+            btn.disabled = true; btn.classList.replace('btn-success', 'btn-danger'); btn.innerText = "Di Luar Radius";
+            alertLoc.classList.remove('d-none'); alertLoc.innerHTML = `⚠️ Jarak: ${Math.round(currentDistance)}m (Batas: ${RADIUS_MAKSIMAL}m)`;
+        } else {
+            let txt = tipe === 'masuk' ? 'Masuk' : (tipe === 'pulang' ? 'Pulang' : (tipe === 'lembur_masuk' ? 'Masuk Lembur' : 'Pulang Lembur'));
+            btn.innerText = `Kirim Absen ${txt}`;
+            // Simpan tipe di atribut tombol agar bisa diambil saat submit
+            btn.setAttribute('data-tipe', tipe);
+        }
+    }
+
+    async function submitAbsensi() {
+        const btn = document.getElementById('btnKirim');
+        const tipe = btn.getAttribute('data-tipe');
 
         const data = {
             latitude: userCurrentPos.lat,

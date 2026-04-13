@@ -15,22 +15,21 @@
       <div class="container-xxl flex-grow-1 container-p-y">              
         <!-- Invoice List Table -->
         <div class="card">
-          <div class="card-datatable table-responsive">
-            <table id="dataTable" class="table border-top">
-              <thead>
-                <tr>
-                    <th class="text-center">No.</th>
-                    <th class="text-center">Karyawan</th>
-                    <th class="text-center">Username</th>
-                    <th class="text-center">Phone</th>
-                    <th class="text-center">Status</th>
-                    <th class="text-center">Alamat</th>
-                    <th class="text-center">Since</th>
-                    <th class="text-center cell-fit">Actions</th>
-                </tr>
-            </thead>          
-            </table>
-          </div>
+            <div class="card-datatable table-responsive">
+                <table id="dataTable" class="table border-top">
+                    <thead>
+                        <tr>
+                            <th class="text-center">No.</th>
+                            <th class="text-left">Karyawan</th>
+                            <th class="text-center">Username</th>
+                            <th class="text-left">Gaji & Rekening</th>
+                            <th class="text-center">Status</th>
+                            <th class="text-center">Since</th>
+                            <th class="text-center cell-fit">Actions</th>
+                        </tr>
+                    </thead>
+                </table>
+            </div>
         </div>      
       </div>       
     </div>

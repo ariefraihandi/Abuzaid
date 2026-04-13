@@ -1317,53 +1317,141 @@ class MenuController extends Controller
             }
         }
 
+        // public function getAllUser()
+        // {
+        //     $customers = User::all();
+
+        //     $formattedCustomers = $customers->map(function ($customer) {
+        //         // Mendapatkan nilai wa dari database
+        //         $wa = $customer->whatsapp;
+            
+        //         // Jika nilai wa diawali dengan '08', hapus '0' dan tambahkan '+62'
+        //         if (substr($wa, 0, 2) === '08') {
+        //             $wa = '62' . substr($wa, 1);
+        //         }
+            
+        //         // Jika nilai wa belum diawali dengan '+62' dan diawali dengan '8', tambahkan '+62'
+        //         if (substr($wa, 0, 3) === '8') {
+        //             $wa = '62' . $wa;
+        //         }
+                        
+        //         $statusBadge = '';
+        //         switch ($customer->status) {
+        //             case 1:
+        //                 $statusBadge = '<span class="badge bg-success">Karyawan Tetap</span>';
+        //                 break;
+        //             case 2:
+        //                 $statusBadge = '<span class="badge bg-primary">Karyawan Harian</span>';
+        //                 break;
+        //             default:
+        //                 $statusBadge = '<span class="badge bg-danger">Inactive</span>';
+        //                 break;
+        //         }
+            
+        //         return [
+        //             'id'            => $customer->id,
+        //             'fullname'          => $customer->fullname,
+        //             'email'         => $customer->email,
+        //             'username'      => $customer->username,
+        //             'whatsapp'            => $wa,
+        //             'status'        => $statusBadge, // Gunakan badge HTML sesuai dengan nilai status
+        //             'created_at'    => $customer->created_at->format('Y-m-d H:i:s'), 
+        //             'address'       => $customer->address,
+        //             'role'          => $customer->role,
+        //             'image'         => $customer->image,
+        //             'address'       => $customer->address,
+        //             'birth'         => $customer->date_of_birth,
+        //         ];
+        //     });
+            
+
+        //     return response()->json(['data' => $formattedCustomers]);
+        // }
+
         public function getAllUser()
         {
+            // 1. Ambil semua data user
             $customers = User::all();
 
-            $formattedCustomers = $customers->map(function ($customer) {
-                // Mendapatkan nilai wa dari database
+            // 2. Buat urutan prioritas jabatan (gunakan huruf kecil untuk pencocokan yang aman)
+            $jabatanPriority = [
+                'direktur'              => 1,
+                'supervisor percetakan' => 2,
+                'supervisor production' => 3,
+                'designer'              => 4,
+                'kasir'                 => 5,
+                'welder'                => 6,
+                'driver'                => 7,
+                'office support'        => 8,
+                'stickerman'            => 9,
+                'staff'                 => 10,
+            ];
+
+            // 3. Sorting Logika Bertingkat (Status -> Jabatan)
+            $sortedCustomers = $customers->sort(function ($a, $b) use ($jabatanPriority) {
+                
+                // --- Urutan 1: Status ---
+                // Asumsi: 1 = Tetap (Prioritas 1), 2 = Harian (Prioritas 2), Lainnya = Inactive (Prioritas 3)
+                $statusA = ($a->status == 1) ? 1 : (($a->status == 2) ? 2 : 3);
+                $statusB = ($b->status == 1) ? 1 : (($b->status == 2) ? 2 : 3);
+
+                // Jika statusnya beda, urutkan berdasarkan status
+                if ($statusA != $statusB) {
+                    return $statusA <=> $statusB;
+                }
+
+                // --- Urutan 2: Jabatan ---
+                // Jika statusnya SAMA, urutkan berdasarkan prioritas jabatan
+                $jabatanA = strtolower($a->jabatan ?? '');
+                $jabatanB = strtolower($b->jabatan ?? '');
+
+                // Ambil nilai prioritas. Jika jabatannya kosong/tidak ada di daftar, kasih nilai 99 (taruh paling bawah)
+                $priA = $jabatanPriority[$jabatanA] ?? 99;
+                $priB = $jabatanPriority[$jabatanB] ?? 99;
+
+                return $priA <=> $priB;
+
+            })->values(); // Reset urutan index array agar JSON formatnya valid (0, 1, 2, dst)
+
+            // 4. Formatting Data (Kode kamu yang sebelumnya)
+            $formattedCustomers = $sortedCustomers->map(function ($customer) {
+                // Logika WhatsApp
                 $wa = $customer->whatsapp;
-            
-                // Jika nilai wa diawali dengan '08', hapus '0' dan tambahkan '+62'
                 if (substr($wa, 0, 2) === '08') {
                     $wa = '62' . substr($wa, 1);
                 }
-            
-                // Jika nilai wa belum diawali dengan '+62' dan diawali dengan '8', tambahkan '+62'
                 if (substr($wa, 0, 3) === '8') {
                     $wa = '62' . $wa;
                 }
                         
+                // Logika Status Badge
                 $statusBadge = '';
                 switch ($customer->status) {
                     case 1:
-                        $statusBadge = '<span class="badge bg-success">Karyawan Tetap</span>';
+                        $statusBadge = '<span class="badge bg-success">KARYAWAN TETAP</span>';
                         break;
                     case 2:
-                        $statusBadge = '<span class="badge bg-primary">Karyawan Harian</span>';
+                        $statusBadge = '<span class="badge bg-primary">KARYAWAN HARIAN</span>';
                         break;
                     default:
-                        $statusBadge = '<span class="badge bg-danger">Inactive</span>';
+                        $statusBadge = '<span class="badge bg-danger">INACTIVE</span>';
                         break;
                 }
-            
+
                 return [
-                    'id'            => $customer->id,
-                    'fullname'          => $customer->fullname,
-                    'email'         => $customer->email,
-                    'username'      => $customer->username,
-                    'whatsapp'            => $wa,
-                    'status'        => $statusBadge, // Gunakan badge HTML sesuai dengan nilai status
-                    'created_at'    => $customer->created_at->format('Y-m-d H:i:s'), 
-                    'address'       => $customer->address,
-                    'role'          => $customer->role,
-                    'image'         => $customer->image,
-                    'address'       => $customer->address,
-                    'birth'         => $customer->date_of_birth,
+                    'id'         => $customer->id,
+                    'fullname'   => $customer->fullname,
+                    'email'      => $customer->email,
+                    'username'   => $customer->username,
+                    'whatsapp'   => $wa,
+                    'status'     => $statusBadge,
+                    'created_at' => $customer->created_at->format('Y-m-d'), 
+                    'address'    => $customer->address ?? 'Belum ada alamat',
+                    'image'      => $customer->image,
+                    'salary'     => 'Rp ' . number_format($customer->salary ?? 0, 0, ',', '.'),
+                    'rekening'   => $customer->rekening ?? 'Belum ada rekening',
                 ];
             });
-            
 
             return response()->json(['data' => $formattedCustomers]);
         }

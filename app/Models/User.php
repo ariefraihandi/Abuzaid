@@ -68,4 +68,10 @@ class User extends Authenticatable
         // 'user_id' adalah foreign key di tabel attendances
         return $this->hasMany(Attendance::class, 'user_id');
     }
+
+    public function perizinans(): HasMany
+    {
+        // Menghubungkan user ke banyak data perizinan
+        return $this->hasMany(Perizinan::class, 'user_id');
+    }
 }

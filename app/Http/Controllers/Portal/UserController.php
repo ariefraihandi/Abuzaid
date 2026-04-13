@@ -30,6 +30,7 @@ use App\Models\AccessMenu;
 use App\Models\AccessSub;
 use App\Models\AccessSubChild;
 use App\Models\UserActivity; 
+use App\Models\Overtime; 
 use App\Models\Attendance; 
 use App\Models\User;
 use App\Models\Tagihan;
@@ -46,26 +47,46 @@ class UserController extends Controller
         $role                   = Role::where('id', $user->role_id)->first();
         $today                  = now()->toDateString();
         
-        // Ambil Data Absensi Hari Ini
+        // 1. Ambil Data Absensi Hari Ini
         $todayAttendances       = Attendance::where('user_id', $user->id)
-                                    ->whereDate('date', $today)
-                                    ->latest()
-                                    ->get();
+                                            ->whereDate('date', $today)
+                                            ->latest()
+                                            ->get();
 
         $hasCheckedIn  = $todayAttendances->where('type', 'masuk')->isNotEmpty();
         $hasCheckedOut = $todayAttendances->where('type', 'pulang')->isNotEmpty();
+        // Tambahan status absen lembur
+        $hasCheckedInLembur  = $todayAttendances->where('type', 'lembur_masuk')->isNotEmpty();
+        $hasCheckedOutLembur = $todayAttendances->where('type', 'lembur_pulang')->isNotEmpty();
+
+        // 2. Cek Jadwal Lembur Hari Ini
+        $jadwalLembur = \App\Models\Overtime::where('user_id', $user->id)
+                                            ->whereDate('date', $today)
+                                            ->where('status', 'Approved')
+                                            ->first();
+
+        $overtimeData = null;
+        if ($jadwalLembur) {
+            $otStart = \Carbon\Carbon::parse($today . ' ' . $jadwalLembur->start_time);
+            $otEnd   = $otStart->copy()->addMinutes($jadwalLembur->duration * 60);
+
+            $overtimeData = [
+                'start_time' => $otStart->format('H:i'),
+                'end_time'   => $otEnd->format('H:i'),
+                'duration'   => $jadwalLembur->duration,
+                'reason'     => $jadwalLembur->reason
+            ];
+        }
 
         $userActivities         = UserActivity::where('user_id', $user->id)->get();
-
         $latestLoginActivity    = UserActivity::where('user_id', $user->id)
-                                    ->where('activity', 'Logged in')
-                                    ->latest()->first();
-
+                                            ->where('activity', 'Logged in')
+                                            ->latest()->first();
         $anotherActivities      = UserActivity::where('user_id', $user->id)
-                                    ->whereDate('created_at', today())
-                                    ->whereNotIn('activity', ['Logged in', 'Request Ambilan', 'Bonus'])
-                                    ->latest()
-                                    ->get();
+                                            ->whereDate('created_at', today())
+                                            ->whereNotIn('activity', ['Logged in', 'Request Ambilan', 'Bonus'])
+                                            ->latest()
+                                            ->get();
 
         $additionalData = [
             'title'                 => 'Profile',
@@ -78,11 +99,15 @@ class UserController extends Controller
             'anotherActivities'     => $anotherActivities,
             'hasCheckedIn'          => $hasCheckedIn,
             'hasCheckedOut'         => $hasCheckedOut,
-            'todayAttendances'      => $todayAttendances, // Kirim data ke view
+            'hasCheckedInLembur'    => $hasCheckedInLembur,
+            'hasCheckedOutLembur'   => $hasCheckedOutLembur,
+            'overtimeData'          => $overtimeData,
+            'todayAttendances'      => $todayAttendances,
         ];
 
         return view('Konten/User/profile', $additionalData);
     }
+
     public function showPayroll(Request $request)
     {
         $accessMenus            = $request->get('accessMenus');
@@ -145,7 +170,7 @@ class UserController extends Controller
                             ->orderByDesc('created_at')  // Mengurutkan berdasarkan waktu pembuatan transaksi
                             ->get();
 
-        // Menampilkan hasil query
+                // Menampilkan hasil query
 
                 $additionalData = [
                     'title'                     => 'Profile',
@@ -181,328 +206,268 @@ class UserController extends Controller
                 ];
             
                 return view('Konten/User/setting', $additionalData);
+    }
+
+    public function showSecurity(Request $request)
+    {     
+        $bulanIni               = date('Y-m');
+        $accessMenus            = $request->get('accessMenus');
+        $id                     = $request->session()->get('user_id');
+        $user                   = User::with('details')->find($id); 
+        $role                   = Role::where('id', $user->role_id)->first();
+        $userActivities         = UserActivity::where('user_id', $user->id)->get();
+    
+        $additionalData = [
+            'title'                     => 'User',
+            'subtitle'                  => 'Profile',
+            'sidebar'                   => $accessMenus,  
+            'users'                     => $user,
+            'role'                      => $role,     
+            'userActivities'            => $userActivities,
+        ];
+    
+        return view('Konten/User/security', $additionalData);
+    }
+
+    public function uploadAvatar(Request $request)
+    {
+        // Validasi permintaan
+        $request->validate([
+            'avatar' => 'required|image|mimes:jpeg,png,jpg,gif|max:800',
+        ]);
+
+        $device = Agent::device();
+        $platform = Agent::platform();
+        $browser = Agent::browser();
+
+        $avatar = $request->file('avatar');
+        $imageName = $avatar->getClientOriginalName(); // Gunakan nama file asli untuk menyimpan
+
+        // Periksa apakah gambar pengguna saat ini adalah gambar default
+        $user = auth()->user();
+
+    
+        if ($user->image !== 'default.webp') {
+            // Jika bukan gambar default, hapus gambar lama sebelum menyimpan yang baru
+            $oldImagePath = public_path('assets/img/staff') . '/' . $user->image;
+            if (file_exists($oldImagePath)) {
+                unlink($oldImagePath); // Hapus gambar lama
             }
+        }
 
-            public function showSecurity(Request $request)
-            {     
-                $bulanIni               = date('Y-m');
-                $accessMenus            = $request->get('accessMenus');
-                $id                     = $request->session()->get('user_id');
-                $user                   = User::with('details')->find($id); 
-                $role                   = Role::where('id', $user->role_id)->first();
-                $userActivities         = UserActivity::where('user_id', $user->id)->get();
-            
-                $additionalData = [
-                    'title'                     => 'User',
-                    'subtitle'                  => 'Profile',
-                    'sidebar'                   => $accessMenus,  
-                    'users'                     => $user,
-                    'role'                      => $role,     
-                    'userActivities'            => $userActivities,
-                ];
-            
-                return view('Konten/User/security', $additionalData);
-            }
+        // Simpan file ke direktori yang sesuai (misalnya, public/img/staff)
+        $avatar->move(public_path('assets/img/staff'), $imageName);
 
-            public function uploadAvatar(Request $request)
-            {
-                // Validasi permintaan
-                $request->validate([
-                    'avatar' => 'required|image|mimes:jpeg,png,jpg,gif|max:800',
-                ]);
+        $user->image = $imageName;
+        $user->save();
 
-                $device = Agent::device();
-                $platform = Agent::platform();
-                $browser = Agent::browser();
+        $adminActivity = new UserActivity([
+            'user_id' => $user->id,
+            'activity' => 'Edit Avatar',
+            'ip_address' => $request->ip(),
+            'description' => 'Foto profile Diedit',
+            'device_info' => "$device $platform $browser",
+        ]);
 
-                $avatar = $request->file('avatar');
-                $imageName = $avatar->getClientOriginalName(); // Gunakan nama file asli untuk menyimpan
+        // Simpan aktivitas
+        $adminActivity->save();
 
-                // Periksa apakah gambar pengguna saat ini adalah gambar default
-                $user = auth()->user();
+        $successMessage = 'Foto Profil Berhasil Diperbaharui';
 
-            
-                if ($user->image !== 'default.webp') {
-                    // Jika bukan gambar default, hapus gambar lama sebelum menyimpan yang baru
-                    $oldImagePath = public_path('assets/img/staff') . '/' . $user->image;
-                    if (file_exists($oldImagePath)) {
-                        unlink($oldImagePath); // Hapus gambar lama
-                    }
-                }
+        return redirect()->route('user.profile.setting')->with([
+            'response' => [
+                'success' => true,
+                'title' => 'Success',
+                'message' => $successMessage,
+            ],
+        ]);
+    }
 
-                // Simpan file ke direktori yang sesuai (misalnya, public/img/staff)
-                $avatar->move(public_path('assets/img/staff'), $imageName);
+    public function updateDetail(Request $request)
+    {
+        // Validasi input dari form
+        $request->validate([
+            'name'              => 'required|string|max:255',
+            'address'           => 'nullable|string|max:255',
+            'wa'                => 'nullable|string|max:15',
+        ]);
 
-                $user->image = $imageName;
-                $user->save();
+        // Temukan user berdasarkan ID yang dikirimkan
+        $user                   = User::findOrFail($request->id);
+        $device                 = Agent::device();
+        $platform               = Agent::platform();
+        $browser                = Agent::browser();
+        $wa                     = $request->wa;
 
-                $adminActivity = new UserActivity([
-                    'user_id' => $user->id,
-                    'activity' => 'Edit Avatar',
-                    'ip_address' => $request->ip(),
-                    'description' => 'Foto profile Diedit',
-                    'device_info' => "$device $platform $browser",
-                ]);
+        if (substr($wa, 0, 1) == '8') {
+            $wa = '0' . substr($wa, 1);  // Menambahkan '0' di awal jika diawali dengan '8'
+        } elseif (substr($wa, 0, 2) == '62') {
+            $wa = '0' . substr($wa, 2);  // Mengubah '62' menjadi '08'
+        }
+        // Update hanya field yang diubah
+        $user->fullname         = $request->name;
+        $user->address          = $request->address;
+        $user->whatsapp         = $request->wa;
 
-                // Simpan aktivitas
-                $adminActivity->save();
+        // Simpan perubahan
+        $user->save();
 
-                $successMessage = 'Foto Profil Berhasil Diperbaharui';
+        $adminActivity = new UserActivity([
+            'user_id'           => $user->id,
+            'activity'          => 'Edit Detail',
+            'ip_address'        => $request->ip(),
+            'description'       => 'Detail Diedit',
+            'device_info'       => "$device $platform $browser",
+        ]);
 
-                return redirect()->route('user.profile.setting')->with([
-                    'response' => [
-                        'success' => true,
-                        'title' => 'Success',
-                        'message' => $successMessage,
-                    ],
-                ]);
-            }
-
-            public function updateDetail(Request $request)
-            {
-                // Validasi input dari form
-                $request->validate([
-                    'name'              => 'required|string|max:255',
-                    'address'           => 'nullable|string|max:255',
-                    'wa'                => 'nullable|string|max:15',
-                ]);
-
-                // Temukan user berdasarkan ID yang dikirimkan
-                $user                   = User::findOrFail($request->id);
-                $device                 = Agent::device();
-                $platform               = Agent::platform();
-                $browser                = Agent::browser();
-                $wa                     = $request->wa;
-
-                if (substr($wa, 0, 1) == '8') {
-                    $wa = '0' . substr($wa, 1);  // Menambahkan '0' di awal jika diawali dengan '8'
-                } elseif (substr($wa, 0, 2) == '62') {
-                    $wa = '0' . substr($wa, 2);  // Mengubah '62' menjadi '08'
-                }
-                // Update hanya field yang diubah
-                $user->fullname         = $request->name;
-                $user->address          = $request->address;
-                $user->whatsapp         = $request->wa;
-
-                // Simpan perubahan
-                $user->save();
-
-                $adminActivity = new UserActivity([
-                    'user_id'           => $user->id,
-                    'activity'          => 'Edit Detail',
-                    'ip_address'        => $request->ip(),
-                    'description'       => 'Detail Diedit',
-                    'device_info'       => "$device $platform $browser",
-                ]);
-
-                $adminActivity->save();
+        $adminActivity->save();
 
 
-                $response = [
-                    'success' => true,
-                    'title' => 'Berhasil',
-                    'message' => "Data Berhasil Dirubah.",
-                ];
-                
-                return redirect()->back()->with('response', $response);
-            }
+        $response = [
+            'success' => true,
+            'title' => 'Berhasil',
+            'message' => "Data Berhasil Dirubah.",
+        ];
+        
+        return redirect()->back()->with('response', $response);
+    }
 
-            public function updateData(Request $request)
-            {
-                try {
-                    // Validasi data
-                    $request->validate([
-                        'name' => 'required|string|max:255',
-                        'status' => 'required',
-                        'rekening' => 'required|string|max:255',
-                        'masa_kerja' => 'string',
-                        'gaji' => 'required',
-                    ]);
-            
-                    // Update data pengguna
-                    $user = User::findOrFail($request->id);
-                    $user->fullname = $request->name;
-                    $user->status = $request->status;
-                    $user->rekening = $request->rekening;
-                    $user->masa_kerja = $request->masa_kerja;
-                    $user->salary = str_replace('.', '', $request->gaji);
-                    $user->save();
-            
-                    $response = [
-                        'success' => true,
-                        'title' => 'Berhasil',
-                        'message' => 'Data '. $request->name . 'Berhasil Diubah', // Mengambil pesan kesalahan
-                    ];
-            
-                    // Redirect dengan pesan kesalahan
-                    return redirect()->back()->with('response', $response);
-                } catch (\Throwable $e) {
-                    // Tangani kesalahan yang terjadi
-                    $response = [
-                        'success' => false,
-                        'title' => 'Error',
-                        'message' => $e->getMessage(), // Mengambil pesan kesalahan
-                    ];
-            
-                    // Redirect dengan pesan kesalahan
-                    return redirect()->back()->with('response', $response);
-                }
-            }
+    public function updateData(Request $request)
+    {
+        try {
+            // Validasi data
+            $request->validate([
+                'name' => 'required|string|max:255',
+                'status' => 'required',
+                'rekening' => 'required|string|max:255',
+                'masa_kerja' => 'string',
+                'gaji' => 'required',
+            ]);
+    
+            // Update data pengguna
+            $user = User::findOrFail($request->id);
+            $user->fullname = $request->name;
+            $user->status = $request->status;
+            $user->rekening = $request->rekening;
+            $user->masa_kerja = $request->masa_kerja;
+            $user->salary = str_replace('.', '', $request->gaji);
+            $user->save();
+    
+            $response = [
+                'success' => true,
+                'title' => 'Berhasil',
+                'message' => 'Data '. $request->name . 'Berhasil Diubah', // Mengambil pesan kesalahan
+            ];
+    
+            // Redirect dengan pesan kesalahan
+            return redirect()->back()->with('response', $response);
+        } catch (\Throwable $e) {
+            // Tangani kesalahan yang terjadi
+            $response = [
+                'success' => false,
+                'title' => 'Error',
+                'message' => $e->getMessage(), // Mengambil pesan kesalahan
+            ];
+    
+            // Redirect dengan pesan kesalahan
+            return redirect()->back()->with('response', $response);
+        }
+    }
 
-            public function changePassword(Request $request)
-            {
-                // Validate the request data
-                $request->validate([
-                    'oldPassword'           => 'required',
-                    'newPassword'           => 'required|min:6',
-                    'confirmPassword'       => 'required|same:newPassword',
-                ]);
-            
-                // Retrieve the authenticated user
-                $user                       = Auth::user();
-                $device                     = Agent::device();
-                $platform                   = Agent::platform();
-                $browser                    = Agent::browser();
-            
-                // Check if the provided old password matches the user's current password
-                if (!\Hash::check($request->oldPassword, $user->password)) {           
-                    $response = [
-                        'success' => false,
-                        'title' => 'Gagal',
-                        'message' => "Password Lama Tidak Cocok.",
-                    ];
+    public function changePassword(Request $request)
+    {
+        // Validate the request data
+        $request->validate([
+            'oldPassword'           => 'required',
+            'newPassword'           => 'required|min:6',
+            'confirmPassword'       => 'required|same:newPassword',
+        ]);
+    
+        // Retrieve the authenticated user
+        $user                       = Auth::user();
+        $device                     = Agent::device();
+        $platform                   = Agent::platform();
+        $browser                    = Agent::browser();
+    
+        // Check if the provided old password matches the user's current password
+        if (!\Hash::check($request->oldPassword, $user->password)) {           
+            $response = [
+                'success' => false,
+                'title' => 'Gagal',
+                'message' => "Password Lama Tidak Cocok.",
+            ];
 
-                    return redirect()->route('user.profile.security')->with('response', $response);
-                }
-            
-                // Check if the new password and confirm password match
-                if ($request->newPassword !== $request->confirmPassword) {
-                    $response = [
-                        'success' => false,
-                        'title' => 'Gagal',
-                        'message' => "Password Tidak Cocok.",
-                    ];
+            return redirect()->route('user.profile.security')->with('response', $response);
+        }
+    
+        // Check if the new password and confirm password match
+        if ($request->newPassword !== $request->confirmPassword) {
+            $response = [
+                'success' => false,
+                'title' => 'Gagal',
+                'message' => "Password Tidak Cocok.",
+            ];
 
-                    return redirect()->route('user.profile.security')->with('response', $response);
-                }
-            
-                // Update the user's password
-                $user->password = \Hash::make($request->newPassword);
-                $user->save();
-                
-                $adminActivity = new UserActivity([
-                    'user_id'           => $user->id,
-                    'activity'          => 'Ubah Sandi',
-                    'ip_address'        => $request->ip(),
-                    'description'       => 'Sandi Diubah',
-                    'device_info'       => "$device $platform $browser",
-                ]);
+            return redirect()->route('user.profile.security')->with('response', $response);
+        }
+    
+        // Update the user's password
+        $user->password = \Hash::make($request->newPassword);
+        $user->save();
+        
+        $adminActivity = new UserActivity([
+            'user_id'           => $user->id,
+            'activity'          => 'Ubah Sandi',
+            'ip_address'        => $request->ip(),
+            'description'       => 'Sandi Diubah',
+            'device_info'       => "$device $platform $browser",
+        ]);
 
-                $adminActivity->save();
+        $adminActivity->save();
 
-                $response = [
-                    'success' => true, // Atau false tergantung dari keberhasilan operasi
-                    'title' => 'Success', // Judul pesan SweetAlert
-                    'message' => 'Sandi Berhasil Diubah, Harap Login Kembali.', // Pesan yang ingin ditampilkan
-                ];
-                return redirect()->route('user.profile.security')->with('response', $response);
-            }
+        $response = [
+            'success' => true, // Atau false tergantung dari keberhasilan operasi
+            'title' => 'Success', // Judul pesan SweetAlert
+            'message' => 'Sandi Berhasil Diubah, Harap Login Kembali.', // Pesan yang ingin ditampilkan
+        ];
+        return redirect()->route('user.profile.security')->with('response', $response);
+    }
 
         //View
 
    
+
+
    
-   
-    
-    
-    
-
-
-
-    // public function updateDetail(Request $request)
-    // {
-    //     // Validasi request
-    //     $request->validate([
-    //         'id' => 'required|numeric',
-    //     ]);
-
-    //     // Cari user berdasarkan ID
-    //     $user = User::find($request->id);
-
-    //     // Jika user tidak ditemukan, kembalikan response dengan pesan error
-    //     if (!$user) {
-    //         return redirect()->back()->with('error', 'User not found.');
-    //     }
-
-    //     // Update data user
-    //     if (!empty($request->name)) {
-    //         $user->name = $request->name;
-    //     }
-    //     if (!empty($request->email)) {
-    //         $user->email = $request->email;
-    //     }
-    //     if (!empty($request->username)) {
-    //         $user->username = $request->username;
-    //     }
-    //     if (!empty($request->wa)) {
-    //         $user->wa = $request->wa;
-    //     }
-    //     if (!empty($request->role)) {
-    //         $user->role = $request->role;
-    //     }
-    //     if (!empty($request->jabatan)) {
-    //         $user->jabatan = $request->jabatan;
-    //     }
-    //     // if (!empty($request->status)) {
-    //     //     $user->status = $request->status;
-    //     // }
-    //     if (!empty($request->rekening)) {
-    //         $user->rekening = $request->rekening;
-    //     }
-    //     if (!empty($request->gaji)) {
-    //         $user->salary = $this->cleanNumericInput($request->gaji);
-    //     }
-    //     if (!empty($request->date_of_birth)) {
-    //         $user->date_of_birth = $request->date_of_birth;
-    //     }
-    //     if (!empty($request->created_at)) {
-    //         $user->created_at = $request->created_at;
-    //     }
-    //     $user->status = $request->status;
-    //     $user->save();
-
-    //     $response = [
-    //         'success' => true,
-    //         'title' => 'Berhasil',
-    //         'message' => "Data Berhasil Dirubah.",
-    //     ];
-        
-    //     return redirect()->back()->with('response', $response);
-    // }
 
     public function storeAttendance(Request $request)
     {
-        // Validasi input dasar
+        // 1. Validasi input diperbarui agar menerima tipe lembur
         $request->validate([
-            'latitude' => 'required',
+            'latitude'  => 'required',
             'longitude' => 'required',
-            'type' => 'required|in:masuk,pulang',
+            // Tambahkan lembur_masuk dan lembur_pulang di sini
+            'type'      => 'required|in:masuk,pulang,lembur_masuk,lembur_pulang', 
         ]);
 
         $userId = Auth::id();
         $today = now()->toDateString();
 
-        // Cek apakah sudah absen di server-side (Keamanan Berlapis)
+        // Mempercantik nama tipe untuk notifikasi (contoh: "lembur_masuk" jadi "lembur masuk")
+        $typeName = str_replace('_', ' ', $request->type);
+
+        // 2. Cek apakah sudah absen di server-side
         $exists = Attendance::where('user_id', $userId)
                     ->whereDate('date', $today)
                     ->where('type', $request->type)
                     ->exists();
 
         if ($exists) {
-            return response()->json(['message' => 'Anda sudah tercatat absen ' . $request->type . ' hari ini.'], 422);
+            return response()->json(['message' => 'Anda sudah tercatat absen ' . $typeName . ' hari ini.'], 422);
         }
 
         try {
+            // 3. Simpan data absensi
             Attendance::create([
                 'user_id'    => $userId,
                 'date'       => $today,
@@ -511,14 +476,15 @@ class UserController extends Controller
                 'latitude'   => $request->latitude,
                 'longitude'  => $request->longitude,
                 'distance'   => $request->distance,
-                'is_ontime'  => true, // Tambahkan logika jam jika perlu
+                'is_ontime'  => true, 
                 'ip_address' => $request->ip(),
                 'user_agent' => $request->userAgent(),
             ]);
 
-            return response()->json(['message' => 'Presensi ' . $request->type . ' berhasil disimpan!']);
+            return response()->json(['message' => 'Presensi ' . $typeName . ' berhasil disimpan!']);
         } catch (\Exception $e) {
-            return response()->json(['message' => 'Gagal menyimpan ke database.'], 500);
+            // Menampilkan pesan error asli jika gagal simpan ke DB
+            return response()->json(['message' => 'Gagal menyimpan: ' . $e->getMessage()], 500);
         }
     }
     
