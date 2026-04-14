@@ -25,16 +25,18 @@ $(function () {
           targets: 1,
           responsivePriority: 1,
           render: function (data, type, full, meta) {
-              var $name = full['fullname'],
-                  $email = full['email'],
-                  $wa = full['whatsapp'],
-                  $address = full['address'],
+              // PERBAIKAN: Gunakan || (OR) untuk memberikan nilai default jika data NULL dari database
+              var $name = full['fullname'] || 'Unknown User',
+                  $email = full['email'] || 'No Email',
+                  $wa = full['whatsapp'] || '-',
+                  $address = full['address'] || '-',
                   $image = full['image'];
 
               var $output;
               if ($image) {
                   $output = '<img src="' + assetsPath + 'img/staff/' + $image + '" alt="Avatar" class="rounded-circle">';
               } else {
+                  // Sekarang aman, karena jika nama null, dia akan ambil huruf 'U' dari 'Unknown User'
                   $output = '<span class="avatar-initial rounded-circle bg-primary">' + $name.charAt(0).toUpperCase() + '</span>';
               }
 
