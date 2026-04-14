@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Portal;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-
+use Illuminate\Support\Facades\DB;
 use App\Models\User;
 use App\Models\Role;
 use App\Models\Attendance;
 use App\Models\Perizinan;
 use App\Models\Overtime;
+use App\Models\FinancialTransaction;
+use Carbon\Carbon;
 
 class OfficeController extends Controller
 {
@@ -148,6 +150,174 @@ class OfficeController extends Controller
         ];
 
         return view('Konten.Office.Kepegawaian.lembur', $additionalData);
+    }
+
+    public function kepegawaianGaji(Request $request)
+    {
+        $accessMenus            = $request->get('accessMenus');
+        $id                     = $request->session()->get('user_id');
+        $user                   = User::find($id);
+        $role                   = Role::where('id', $user->role_id)->first();
+        
+        // 1. TENTUKAN BULAN & PERIODE TERLEBIH DAHULU
+        $bulanLalu              = Carbon::now()->subMonth()->format('n');
+        $bulanIni               = date('n');
+        $tahunIni               = date('Y');
+
+        $referenceNumberToCheck = 'BYRGJ' . sprintf('%02d', $bulanLalu) . $tahunIni;
+        $checkGajiBulanLalu     = DB::table('financial_transactions')
+                                    ->whereRaw("SUBSTRING_INDEX(reference_number, '_', 1) = ?", [$referenceNumberToCheck])
+                                    ->exists();
+
+        if (!$checkGajiBulanLalu) {
+            // Jika bulan lalu belum dibayar, maka fokus ke bulan lalu
+            $currentMonth       = Carbon::now()->locale('id')->subMonth()->translatedFormat('F, Y');
+            $month              = Carbon::now()->subMonth()->format('Y-m');
+            $periode            = Carbon::now()->subMonth()->format('m');
+            $gajiSudahDibayar   = false;
+        } else {
+            // Jika bulan lalu sudah dibayar, maka cek bulan ini
+            $referenceNumberToCheckIni = 'BYRGJ' . sprintf('%02d', $bulanIni) . $tahunIni;
+            $checkGajiBulanIni         = DB::table('financial_transactions')
+                                            ->whereRaw("SUBSTRING_INDEX(reference_number, '_', 1) = ?", [$referenceNumberToCheckIni])
+                                            ->exists();
+
+            $currentMonth       = Carbon::now()->locale('id')->translatedFormat('F, Y');
+            $month              = Carbon::now()->format('Y-m');
+            $periode            = Carbon::now()->format('m');
+            $gajiSudahDibayar   = $checkGajiBulanIni;
+        }
+
+        // 2. AMBIL DATA PEGAWAI SETELAH BULAN DITENTUKAN
+        $userActive         = User::where('status', '=', 1)->get(['id', 'fullname', 'salary', 'status', 'masa_kerja']);
+        $totalGaji          = 0;
+        
+        // --- SETTING TARIF DEFAULT V2 ---
+        $tarifLemburPerJam  = 25000; // Rp 25.000 per jam lembur
+        $tarifPotonganTelat = 20000; // Rp 20.000 per hari telat
+
+        // 3. MULAI PERHITUNGAN GAJI V2
+        foreach ($userActive as $u) {
+            // Ambilan & Bonus
+            $totalAmbilan   = FinancialTransaction::where('source_receiver', 'Ambilan')
+                            ->where('reference_number', 'LIKE', 'ab' . $u->id . '_%')
+                            ->whereRaw("DATE_FORMAT(transaction_date, '%Y-%m') = ?", [$month])
+                            ->sum('transaction_amount');
+
+            $totalBonus     = FinancialTransaction::where('source_receiver', 'Bonus')
+                            ->where('reference_number', 'LIKE', 'bs' . $u->id . '_%')
+                            ->whereRaw("DATE_FORMAT(transaction_date, '%Y-%m') = ?", [$month])
+                            ->sum('transaction_amount');
+
+            // Hitung Lembur (Sistem Baru V2)
+            $jamLembur      = \App\Models\Overtime::where('user_id', $u->id)
+                            ->where('status', 'Approved')
+                            ->whereRaw("DATE_FORMAT(date, '%Y-%m') = ?", [$month])
+                            ->sum('duration');
+            $uangLembur     = $jamLembur * $tarifLemburPerJam;
+
+            // Hitung Keterlambatan (Sistem Baru V2) -> Asumsi jam masuk 09:00:00
+            $hariTelat      = \App\Models\Attendance::where('user_id', $u->id)
+                            ->where('type', 'masuk')
+                            ->whereTime('time', '>', '09:00:00')
+                            ->whereRaw("DATE_FORMAT(date, '%Y-%m') = ?", [$month])
+                            ->count();
+            $potonganTelat  = $hariTelat * $tarifPotonganTelat;
+
+            // Simpan ke object user untuk di-passing ke View
+            $u->totalAmbilan    = $totalAmbilan;
+            $u->totalBonus      = $totalBonus;
+            $u->jamLembur       = $jamLembur;
+            $u->uangLembur      = $uangLembur;
+            $u->hariTelat       = $hariTelat;
+            $u->potonganTelat   = $potonganTelat;
+
+            // Kalkulasi Total Gaji Bersih
+            $gajiPokok  = ($u->status == 2) ? ($u->salary * $u->masa_kerja) : $u->salary;
+            $gajiBersih = $gajiPokok + $totalBonus + $uangLembur - $totalAmbilan - $potonganTelat;
+            
+            $totalGaji += $gajiBersih;
+        }
+
+        // 4. AMBIL RIWAYAT TRANSAKSI LAMA & BARU
+        $tahunIni               = now()->year;
+        $karyawan               = User::whereIn('status', [0, 1])->get();
+        $transaksiGaji          = FinancialTransaction::where('reference_number', 'like', 'BYRGJ%')->get();
+        $filteredTransactions   = [];
+
+        foreach ($transaksiGaji as $transaksi) {
+            preg_match('/BYRGJ(\d{2})(\d{4})_(.+)/', $transaksi->reference_number, $match);
+            if (!$match) continue;
+
+            [$full, $bulan, $tahun, $idOrUuid] = $match;
+
+            $bulan = str_pad((int) $bulan, 2, '0', STR_PAD_LEFT);
+            $tahun = (int) $tahun;
+
+            if ($tahun !== $tahunIni) continue;
+
+            $kar = Str::isUuid($idOrUuid)
+                ? User::find($idOrUuid)
+                : User::where('old_id', $idOrUuid)->first();
+
+            if (!$kar) continue;
+
+            // Tangkap rincian dari description transaksi
+            preg_match('/Gaji Pokok:\s*Rp\.([\d.,]+)/', $transaksi->description, $gajiPokok);
+            preg_match('/Lembur:\s*Rp\.([\d.,]+)/', $transaksi->description, $lemburData); // Tambahan V2
+            preg_match('/Bonus:\s*Rp\.([\d.,]+)/', $transaksi->description, $bonus);
+            preg_match('/Telat:\s*Rp\.([\d.,]+)/', $transaksi->description, $telatData); // Tambahan V2
+            preg_match('/Ambilan:\s*Rp\.([\d.,]+)/', $transaksi->description, $ambilan);
+
+            $filteredTransactions[$bulan][] = [
+                'gaji_id'       => $transaksi->id,
+                'karyawan'      => $kar,
+                'gaji_pokok'    => isset($gajiPokok[1]) ? (int) str_replace(['.', ','], '', $gajiPokok[1]) : 0,
+                'lembur'        => isset($lemburData[1]) ? (int) str_replace(['.', ','], '', $lemburData[1]) : 0, // Tambahan V2
+                'bonus'         => isset($bonus[1]) ? (int) str_replace(['.', ','], '', $bonus[1]) : 0,
+                'telat'         => isset($telatData[1]) ? (int) str_replace(['.', ','], '', $telatData[1]) : 0, // Tambahan V2
+                'ambilan'       => isset($ambilan[1]) ? (int) str_replace(['.', ','], '', $ambilan[1]) : 0,
+                'gaji'          => (int) $transaksi->transaction_amount,
+            ];
+        }
+
+        // 5. RENDER KE VIEW
+        $additionalData = [
+            'title'                 => 'Office',
+            'subtitle'              => 'Gaji Karyawan',
+            'users'                 => $user,
+            'role'                  => $role,  
+            'sidebar'               => $accessMenus,   
+            'filteredTransactions'  => $filteredTransactions,
+            'bulanIni'              => $currentMonth,
+            'gajiSudahDibayar'      => $gajiSudahDibayar,
+            'userActive'            => $userActive,
+            'periode'               => $periode,
+            'totalGaji'             => $totalGaji,
+            'currentBulan'          => $bulanIni, 
+            'karyawan'              => $karyawan,
+        ];
+
+        return view('Konten.Office.Kepegawaian.gaji', $additionalData);
+    }
+
+    public function kepegawaianKPI(Request $request)
+    {
+        $accessMenus = $request->get('accessMenus');
+        $id          = $request->session()->get('user_id');
+        $user        = \App\Models\User::find($id); 
+        $role        = \App\Models\Role::where('id', $user->role_id)->first();  
+
+        $additionalData = [
+            'title'    => 'Kepegawaian',
+            'subtitle' => 'KPI & Performa',
+            'sidebar'  => $accessMenus,
+            'users'    => $user,
+            'role'     => $role,
+        ];
+
+        // Mengarah ke file view kpi.blade.php
+        return view('Konten.Office.Kepegawaian.kpi', $additionalData);
     }
 
     //Action

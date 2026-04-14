@@ -59,7 +59,10 @@ Route::middleware([AuthMiddleware::class, SidebarMiddleware::class])->group(func
     Route::get('office/kepegawaian/data',           [OfficeController::class, 'kepegawaianData'])->name('office.kepegawaian.data');
     Route::get('office/kepegawaian/absensi',        [OfficeController::class, 'kepegawaianAbsensi'])->name('office.kepegawaian.absensi');
     Route::get('office/kepegawaian/lembur',         [OfficeController::class, 'kepegawaianLembur'])->name('office.kepegawaian.lembur');
-    
+    Route::get('office/kepegawaian/gaji',           [OfficeController::class, 'kepegawaianGaji'])->name('office.kepegawaian.gaji');
+    Route::get('office/kepegawaian/kpi',            [OfficeController::class, 'kepegawaianKPI'])->name('office.kepegawaian.kpi');
+
+
     Route::get('product/list',                      [ProductController::class, 'index'])->name('product.list');
     Route::get('/categories/daftar',                [ProductController::class, 'indexCategory'])->name('categories.daftar');
 
