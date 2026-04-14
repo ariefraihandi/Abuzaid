@@ -11,6 +11,7 @@ use App\Models\Attendance;
 use App\Models\Perizinan;
 use App\Models\Overtime;
 use App\Models\FinancialTransaction;
+use Illuminate\Support\Str;
 use Carbon\Carbon;
 
 class OfficeController extends Controller
