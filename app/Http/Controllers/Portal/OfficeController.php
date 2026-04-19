@@ -7,431 +7,345 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Models\User;
 use App\Models\Role;
-use App\Models\Attendance;
+use App\Models\DoosmeerCustomer;
+
+
+use App\Models\DoosmeerService;
 use App\Models\Perizinan;
-use App\Models\Overtime;
+use App\Models\DoosmeerOrder;
 use App\Models\FinancialTransaction;
 use Illuminate\Support\Str;
 use Carbon\Carbon;
 
 class OfficeController extends Controller
 {
-    public function kepegawaianData(Request $request)
+    public function showCustumer(Request $request)
     {
+        // 1. Data Wajib (Wajib ada untuk Sidebar & Profile)
         $accessMenus = $request->get('accessMenus');
         $id          = $request->session()->get('user_id');
         $user        = User::with('details')->find($id); 
-        $role        = Role::where('id', $user->role_id)->first();           
-        $userAll     = User::all();
+        $role        = Role::where('id', $user->role_id)->first();
 
-        // Statistik untuk Card Info
-        $stats = [
-            'total'   => User::count(),
-            'tetap'   => User::where('status', '1')->count(),
-            'harian'  => User::where('status', '2')->count(),
-            // Mengelompokkan berdasarkan jabatan (Contoh: Manager, Staff, dll)
-            'jabatan' => User::select('jabatan', \DB::raw('count(*) as total'))
-                            ->groupBy('jabatan')
-                            ->get()
-        ];
+        // 2. Data Konten (Spesifik untuk halaman Doosmeer Customer)
+        $customers = DoosmeerCustomer::latest()->paginate(10);
 
+        // 3. Gabungkan Data
         $additionalData = [
-            'title'    => 'Users',
-            'subtitle' => 'Management',
+            'title'    => 'Doosmeer',
+            'subtitle' => 'Customer',
             'sidebar'  => $accessMenus,
-            'userall'  => $userAll,
             'users'    => $user,
             'role'     => $role,
-            'stats'    => $stats // Kirim data statistik ke view
+            'customers' => $customers, // Data utama untuk tabel
         ];
 
-        return view('Konten.Office.Kepegawaian.data', $additionalData);
+        return view('Konten.Office.Dossmeer.custumer', $additionalData);
     }
-
-    public function kepegawaianAbsensi(Request $request)
+    
+    public function showLayanan(Request $request)
     {
+        // 1. Data Wajib untuk Sidebar & Profile
         $accessMenus = $request->get('accessMenus');
         $id          = $request->session()->get('user_id');
         $user        = User::with('details')->find($id); 
-        $role        = Role::where('id', $user->role_id)->first();  
-        
-        $filter = $request->query('filter', 'harian');
-        $now = \Carbon\Carbon::now();
-        
-        // Tentukan Rentang Tanggal
-        if ($filter == 'mingguan') {
-            $startDate = $now->copy()->startOfWeek(\Carbon\Carbon::MONDAY);
-            $endDate   = $now->copy()->endOfWeek(\Carbon\Carbon::SATURDAY);
-            $dates     = \Carbon\CarbonPeriod::create($startDate, $endDate);
-            $titleDate = $startDate->format('d M') . ' - ' . $endDate->format('d M Y');
-        } elseif ($filter == 'bulanan') {
-            $startDate = $now->copy()->startOfMonth();
-            $endDate   = $now->copy()->endOfMonth();
-            $dates     = \Carbon\CarbonPeriod::create($startDate, $endDate);
-            $titleDate = $startDate->format('F Y');
-        } else {
-            $startDate = $now->copy();
-            $endDate   = $now->copy();
-            $dates     = collect([$startDate]);
-            $titleDate = $startDate->format('d F Y');
-        }
+        $role        = Role::where('id', $user->role_id)->first();
 
-        // Ambil Semua Pegawai (Exclude Direktur) beserta relasi absen dan perizinan
-        $allEmployees = User::whereIn('status', [1, 2])
-                            ->where('jabatan', '!=', 'direktur')
-                            ->with(['attendances', 'perizinans'])
-                            ->get();
+        // 2. Data Konten (Daftar Layanan Doosmeer)
+        // Mengurutkan berdasarkan tipe kendaraan lalu nama
+        $services = DoosmeerService::orderBy('vehicle_type', 'asc')
+                                    ->orderBy('name', 'asc')
+                                    ->get();
 
-        // Hitung Statistik HARI INI
-        $todayStr = $now->toDateString();
-        $stats = [
-            'hadir' => Attendance::whereDate('date', $todayStr)->where('type', 'masuk')->count(),
-            'telat' => Attendance::whereDate('date', $todayStr)->where('type', 'masuk')->where('time', '>', '09:00:00')->count(),
-            'izin'  => Perizinan::whereDate('start_date', '<=', $todayStr)->where('end_date', '>=', $todayStr)->where('status', 'Approved')->count(),
-        ];
-        $stats['alpha'] = $allEmployees->count() - ($stats['hadir'] + $stats['izin']);
-
+        // 3. Gabungkan Data
         $additionalData = [
-            'title'          => 'Absensi',
-            'subtitle'       => 'Laporan Kehadiran',
-            'sidebar'        => $accessMenus,
-            'users'          => $user,
-            'role'           => $role,
-            'filter'         => $filter,
-            'dates'          => $dates,
-            'titleDate'      => $titleDate,
-            'pegawaiAbsensi' => $allEmployees, 
-            'allEmployees'   => $allEmployees,
-            'stats'          => $stats
+            'title'    => 'Doosmeer',
+            'subtitle' => 'Daftar Layanan',
+            'sidebar'  => $accessMenus,
+            'users'    => $user,
+            'role'     => $role,
+            'services' => $services, 
         ];
 
-        return view('Konten.Office.Kepegawaian.absensi', $additionalData);
+        return view('Konten.Office.Dossmeer.layanan', $additionalData);
     }
-
-    public function kepegawaianLembur(Request $request)
+    
+    public function showOrderan(Request $request)
     {
+        // Data Wajib Sidebar & User
         $accessMenus = $request->get('accessMenus');
         $id          = $request->session()->get('user_id');
         $user        = User::with('details')->find($id); 
-        $role        = Role::where('id', $user->role_id)->first();  
+        $role        = Role::where('id', $user->role_id)->first();
 
-        // Ambil semua data lembur (Karena penugasan admin, status hampir pasti Approved)
-        $overtimes = Overtime::with('user')->latest()->get();
+        // Data Konten
+        $orders    = DoosmeerOrder::with(['service', 'customer', 'operator'])->latest()->get();
+        $services  = DoosmeerService::orderBy('name', 'asc')->get();
+        $customers = DoosmeerCustomer::orderBy('name', 'asc')->get();
+        
+        // Ambil user dengan jabatan operator/staff untuk pilihan Operator
+        $operators = User::whereIn('role_id', [/* masukkan ID role staff/operator di sini */])
+                    ->orWhere('username', '!=', 'admin') // atau sesuaikan filter Anda
+                    ->get();
 
-        // Statistik Lembur (Bulan Ini)
-        $now = \Carbon\Carbon::now();
-        $stats = [
-            'total_jam'   => Overtime::whereMonth('date', $now->month)
-                                    ->whereYear('date', $now->year)
-                                    ->where('status', 'Approved')
-                                    ->sum('duration'),
-            'total_tugas' => Overtime::whereMonth('date', $now->month)
-                                    ->whereYear('date', $now->year)
-                                    ->count(),
-            'pegawai'     => Overtime::whereMonth('date', $now->month)
-                                    ->whereYear('date', $now->year)
-                                    ->distinct('user_id')
-                                    ->count('user_id'),
+        $data = [
+            'title'     => 'Doosmeer',
+            'subtitle'  => 'Orderan / Transaksi',
+            'sidebar'   => $accessMenus,
+            'users'     => $user,
+            'role'      => $role,
+            'orders'    => $orders,
+            'services'  => $services,
+            'customers' => $customers,
+            'operators' => $operators
         ];
 
-        // Daftar Pegawai untuk pilihan di Modal
-        $allEmployees = User::whereIn('status', [1, 2])
-                            ->where('jabatan', '!=', 'direktur')
-                            ->get();
-
-        $additionalData = [
-            'title'        => 'Lembur',
-            'subtitle'     => 'Penugasan Karyawan',
-            'sidebar'      => $accessMenus,
-            'users'        => $user,
-            'role'         => $role,
-            'overtimes'    => $overtimes,
-            'allEmployees' => $allEmployees,
-            'stats'        => $stats
-        ];
-
-        return view('Konten.Office.Kepegawaian.lembur', $additionalData);
+        return view('Konten.Office.Dossmeer.orderan', $data);
     }
 
-    public function kepegawaianGaji(Request $request)
+    public function storeOrderan(Request $request)
     {
-        $accessMenus            = $request->get('accessMenus');
-        $id                     = $request->session()->get('user_id');
-        $user                   = User::find($id);
-        $role                   = Role::where('id', $user->role_id)->first();
-        
-        // 1. TENTUKAN BULAN & PERIODE TERLEBIH DAHULU
-        $bulanLalu              = Carbon::now()->subMonth()->format('n');
-        $bulanIni               = date('n');
-        $tahunIni               = date('Y');
+        $request->validate([
+            'service_id'   => 'required|exists:doosmeer_services,id',
+            'operator_id'  => 'required|exists:users,id',
+            'plate_number' => 'required|string',
+            'vehicle_name' => 'required|string',
+        ]);
 
-        $referenceNumberToCheck = 'BYRGJ' . sprintf('%02d', $bulanLalu) . $tahunIni;
-        $checkGajiBulanLalu     = DB::table('financial_transactions')
-                                    ->whereRaw("SUBSTRING_INDEX(reference_number, '_', 1) = ?", [$referenceNumberToCheck])
-                                    ->exists();
-
-        if (!$checkGajiBulanLalu) {
-            // Jika bulan lalu belum dibayar, maka fokus ke bulan lalu
-            $currentMonth       = Carbon::now()->locale('id')->subMonth()->translatedFormat('F, Y');
-            $month              = Carbon::now()->subMonth()->format('Y-m');
-            $periode            = Carbon::now()->subMonth()->format('m');
-            $gajiSudahDibayar   = false;
-        } else {
-            // Jika bulan lalu sudah dibayar, maka cek bulan ini
-            $referenceNumberToCheckIni = 'BYRGJ' . sprintf('%02d', $bulanIni) . $tahunIni;
-            $checkGajiBulanIni         = DB::table('financial_transactions')
-                                            ->whereRaw("SUBSTRING_INDEX(reference_number, '_', 1) = ?", [$referenceNumberToCheckIni])
-                                            ->exists();
-
-            $currentMonth       = Carbon::now()->locale('id')->translatedFormat('F, Y');
-            $month              = Carbon::now()->format('Y-m');
-            $periode            = Carbon::now()->format('m');
-            $gajiSudahDibayar   = $checkGajiBulanIni;
-        }
-
-        // 2. AMBIL DATA PEGAWAI SETELAH BULAN DITENTUKAN
-        $userActive         = User::where('status', '=', 1)->get(['id', 'fullname', 'salary', 'status', 'masa_kerja']);
-        $totalGaji          = 0;
-        
-        // --- SETTING TARIF DEFAULT V2 ---
-        $tarifLemburPerJam  = 25000; // Rp 25.000 per jam lembur
-        $tarifPotonganTelat = 20000; // Rp 20.000 per hari telat
-
-        // 3. MULAI PERHITUNGAN GAJI V2
-        foreach ($userActive as $u) {
-            // Ambilan & Bonus
-            $totalAmbilan   = FinancialTransaction::where('source_receiver', 'Ambilan')
-                            ->where('reference_number', 'LIKE', 'ab' . $u->id . '_%')
-                            ->whereRaw("DATE_FORMAT(transaction_date, '%Y-%m') = ?", [$month])
-                            ->sum('transaction_amount');
-
-            $totalBonus     = FinancialTransaction::where('source_receiver', 'Bonus')
-                            ->where('reference_number', 'LIKE', 'bs' . $u->id . '_%')
-                            ->whereRaw("DATE_FORMAT(transaction_date, '%Y-%m') = ?", [$month])
-                            ->sum('transaction_amount');
-
-            // Hitung Lembur (Sistem Baru V2)
-            $jamLembur      = \App\Models\Overtime::where('user_id', $u->id)
-                            ->where('status', 'Approved')
-                            ->whereRaw("DATE_FORMAT(date, '%Y-%m') = ?", [$month])
-                            ->sum('duration');
-            $uangLembur     = $jamLembur * $tarifLemburPerJam;
-
-            // Hitung Keterlambatan (Sistem Baru V2) -> Asumsi jam masuk 09:00:00
-            $hariTelat      = \App\Models\Attendance::where('user_id', $u->id)
-                            ->where('type', 'masuk')
-                            ->whereTime('time', '>', '09:00:00')
-                            ->whereRaw("DATE_FORMAT(date, '%Y-%m') = ?", [$month])
-                            ->count();
-            $potonganTelat  = $hariTelat * $tarifPotonganTelat;
-
-            // Simpan ke object user untuk di-passing ke View
-            $u->totalAmbilan    = $totalAmbilan;
-            $u->totalBonus      = $totalBonus;
-            $u->jamLembur       = $jamLembur;
-            $u->uangLembur      = $uangLembur;
-            $u->hariTelat       = $hariTelat;
-            $u->potonganTelat   = $potonganTelat;
-
-            // Kalkulasi Total Gaji Bersih
-            $gajiPokok  = ($u->status == 2) ? ($u->salary * $u->masa_kerja) : $u->salary;
-            $gajiBersih = $gajiPokok + $totalBonus + $uangLembur - $totalAmbilan - $potonganTelat;
+        try {
+            $service = DoosmeerService::findOrFail($request->service_id);
             
-            $totalGaji += $gajiBersih;
+            // Bersihkan input nominal tambahan jika ada
+            $extraCharge = $request->extra_charge ? preg_replace('/[^0-9]/', '', $request->extra_charge) : 0;
+            
+            DoosmeerOrder::create([
+                'id'               => Str::uuid(),
+                'service_id'       => $request->service_id,
+                'operator_id'      => $request->operator_id,
+                'customer_id'      => $request->customer_id, // Boleh null
+                'plate_number'     => strtoupper($request->plate_number),
+                'vehicle_name'     => $request->vehicle_name,
+                'base_price'       => $service->price,
+                'extra_charge'     => $extraCharge,
+                'total_price'      => $service->price + $extraCharge,
+                'status'           => 'waiting',
+                'is_paid'          => false,
+                'order_created_at' => now(),
+                'notes'            => $request->notes,
+            ]);
+
+            return redirect()->back()->with([
+                'success' => 'Orderan untuk ' . $request->plate_number . ' berhasil dibuat.',
+                'title'   => 'Berhasil!'
+            ]);
+        } catch (\Exception $e) {
+            return redirect()->back()->withInput()->with([
+                'error' => 'Gagal membuat orderan: ' . $e->getMessage(),
+                'title' => 'System Error'
+            ]);
         }
-
-        // 4. AMBIL RIWAYAT TRANSAKSI LAMA & BARU
-        $tahunIni               = now()->year;
-        $karyawan               = User::whereIn('status', [0, 1])->get();
-        $transaksiGaji          = FinancialTransaction::where('reference_number', 'like', 'BYRGJ%')->get();
-        $filteredTransactions   = [];
-
-        foreach ($transaksiGaji as $transaksi) {
-            preg_match('/BYRGJ(\d{2})(\d{4})_(.+)/', $transaksi->reference_number, $match);
-            if (!$match) continue;
-
-            [$full, $bulan, $tahun, $idOrUuid] = $match;
-
-            $bulan = str_pad((int) $bulan, 2, '0', STR_PAD_LEFT);
-            $tahun = (int) $tahun;
-
-            if ($tahun !== $tahunIni) continue;
-
-            $kar = Str::isUuid($idOrUuid)
-                ? User::find($idOrUuid)
-                : User::where('old_id', $idOrUuid)->first();
-
-            if (!$kar) continue;
-
-            // Tangkap rincian dari description transaksi
-            preg_match('/Gaji Pokok:\s*Rp\.([\d.,]+)/', $transaksi->description, $gajiPokok);
-            preg_match('/Lembur:\s*Rp\.([\d.,]+)/', $transaksi->description, $lemburData); // Tambahan V2
-            preg_match('/Bonus:\s*Rp\.([\d.,]+)/', $transaksi->description, $bonus);
-            preg_match('/Telat:\s*Rp\.([\d.,]+)/', $transaksi->description, $telatData); // Tambahan V2
-            preg_match('/Ambilan:\s*Rp\.([\d.,]+)/', $transaksi->description, $ambilan);
-
-            $filteredTransactions[$bulan][] = [
-                'gaji_id'       => $transaksi->id,
-                'karyawan'      => $kar,
-                'gaji_pokok'    => isset($gajiPokok[1]) ? (int) str_replace(['.', ','], '', $gajiPokok[1]) : 0,
-                'lembur'        => isset($lemburData[1]) ? (int) str_replace(['.', ','], '', $lemburData[1]) : 0, // Tambahan V2
-                'bonus'         => isset($bonus[1]) ? (int) str_replace(['.', ','], '', $bonus[1]) : 0,
-                'telat'         => isset($telatData[1]) ? (int) str_replace(['.', ','], '', $telatData[1]) : 0, // Tambahan V2
-                'ambilan'       => isset($ambilan[1]) ? (int) str_replace(['.', ','], '', $ambilan[1]) : 0,
-                'gaji'          => (int) $transaksi->transaction_amount,
-            ];
-        }
-
-        // 5. RENDER KE VIEW
-        $additionalData = [
-            'title'                 => 'Office',
-            'subtitle'              => 'Gaji Karyawan',
-            'users'                 => $user,
-            'role'                  => $role,  
-            'sidebar'               => $accessMenus,   
-            'filteredTransactions'  => $filteredTransactions,
-            'bulanIni'              => $currentMonth,
-            'gajiSudahDibayar'      => $gajiSudahDibayar,
-            'userActive'            => $userActive,
-            'periode'               => $periode,
-            'totalGaji'             => $totalGaji,
-            'currentBulan'          => $bulanIni, 
-            'karyawan'              => $karyawan,
-        ];
-
-        return view('Konten.Office.Kepegawaian.gaji', $additionalData);
-    }
-
-    public function kepegawaianKPI(Request $request)
-    {
-        $accessMenus = $request->get('accessMenus');
-        $id          = $request->session()->get('user_id');
-        $user        = \App\Models\User::find($id); 
-        $role        = \App\Models\Role::where('id', $user->role_id)->first();  
-
-        $additionalData = [
-            'title'    => 'Kepegawaian',
-            'subtitle' => 'KPI & Performa',
-            'sidebar'  => $accessMenus,
-            'users'    => $user,
-            'role'     => $role,
-        ];
-
-        // Mengarah ke file view kpi.blade.php
-        return view('Konten.Office.Kepegawaian.kpi', $additionalData);
     }
 
     //Action
-        public function perizinanStore(Request $request)
+        public function addcustDossmear(Request $request)
         {
             // 1. Validasi Input
             $request->validate([
-                'user_id'    => 'required|exists:users,id',
-                'type'       => 'required|in:Sakit,Izin,Cuti,Dispensasi',
-                'start_date' => 'required|date',
-                'end_date'   => 'required|date|after_or_equal:start_date',
-                'reason'     => 'required|string|max:500',
+                'name'        => 'required|string|max:255',
+                'phone'       => 'nullable|numeric',
+                'member_type' => 'nullable|in:reguler,member,vip',
+                'gender'      => 'nullable|in:L,P',
+                'address'     => 'nullable|string',
+            ], [
+                // Custom Message Error (Opsional)
+                'name.required' => 'Nama customer wajib diisi!',
+                'phone.numeric' => 'Nomor WhatsApp harus berupa angka.',
             ]);
 
             try {
-                // 2. Simpan Data
-                Perizinan::create([
-                    'user_id'    => $request->user_id,
-                    'type'       => $request->type,
-                    'start_date' => $request->start_date,
-                    'end_date'   => $request->end_date,
-                    'reason'     => $request->reason,
-                    'status'     => 'Approved', // Langsung approved karena diinput Admin
-                    'created_by' => $request->session()->get('user_id'), // ID Admin yang sedang login
+                DB::beginTransaction();
+
+                // 2. Simpan ke Database
+                $customer = DoosmeerCustomer::create([
+                    'name'        => $request->name,
+                    'phone'       => $request->phone,
+                    'member_type' => $request->member_type ?? 'reguler',
+                    'gender'      => $request->gender,
+                    'address'     => $request->address,
+                    'notes'       => $request->notes,
                 ]);
 
-                // 3. Response Berhasil
-                return redirect()->back()->with('response', [
-                    'success' => true,
+                DB::commit();
+
+                // 3. Return dengan Session Success (Untuk trigger SweetAlert success Anda)
+                return redirect()->back()->with([
                     'title'   => 'Berhasil!',
-                    'message' => 'Data perizinan pegawai telah berhasil disimpan.'
+                    'success' => 'Customer ' . $customer->name . ' berhasil ditambahkan ke sistem.',
+                    // Jika Anda juga memakai format 'response' JSON:
+                    'response' => [
+                        'status'  => 'success',
+                        'message' => 'Data berhasil disimpan.'
+                    ]
                 ]);
 
-            } catch (\Exception $e) {
-                // 4. Response Gagal
-                return redirect()->back()->with('response', [
-                    'success' => false,
-                    'title'   => 'Gagal!',
-                    'message' => 'Terjadi kesalahan: ' . $e->getMessage()
-                ]);
+            } catch (Exception $e) {
+                DB::rollBack();
+
+                // 4. Return dengan Session Error (Untuk trigger SweetAlert error Anda)
+                return redirect()->back()->with([
+                    'title' => 'Gagal Simpan!',
+                    'error' => 'Terjadi kesalahan: ' . $e->getMessage(),
+                    'response' => [
+                        'status'  => 'error',
+                        'message' => 'Gagal menyimpan data.'
+                    ]
+                ])->withInput(); // Agar input tidak hilang saat error
             }
         }
 
-        public function overtimeStore(Request $request)
+        public function updateCustumer(Request $request, $id)
         {
-            // 1. Validasi Input (Tanpa end_time)
             $request->validate([
-                'user_id'    => 'required|array',
-                'user_id.*'  => 'exists:users,id',
-                'date'       => 'required|date',
-                'start_time' => 'required',
-                'duration'   => 'required|numeric|min:0.5',
-                'reason'     => 'required|string|max:500',
+                'name'        => 'required|string|max:255',
+                'phone'       => 'nullable|numeric',
+                'member_type' => 'nullable|in:reguler,member,vip',
+                'gender'      => 'nullable|in:L,P',
+                'address'     => 'nullable|string',
             ]);
 
             try {
-                $adminId = $request->session()->get('user_id');
-
-                // 2. Hitung otomatis End Time berdasarkan Start Time + Durasi
-                // Kita gabungkan tanggal dan waktu agar perhitungannya aman walau lewat tengah malam
-                $startDateTime = \Carbon\Carbon::parse($request->date . ' ' . $request->start_time);
-                $endDateTime   = $startDateTime->copy()->addMinutes($request->duration * 60);
-
-                // 3. Looping untuk menyimpan data
-                foreach ($request->user_id as $userId) {
-                    Overtime::create([
-                        'user_id'    => $userId,
-                        'date'       => $request->date,
-                        'start_time' => $startDateTime->format('H:i:s'),
-                        'end_time'   => $endDateTime->format('H:i:s'), // Hasil perhitungan otomatis
-                        'duration'   => $request->duration,
-                        'reason'     => $request->reason,
-                        'status'     => 'Approved',
-                        'created_by' => $adminId,
-                    ]);
-                }
-
-                return redirect()->back()->with('response', [
-                    'success' => true,
-                    'title'   => 'Penugasan Berhasil!',
-                    'message' => 'Jadwal lembur berhasil dibuat untuk ' . count($request->user_id) . ' pegawai.'
+                $customer = DoosmeerCustomer::findOrFail($id);
+                $customer->update([
+                    'name'        => $request->name,
+                    'phone'       => $request->phone,
+                    'member_type' => $request->member_type,
+                    'gender'      => $request->gender,
+                    'address'     => $request->address,
                 ]);
 
+                return redirect()->back()->with('success', 'Data customer berhasil diperbarui.');
             } catch (\Exception $e) {
-                return redirect()->back()->with('response', [
-                    'success' => false,
-                    'title'   => 'Gagal Menyimpan',
-                    'message' => 'Terjadi kesalahan: ' . $e->getMessage()
+                return redirect()->back()->with('error', 'Gagal memperbarui data: ' . $e->getMessage());
+            }
+        }
+
+        public function updateNoteCustumer(Request $request, $id)
+        {
+            try {
+                $customer = DoosmeerCustomer::findOrFail($id);
+                $customer->update([
+                    'notes' => $request->notes,
+                ]);
+
+                return redirect()->back()->with('success', 'Catatan customer berhasil disimpan.');
+            } catch (\Exception $e) {
+                return redirect()->back()->with('error', 'Gagal menyimpan catatan.');
+            }
+        }
+        
+        public function deleteCustumer($id)
+        {
+            try {
+                $customer = DoosmeerCustomer::findOrFail($id);
+                $customer->delete(); // Menggunakan SoftDeletes
+
+                return redirect()->back()->with('success', 'Data customer berhasil dihapus.');
+            } catch (\Exception $e) {
+                return redirect()->back()->with('error', 'Gagal menghapus data.');
+            }
+        }
+
+        public function storeLayanan(Request $request)
+        {
+            $request->validate([
+                'name'          => 'required|string|max:255',
+                'vehicle_type'  => 'required|in:motor,mobil,karpet,lainnya',
+                'price'         => 'required', // Akan dibersihkan di bawah
+                'estimate_time' => 'nullable|integer',
+            ]);
+
+            try {
+                $data = $request->all();
+                // Bersihkan format Rp atau titik dari input harga
+                $data['price'] = $this->cleanNumericInput($request->price);
+
+                DoosmeerService::create($data);
+
+                return redirect()->back()->with([
+                    'success' => 'Layanan ' . $request->name . ' berhasil ditambahkan.',
+                    'title'   => 'Berhasil!'
+                ]);
+            } catch (\Exception $e) {
+                return redirect()->back()->withInput()->with([
+                    'error' => 'Gagal menambah layanan: ' . $e->getMessage(),
+                    'title' => 'System Error'
+                ]);
+            }
+        }
+    
+        public function updateLayanan(Request $request, $id)
+        {
+            $request->validate([
+                'name'          => 'required|string|max:255',
+                'vehicle_type'  => 'required|in:motor,mobil,karpet,lainnya',
+                'price'         => 'required',
+                'estimate_time' => 'nullable|integer',
+            ]);
+
+            try {
+                $service = DoosmeerService::findOrFail($id);
+                $data = $request->all();
+                $data['price'] = $this->cleanNumericInput($request->price);
+
+                $service->update($data);
+
+                return redirect()->back()->with([
+                    'success' => 'Layanan berhasil diperbarui.',
+                    'title'   => 'Update Berhasil'
+                ]);
+            } catch (\Exception $e) {
+                return redirect()->back()->with([
+                    'error' => 'Gagal memperbarui layanan.',
+                    'title' => 'Error'
                 ]);
             }
         }
 
-        public function deleteOvertime($id)
+        public function deleteLayanan($id)
         {
             try {
-                // Cari data berdasarkan UUID, jika tidak ada langsung lempar 404
-                $overtime = Overtime::findOrFail($id);
-                $overtime->delete();
+                $service = DoosmeerService::findOrFail($id);
+                $service->delete();
 
-                // Response ini akan ditangkap oleh SweetAlert di View yang sudah kita buat
-                return redirect()->back()->with('response', [
-                    'success' => true,
-                    'title'   => 'Berhasil Dihapus!',
-                    'message' => 'Penugasan lembur telah dibatalkan dan dihapus dari sistem.'
+                return redirect()->back()->with([
+                    'success' => 'Layanan berhasil dihapus.',
+                    'title'   => 'Dihapus'
                 ]);
-
             } catch (\Exception $e) {
-                return redirect()->back()->with('response', [
-                    'success' => false,
-                    'title'   => 'Gagal!',
-                    'message' => 'Terjadi kesalahan saat menghapus data: ' . $e->getMessage()
+                return redirect()->back()->with([
+                    'error' => 'Gagal menghapus data.',
+                    'title' => 'Error'
                 ]);
             }
         }
     //Action
+    
+
+    
+
+
+    
+
+    //Helper
+        private function cleanNumericInput($input)
+        {
+            // Menghapus titik (.) dan koma (,)
+            $cleanedInput = str_replace(['.', ','], '', $input);
+
+            // Menghapus dua digit nol di belakang koma
+            $cleanedInput = preg_replace('/,00$/', '', $cleanedInput);
+
+            return $cleanedInput;
+        }
+    //Helper
 }

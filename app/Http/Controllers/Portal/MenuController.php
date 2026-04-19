@@ -1163,20 +1163,19 @@ class MenuController extends Controller
 
         public function addUsers(Request $request)
         {
-            $user       = Auth::user();
-            $device     = Agent::device();
-            $platform   = Agent::platform();
-            $browser    = Agent::browser();
+            $user     = Auth::user();
+            $device   = Agent::device();
+            $platform = Agent::platform();
+            $browser  = Agent::browser();
             
             DB::beginTransaction();
 
             try {
-                // Validator untuk data yang diterima dari form
                 $validator = Validator::make($request->all(), [
                     'name'          => 'required|string|max:255',
                     'email'         => 'required|email|max:255|unique:users',
                     'username'      => 'required|string|max:255|unique:users',
-                    'password'      => 'required|string|min:6|max:255', // Validasi password
+                    'password'      => 'required|string|min:6|max:255',
                     'role'          => 'required|string|max:255',
                     'jabatan'       => 'required',
                     'wa'            => 'nullable|string|max:255',
@@ -1189,130 +1188,78 @@ class MenuController extends Controller
                     'image'         => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
                 ]);
 
-                // Jika validasi gagal, kembalikan pesan error
                 if ($validator->fails()) {
-                    return redirect()->back()->withErrors($validator)->withInput();
+                    return redirect()->back()
+                        ->withErrors($validator)
+                        ->withInput()
+                        ->with('title', 'Validasi Gagal');
                 }
 
-                // Manipulasi data jika diperlukan sebelum disimpan ke database
                 $data = $request->all();
+                $data['password'] = bcrypt($data['password'] ?? '123456');
                 
-                // Cek apakah password ada, jika tidak ada setel ke default '123456'
-                if (empty($data['password'])) {
-                    $data['password'] = '123456';  // Default password
+                // Memastikan method cleanNumericInput sudah Anda buat di controller ini
+                $data['salary']   = isset($data['salary']) ? $this->cleanNumericInput($data['salary']) : '0';
+                $data['address']  = $data['address'] ?? 'Lhokseumawe';
+                $data['status']   = $data['status'] ?? '1';
+
+                // Logika WhatsApp (Format Otomatis ke 08)
+                $wa = $data['wa'] ?? '62';
+                if (substr($wa, 0, 2) === '62') {
+                    $data['wa'] = '08' . substr($wa, 2);
+                } elseif (substr($wa, 0, 1) === '8') {
+                    $data['wa'] = '08' . substr($wa, 1);
+                } elseif (substr($wa, 0, 2) !== '08') {
+                    $data['wa'] = '08' . $wa;
                 }
 
-                // Hash password sebelum menyimpannya
-                $data['password'] = bcrypt($data['password']);
+                // Penyesuaian nama field untuk DB
+                $data['fullname'] = $data['name'];
+                $data['whatsapp'] = $data['wa'];
+                unset($data['name'], $data['wa']);
 
-                // Set default values for fields that are not provided
-                $data['salary'] = $data['salary'] ?? '0';  // Default 0 if salary is not provided
-                $data['address'] = $data['address'] ?? 'Default Address';  // Default address if not provided
-                $data['status'] = $data['status'] ?? '1';  // Default status as '1' (Active)
-                $data['image'] = $data['image'] ?? 'default.webp';  // Default image if not uploaded
-                $data['wa'] = $data['wa'] ?? '62';  // Default WA code if not provided
-
-                // Modifikasi nilai 'wa' (WhatsApp)
-                if (isset($data['wa'])) {
-                    $wa = $data['wa'];
-
-                    // Jika nomor dimulai dengan '08', biarkan tetap '08'
-                    if (substr($wa, 0, 2) === '08') {
-                        $data['wa'] = $wa;  // Tidak ada perubahan
-                    }
-                    // Jika nomor dimulai dengan '62', ubah menjadi '08'
-                    elseif (substr($wa, 0, 2) === '62') {
-                        $data['wa'] = '08' . substr($wa, 2);  // Mengubah '62' menjadi '08'
-                    }
-                    // Jika nomor dimulai dengan '8', ubah menjadi '08'
-                    elseif (substr($wa, 0, 1) === '8') {
-                        $data['wa'] = '08' . substr($wa, 1);  // Mengubah '8' menjadi '08'
-                    }
-                    // Jika nomor dimulai dengan selain '0', '8', atau '62', anggap sebagai invalid atau lakukan penyesuaian lainnya
-                    else {
-                        $data['wa'] = '08' . $wa;  // Asumsikan input yang tidak dikenali diawali dengan '08'
-                    }
-                }
-
-                 if (isset($data['salary'])) {
-                    $data['salary'] = $this->cleanNumericInput($data['salary']);
-                }
-
-                // Mengubah name menjadi fullname dan wa menjadi whatsapp
-                $data['fullname'] = $data['name'];  // Menyimpan name sebagai fullname
-                $data['whatsapp'] = $data['wa'];    // Menyimpan wa sebagai whatsapp
-
-                // Menghapus nama field lama jika diperlukan
-                unset($data['name']);  // Menghapus name dari array data
-                unset($data['wa']);    // Menghapus wa dari array data
-
-                // Cek apakah email sudah ada di tabel old_users
-                $oldUser = OldUser::where('email', $request->email)->first();
-
-                // Jika ada kecocokan email, ambil id dari old_users
-                if ($oldUser) {
-                    $data['old_id'] = $oldUser->id;  // Masukkan id dari old_users ke new user
-                }
-
-                // **Simpan gambar terlebih dahulu**
+                // Simpan Gambar
                 if ($request->hasFile('image')) {
                     $image = $request->file('image');
-                    
-                    // Generate nama acak dengan panjang 10 karakter
                     $randomName = Str::random(10) . '.' . $image->getClientOriginalExtension();
-                    
-                    // Tentukan lokasi penyimpanan foto
-                    $destinationPath = 'assets/img/staff'; // Lokasi yang diinginkan
-                    
-                    // Simpan foto di lokasi yang ditentukan
-                    $image->move($destinationPath, $randomName);
-                    
-                    // Simpan nama file foto ke dalam array data
+                    $image->move('assets/img/staff', $randomName);
                     $data['image'] = $randomName;
+                } else {
+                    $data['image'] = 'default.webp';
                 }
 
-                // Menyimpan data ke tabel users
-                $user = User::create($data);
+                // 1. Simpan ke Tabel Users
+                $userCreated = User::create($data);
 
-                // Membuat detail user baru
-                $userDetail = new UserDetail([
-                    'user_id' => $user->id,
-                    'birthdate' => $request->input('date_of_birth', '2000-01-01'), // Default birthdate
-                    'address' => $data['address'],  // Default address
-                    'image' => $user->image,
+                // 2. Simpan ke Tabel UserDetails
+                UserDetail::create([
+                    'user_id'   => $userCreated->id,
+                    'birthdate' => $request->input('date_of_birth', '2000-01-01'),
+                    'address'   => $data['address'],
+                    'image'     => $data['image'],
                 ]);
-                $userDetail->save();
 
-                $adminActivity = new UserActivity([
-                    'user_id' => $user->id,
-                    'activity' => 'Tambah Karyawan', 
-                    'ip_address' => $request->ip(),
-                    'description' => 'Tambah Karyawan ' . $data['fullname'] . ' berhasil ditambah', 
+                // 3. Catat Aktivitas Admin
+                UserActivity::create([
+                    'user_id'     => $user->id, 
+                    'activity'    => 'Tambah Karyawan', 
+                    'ip_address'  => $request->ip(),
+                    'description' => 'Berhasil menambah karyawan: ' . $data['fullname'], 
                     'device_info' => "$device $platform $browser",
                 ]);
-                $adminActivity->save();
 
                 DB::commit();
 
-                // SweetAlert success message
                 return redirect()->back()->with([
-                    'response' => [
-                        'success' => true,
-                        'title' => 'Success',
-                        'message' => 'User berhasil ditambahkan.',
-                    ],
+                    'success' => 'Karyawan ' . $data['fullname'] . ' berhasil ditambahkan.',
+                    'title'   => 'Berhasil!'
                 ]);
+
             } catch (\Exception $e) {
                 DB::rollback();
-
-                $errorMessage = $e->getMessage();
-
                 return redirect()->back()->withInput()->with([
-                    'response' => [
-                        'success' => false,
-                        'title' => 'Error',
-                        'message' => 'Terjadi kesalahan saat menambahkan user. Error: ' . $errorMessage,
-                    ],
+                    'error' => 'Gagal menambahkan user. ' . $e->getMessage(),
+                    'title' => 'System Error'
                 ]);
             }
         }

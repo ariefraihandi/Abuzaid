@@ -35,58 +35,48 @@
             <div class="app-brand mb-5">
               <a href="index.html" class="app-brand-link gap-2">
                 <span class="app-brand-logo demo">
-                    <img src="{{ asset('assets') }}/img/icons/brands/ami-logo.png" alt="AMI Fast Logo" width="35">
+                    <img src="{{ asset('assets') }}/img/icons/brands/abuzaid.png" alt="AMI Fast Logo" width="35">
                 </span>
-                <span class="app-brand-text demo text-body fw-bold">Aceh Mediatama</span>
+                <span class="app-brand-text demo text-body fw-bold">Abu Zaid Group</span>
               </a>
-            </div>
-            <!-- /Logo -->
+            </div>         
             <h4 class="mb-2">Selamat Datang! 👋</h4>
             <p class="mb-4">Sign-in to your account and start the adventure</p>
-         
-
-               <form id="formAuthentication" class="mb-3" action="{{ route('login.post') }}" method="POST">
-                    @csrf
-                    <div class="mb-3">
-                    <label for="email" class="form-label">Email or Username</label>
+  
+            <form id="formAuthentication" class="mb-3" action="{{ route('login.post') }}" method="POST">
+                @csrf
+                <div class="mb-3">
+                <label for="email" class="form-label">Email or Username</label>
+                <input
+                    type="text"
+                    class="form-control"
+                    id="email"
+                    name="email-username"
+                    placeholder="Enter your email or username"
+                    autofocus />
+                </div>
+                <div class="mb-3 form-password-toggle">
+                <div class="d-flex justify-content-between">
+                    <label class="form-label" for="password">Password</label>
+                    <a href="auth-forgot-password-basic.html">
+                    <small>Forgot Password?</small>
+                    </a>
+                </div>
+                <div class="input-group input-group-merge">
                     <input
-                        type="text"
-                        class="form-control"
-                        id="email"
-                        name="email-username"
-                        placeholder="Enter your email or username"
-                        autofocus />
-                    </div>
-                    <div class="mb-3 form-password-toggle">
-                    <div class="d-flex justify-content-between">
-                        <label class="form-label" for="password">Password</label>
-                        <a href="auth-forgot-password-basic.html">
-                        <small>Forgot Password?</small>
-                        </a>
-                    </div>
-                    <div class="input-group input-group-merge">
-                        <input
-                        type="password"
-                        id="password"
-                        class="form-control"
-                        name="password"
-                        placeholder="&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;"
-                        aria-describedby="password" />
-                        <span class="input-group-text cursor-pointer"><i class="bx bx-hide"></i></span>
-                    </div>
-                    </div>                    
-                    <div class="mb-3">
-                    <button class="btn btn-primary d-grid w-100" type="submit">Sign in</button>
-                    </div>
-                </form>
-            
-            <p class="text-center">
-              <span>New on our platform?</span>
-              <a href="{{ route('register') }}">
-                <span>Create an account</span>
-              </a>
-            </p>
-           
+                    type="password"
+                    id="password"
+                    class="form-control"
+                    name="password"
+                    placeholder="&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;"
+                    aria-describedby="password" />
+                    <span class="input-group-text cursor-pointer"><i class="bx bx-hide"></i></span>
+                </div>
+                </div>                    
+                <div class="mb-3">
+                <button class="btn btn-primary d-grid w-100" type="submit">Sign in</button>
+                </div>
+            </form>           
           </div>
         </div>
         <!-- /Login -->

@@ -45,39 +45,6 @@ class UserController extends Controller
         $id                     = $request->session()->get('user_id');
         $user                   = User::with('details')->find($id); 
         $role                   = Role::where('id', $user->role_id)->first();
-        $today                  = now()->toDateString();
-        
-        // 1. Ambil Data Absensi Hari Ini
-        $todayAttendances       = Attendance::where('user_id', $user->id)
-                                            ->whereDate('date', $today)
-                                            ->latest()
-                                            ->get();
-
-        $hasCheckedIn  = $todayAttendances->where('type', 'masuk')->isNotEmpty();
-        $hasCheckedOut = $todayAttendances->where('type', 'pulang')->isNotEmpty();
-        // Tambahan status absen lembur
-        $hasCheckedInLembur  = $todayAttendances->where('type', 'lembur_masuk')->isNotEmpty();
-        $hasCheckedOutLembur = $todayAttendances->where('type', 'lembur_pulang')->isNotEmpty();
-
-        // 2. Cek Jadwal Lembur Hari Ini
-        $jadwalLembur = \App\Models\Overtime::where('user_id', $user->id)
-                                            ->whereDate('date', $today)
-                                            ->where('status', 'Approved')
-                                            ->first();
-
-        $overtimeData = null;
-        if ($jadwalLembur) {
-            $otStart = \Carbon\Carbon::parse($today . ' ' . $jadwalLembur->start_time);
-            $otEnd   = $otStart->copy()->addMinutes($jadwalLembur->duration * 60);
-
-            $overtimeData = [
-                'start_time' => $otStart->format('H:i'),
-                'end_time'   => $otEnd->format('H:i'),
-                'duration'   => $jadwalLembur->duration,
-                'reason'     => $jadwalLembur->reason
-            ];
-        }
-
         $userActivities         = UserActivity::where('user_id', $user->id)->get();
         $latestLoginActivity    = UserActivity::where('user_id', $user->id)
                                             ->where('activity', 'Logged in')
@@ -96,13 +63,7 @@ class UserController extends Controller
             'role'                  => $role,             
             'userActivities'        => $userActivities,
             'latestLoginActivity'   => $latestLoginActivity,
-            'anotherActivities'     => $anotherActivities,
-            'hasCheckedIn'          => $hasCheckedIn,
-            'hasCheckedOut'         => $hasCheckedOut,
-            'hasCheckedInLembur'    => $hasCheckedInLembur,
-            'hasCheckedOutLembur'   => $hasCheckedOutLembur,
-            'overtimeData'          => $overtimeData,
-            'todayAttendances'      => $todayAttendances,
+            'anotherActivities'     => $anotherActivities,           
         ];
 
         return view('Konten/User/profile', $additionalData);

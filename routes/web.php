@@ -20,13 +20,65 @@ use App\Http\Middleware\RedirectIfAuthenticated;
 use App\Http\Middleware\AuthMiddleware;
 use App\Http\Middleware\SidebarMiddleware;
 
+// Used Fuction
+    Route::get('/',                                 [AuthController::class, 'showLoginPage'])->name('login');
+    Route::get('/login',                            [AuthController::class, 'showLoginPage'])->name('login.view');
+    Route::post('/login',                           [AuthController::class, 'login'])->name('login.post');
+    Route::get('/logout',                           [AuthController::class, 'logout'])->name('logout');
+    
+    //View
+        Route::middleware([AuthMiddleware::class, SidebarMiddleware::class])->group(function () {  
+            Route::controller(UserController::class)->prefix('user/profile')->name('user.profile.')->group(function () {
+                Route::get('/account',                              'index')                ->name('account');
+                Route::get('/gaji',                                 'showPayroll')          ->name('gaji');
+                Route::get('/security',                             'showSecurity')         ->name('security');
+                Route::get('/setting',                              'showSetting')          ->name('setting');
+            });
 
-Route::get('/',                                 [AuthController::class, 'showLoginPage'])->name('login');
-Route::get('/login',                            [AuthController::class, 'showLoginPage'])->name('login.view');
-Route::post('/login',                           [AuthController::class, 'login'])->name('login.post');
-Route::get('/register',                         [AuthController::class, 'showRegisForm'])->name('register');
-Route::post('/register',                        [AuthController::class, 'register'])->name('register.post');
-Route::get('/logout',                           [AuthController::class, 'logout'])->name('logout');
+            Route::controller(MenuController::class)->group(function () {
+                Route::get('admin/menus/menulist',                  'showMenu')             ->name('admin.menus.menulist');
+                Route::get('admin/menus/submenulist',               'showsubMenu')          ->name('admin.menus.submenulist');
+                Route::get('admin/menus/childmenulist',             'showchildMenu')        ->name('admin.menus.childmenulist');            
+                Route::get('/admin/users/roles',                    'showRoleList')         ->name('admin.users.roles');
+                Route::get('/admin/users/list',                     'showUserAdminIndex')   ->name('admin.users.list');
+                Route::get('/admin/users/access',                   'showRoleAccess')       ->name('admin.users.access');            
+                // Route::get('/office/activities',                    'showActivities')->name('office.activities');        
+            });
+
+            Route::controller(OfficeController::class)->group(function () {
+                Route::get('office/doosmeer/customer',              'showCustumer')         ->name('office.doosmeer.customer');        
+                Route::get('office/doosmeer/layanan',               'showLayanan')          ->name('office.doosmeer.layanan');        
+                Route::get('office/doosmeer/orderan',               'showOrderan')          ->name('office.doosmeer.orderan');        
+            });
+        });
+    //View
+
+    //action
+        Route::middleware([AuthMiddleware::class])->group(function () {
+            Route::controller(OfficeController::class)->group(function () {
+                Route::post('office/doosmeer/addcust',              'addcustDossmear')      ->name('office.doosmeer.addcust');
+                Route::put('office/doosmeer/updatecust/{id}',       'updateCustumer')       ->name('office.doosmeer.updatecust');
+                Route::delete('office/doosmeer/delcust/{id}',       'deleteCustumer')       ->name('office.doosmeer.delcust');
+                Route::put('office/doosmeer/note/{id}',             'updateNoteCustumer')   ->name('office.doosmeer.note');
+
+                Route::post('office/doosmeer/layanan/store',        'storeLayanan')         ->name('office.doosmeer.layanan.store');
+                Route::put('office/doosmeer/layanan/{id}',          'updateLayanan')        ->name('office.doosmeer.layanan.update');
+                Route::delete('office/doosmeer/layanan/{id}',       'deleteLayanan')        ->name('office.doosmeer.layanan.delete');
+
+                
+                Route::post('office/doosmeer/orderan', 'storeOrderan')->name('office.doosmeer.orderan.store');                
+                Route::put('office/doosmeer/orderan/status/{id}', 'updateOrderStatus')->name('office.doosmeer.orderan.status');
+            });
+
+            Route::controller(MenuController::class)->group(function () {
+                Route::post('users',                            'addUsers')->name('add.users');
+            });
+        });
+    //action
+
+// Used Fuction
+
+
 Route::get('/unduh/invoice',                    [DownloadController::class, 'unduhInvoice'])->name('unduh.Invoice');
 Route::get('/report',                           [DownloadController::class, 'laporanPdf'])->name('laporanPdf');
 Route::get('print/{invoiceNumber}',             [DownloadController::class, 'printInvoice'])->name('generatePdf');
@@ -39,7 +91,7 @@ Route::get('slip/status/{transaksi_id}',        [InvoiceController::class, 'slip
 
 Route::get('invoice/status/{invoiceNumber}',    [InvoiceController::class, 'invoiceStatus'])->name('invoice.status');
 
-Route::middleware([AuthMiddleware::class, SidebarMiddleware::class])->group(function () {   
+ 
     Route::get('dashboard/analytic',                [DashboardController::class, 'showPortalPage'])->name('dashboard.analytic'); //done
 
     Route::get('bisnis/customer',                   [CustomerController::class, 'showCustIndex'])->name('bisnis.customer'); 
@@ -68,26 +120,10 @@ Route::middleware([AuthMiddleware::class, SidebarMiddleware::class])->group(func
 
     Route::get('office/gaji',                       [GajiController::class, 'showKaryawanEditForGaji'])->name('office.gaji');        
 
-    Route::controller(MenuController::class)->group(function () {
-        Route::get('admin/menus/menulist',              'showMenu')->name('admin.menus.menulist');
-        Route::get('admin/menus/submenulist',           'showsubMenu')->name('admin.menus.submenulist');
-        Route::get('admin/menus/childmenulist',         'showchildMenu')->name('admin.menus.childmenulist');
-        
-        Route::get('/admin/users/roles',                'showRoleList')->name('admin.users.roles');
-        Route::get('/admin/users/list',                 'showUserAdminIndex')->name('admin.users.list');
-        Route::get('/admin/users/access',               'showRoleAccess')->name('admin.users.access');
-        
-        Route::get('/office/activities',                'showActivities')->name('office.activities');        
-
-    });
     
-    Route::controller(UserController::class)->prefix('user/profile')->name('user.profile.')->group(function () {
-        Route::get('/account',  'index')        ->name('account');
-        Route::get('/gaji',     'showPayroll')  ->name('gaji');
-        Route::get('/setting',  'showSetting')  ->name('setting');
-        Route::get('/security', 'showSecurity') ->name('security');
-    });
-});
+    
+
+
 
 Route::middleware([AuthMiddleware::class])->group(function () {
 
@@ -105,7 +141,7 @@ Route::middleware([AuthMiddleware::class])->group(function () {
         Route::get('/delete/childsubmenu',  'deleteChildSubMenu')->name('delete.ChildSubmenu');
         
         Route::get('/get-all-user',         'getAllUser')->name('getAll.User');
-        Route::post('users',                'addUsers')->name('add.users');
+        
         Route::post('/update/karyawan',     'updateKaryawan')->name('update.karyawan');
         Route::post('/change-access',       'changeAccess')->name('change.access');
         
@@ -228,18 +264,6 @@ Route::middleware(['auth'])->group(function () {
         Route::get('slip/gaji',                     [GajiController::class, 'showSlipForGaji'])->name('slip.gaji');        
         Route::post('/check/slip/gaji',             [GajiController::class, 'checkSlipGaji'])->name('checkSlipGaji');
     //!Karyawan For Gaji
-
-   
-
-
-
-    //Product fix route
-    
-    
-    // !! Product fix route
-
-    
-    
 
     //menus
     Route::get('/get-all-menus',                    [MenuController::class, 'getAllMenus'])->name('getAll.Menus');

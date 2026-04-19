@@ -79,16 +79,33 @@
                             <label for="jabatan" class="form-label">Jabatan</label>
                             <select class="form-select" id="jabatan" name="jabatan" required>
                                 <option value="">Select Jabatan</option>
-                                <option value="direktur">Direktur</option>
-                                <option value="supervisor percetakan">SPV Percetakan</option>
-                                <option value="supervisor production">SPV Production</option>
-                                <option value="designer">Design Grafis</option>
-                                <option value="kasir">Admin / Kasir</option>
-                                <option value="welder">Welder</option>
-                                <option value="driver">Driver</option>                            
-                                <option value="office support">Office Support</option>
-                                <option value="stickerman">Stickerman</option>
-                                <option value="welder">Welder</option>
+
+                                <optgroup label="Management">
+                                    <option value="direktur">Direktur</option>                               
+                                    <option value="kasir">Kasir Utama / Admin Office</option>
+                                </optgroup>
+
+                                <optgroup label="Unit Doosmeer">
+                                    <option value="supervisor doosmeer">Supervisor Doosmeer</option>
+                                    <option value="staff cuci">Staff Cuci (Operator)</option>
+                                </optgroup>
+
+                                <optgroup label="Unit BSI Link">
+                                    <option value="supervisor link">Supervisor BSI Link</option>
+                                    <option value="admin link">Admin BSI Link (Operator)</option>
+                                </optgroup>
+
+                                <optgroup label="Unit Jus">
+                                    <option value="supervisor jus">Supervisor Jus</option>
+                                    <option value="staff jus">Staff Jus (Barista)</option>
+                                </optgroup>
+
+                                <optgroup label="Support & Logistik">
+                                    <option value="welder">Welder</option>
+                                    <option value="driver">Driver</option>
+                                    <option value="office support">Office Support</option>
+                                    <option value="stickerman">Stickerman</option>
+                                </optgroup>
                             </select>
                         </div>          
                         <div class="mb-3">
@@ -104,8 +121,8 @@
                             <input type="text" class="form-control" id="address" name="address" Value="Lhokseumawe">
                         </div>
                         <div class="mb-3">
-                          <label for="rekening" class="form-label">Nomor Rekening</label>
-                          <input type="text" class="form-control" id="rekening" name="rekening" placeholder="BSI: xxxxxxxxxx">
+                            <label for="rekening" class="form-label">Nomor Rekening</label>
+                            <input type="text" class="form-control" id="rekening" name="rekening" placeholder="BSI: xxxxxxxxxx">
                         </div>
                         <div class="mb-3">
                             <label for="salary" class="form-label">Gaji</label>
@@ -191,19 +208,37 @@
 
                       <div class="mb-3">
                         <label for="jabatan" class="form-label">Jabatan</label>
-                        <select class="form-select" id="jabatan" name="jabatan" required>
-                            <option value="">Select Jabatan</option>
-                            <option value="direktur" @if($usersatuan->jabatan == 'direktur') selected @endif>Direktur</option>
-                            <option value="supervisor percetakan" @if($usersatuan->jabatan == 'supervisor percetakan') selected @endif>SPV Percetakan</option>
-                            <option value="supervisor production" @if($usersatuan->jabatan == 'supervisor production') selected @endif>SPV Production</option>
-                            <option value="designer" @if($usersatuan->jabatan == 'designer') selected @endif>Design Grafis</option>
-                            <option value="kasir" @if($usersatuan->jabatan == 'kasir') selected @endif>Admin / Kasir</option>
-                            <option value="welder" @if($usersatuan->jabatan == 'welder') selected @endif>Welder</option>
-                            <option value="driver" @if($usersatuan->jabatan == 'driver') selected @endif>Driver</option>
-                            <option value="office support" @if($usersatuan->jabatan == 'office support') selected @endif>Office Support</option>
-                            <option value="stickerman" @if($usersatuan->jabatan == 'stickerman') selected @endif>Stickerman</option>
-                            <option value="admin" @if($usersatuan->jabatan == 'admin') selected @endif>Admin</option>
-                        </select>
+                        <label for="jabatan" class="form-label">Jabatan</label>
+                            <select class="form-select" id="jabatan" name="jabatan" required>
+                                <option value="">Select Jabatan</option>
+
+                                <optgroup label="Management">
+                                    <option value="direktur" @if($usersatuan->jabatan == 'direktur') selected @endif>Direktur</option>
+                                    <option value="kasir" @if($usersatuan->jabatan == 'kasir') selected @endif>Kasir Utama / Admin Office</option>
+                                </optgroup>
+
+                                <optgroup label="Unit Doosmeer">
+                                    <option value="supervisor doosmeer" @if($usersatuan->jabatan == 'supervisor doosmeer') selected @endif>Supervisor Doosmeer</option>
+                                    <option value="staff cuci" @if($usersatuan->jabatan == 'staff cuci') selected @endif>Staff Cuci (Operator)</option>
+                                </optgroup>
+
+                                <optgroup label="Unit BSI Link">
+                                    <option value="supervisor link" @if($usersatuan->jabatan == 'supervisor link') selected @endif>Supervisor BSI Link</option>
+                                    <option value="admin link" @if($usersatuan->jabatan == 'admin link') selected @endif>Admin BSI Link (Operator)</option>
+                                </optgroup>
+
+                                <optgroup label="Unit Jus">
+                                    <option value="supervisor jus" @if($usersatuan->jabatan == 'supervisor jus') selected @endif>Supervisor Jus</option>
+                                    <option value="staff jus" @if($usersatuan->jabatan == 'staff jus') selected @endif>Staff Jus (Barista)</option>
+                                </optgroup>
+
+                                <optgroup label="Support & Logistik">
+                                    <option value="welder" @if($usersatuan->jabatan == 'welder') selected @endif>Welder</option>
+                                    <option value="driver" @if($usersatuan->jabatan == 'driver') selected @endif>Driver</option>
+                                    <option value="office support" @if($usersatuan->jabatan == 'office support') selected @endif>Office Support</option>
+                                    <option value="stickerman" @if($usersatuan->jabatan == 'stickerman') selected @endif>Stickerman</option>
+                                </optgroup>
+                            </select>
                       </div>    
                       <div class="mb-3">
                         <label for="rekening" class="form-label">Rekening</label>

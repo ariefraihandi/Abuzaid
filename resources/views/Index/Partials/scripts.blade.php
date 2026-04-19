@@ -14,7 +14,7 @@
     @stack('footer-Sec-script')
     
 
-    {{-- SweetAlert2   --}}
+{{-- SweetAlert2   --}}
     @if (session('success'))
     <script>
         Swal.fire({
