@@ -31,7 +31,7 @@ class AuthController extends Controller
 
         $data = [
             'title' => "Login",
-            'subtitle' => "Portal Atjeh Mediatama Indonesia",
+            'subtitle' => "Portal Abu Zaid Group",
             'previous_url' => session('previous_url'), // Mengirimkan URL sebelumnya ke view
         ];
 
