@@ -45,6 +45,6 @@ class DoosmeerCustomer extends Model
      */
     public function invoices()
     {
-        return $this->hasMany(DoosmeerInvoice::class, 'customer_id');
+        return $this->hasMany(DoosmeerOrder::class, 'customer_id');
     }
 }

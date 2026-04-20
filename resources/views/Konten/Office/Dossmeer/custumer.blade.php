@@ -11,23 +11,80 @@
 @endpush
 
 @section('content')
-    <div class="container-xxl flex-grow-1 container-p-y">
-        <h4 class="fw-bold py-3 mb-4"><span class="text-muted fw-light">{{ $title }} /</span> {{ $subtitle }}</h4>
-
+    <div class="container-xxl flex-grow-1 container-p-y">       
         <div class="row g-4 mb-4">
             <div class="col-sm-6 col-xl-3">
                 <div class="card">
                     <div class="card-body">
                         <div class="d-flex align-items-start justify-content-between">
                             <div class="content-left">
-                                <span>Total Customer</span>
+                                <span>Total Pelanggan</span>
                                 <div class="d-flex align-items-end mt-2">
-                                    <h4 class="mb-0 me-2">{{ $customers->total() ?? 0 }}</h4>
+                                    <h4 class="mb-0 me-2">{{ $totalCustomer }}</h4>
                                 </div>
-                                <small>Pelanggan Terdaftar</small>
+                                <small>Keseluruhan</small>
                             </div>
                             <span class="badge bg-label-primary rounded p-2">
-                                <i class="bx bx-male-female"></i>
+                                <i class="bx bx-group"></i>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-sm-6 col-xl-3">
+                <div class="card">
+                    <div class="card-body">
+                        <div class="d-flex align-items-start justify-content-between">
+                            <div class="content-left">
+                                <span>Member Aktif</span>
+                                <div class="d-flex align-items-end mt-2">
+                                    <h4 class="mb-0 me-2">{{ $totalMember }}</h4>
+                                </div>
+                                <small>Pelanggan Non-Reguler</small>
+                            </div>
+                            <span class="badge bg-label-warning rounded p-2">
+                                <i class="bx bx-id-card"></i>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-sm-6 col-xl-3">
+                <div class="card">
+                    <div class="card-body">
+                        <div class="d-flex align-items-start justify-content-between">
+                            <div class="content-left">
+                                <span>Pelanggan Baru</span>
+                                <div class="d-flex align-items-end mt-2">
+                                    <h4 class="mb-0 me-2">{{ $newThisMonth }}</h4>
+                                </div>
+                                <small>Bulan Ini</small>
+                            </div>
+                            <span class="badge bg-label-success rounded p-2">
+                                <i class="bx bx-user-plus"></i>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-sm-6 col-xl-3">
+                <div class="card">
+                    <div class="card-body">
+                        <div class="d-flex align-items-start justify-content-between">
+                            <div class="content-left">
+                                <span>Paling Loyal</span>
+                                <div class="d-flex align-items-end mt-2">
+                                    <h4 class="mb-0 me-2">{{ $mostLoyal ? $mostLoyal->total_wash_count : 0 }}x Cuci</h4>
+                                </div>
+                                <small class="text-primary fw-medium" title="{{ $mostLoyal ? $mostLoyal->name : '-' }}">
+                                    <i class="bx bx-user me-1"></i>{{ $mostLoyal ? $mostLoyal->name : 'Belum Ada' }}
+                                </small>
+                            </div>
+                            <span class="badge bg-label-info rounded p-2">
+                                <i class="bx bx-crown"></i>
                             </span>
                         </div>
                     </div>
@@ -36,11 +93,15 @@
         </div>
 
         <div class="card">
-            <div class="card-header border-bottom d-flex justify-content-between align-items-center">
-                <h5 class="card-title mb-0">Daftar Customer Doosmeer</h5>
-                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addCustomerModal">
-                    <i class="ti ti-plus me-sm-1"></i> <span class="d-none d-sm-inline-block">Tambah Customer</span>
-                </button>
+            <div class="card-header border-bottom d-flex align-items-center justify-content-between flex-wrap gap-3">
+                <h5 class="card-title mb-0 text-nowrap">Daftar Customer</h5>
+
+                <div class="ms-auto">
+                    <button type="button" class="btn btn-primary d-flex align-items-center w-100 w-md-auto" data-bs-toggle="modal" data-bs-target="#addCustomerModal">
+                        <i class="bx bx-plus me-1"></i>
+                        <span class="d-inline">Tambah <span class="d-none d-lg-inline">Customer</span></span>
+                    </button>
+                </div>
             </div>
             
             <div class="card-datatable table-responsive">

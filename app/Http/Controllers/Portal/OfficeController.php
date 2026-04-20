@@ -27,17 +27,40 @@ class OfficeController extends Controller
         $user        = User::with('details')->find($id); 
         $role        = Role::where('id', $user->role_id)->first();
 
-        // 2. Data Konten (Spesifik untuk halaman Doosmeer Customer)
+        // 2. Data Konten Utama (Tabel)
         $customers = DoosmeerCustomer::latest()->paginate(10);
+
+        // --- DATA TAMBAHAN UNTUK CARD DASHBOARD ---
+        
+        // A. Total Semua Pelanggan
+        $totalCustomer = DoosmeerCustomer::count();
+
+        // B. Total Member Aktif (Asumsi selain 'REGULER')
+        // Sesuaikan string 'REGULER' dengan value yang kamu simpan di database
+        $totalMember = DoosmeerCustomer::where('member_type', '!=', 'REGULER')->count();
+
+        // C. Pelanggan Baru (Bulan Ini)
+        $newThisMonth = DoosmeerCustomer::whereMonth('created_at', Carbon::now()->month)
+                                        ->whereYear('created_at', Carbon::now()->year)
+                                        ->count();
+
+        // D. Pelanggan Paling Loyal (Berdasarkan total_wash_count terbanyak)
+        $mostLoyal = DoosmeerCustomer::orderBy('total_wash_count', 'desc')->first();
 
         // 3. Gabungkan Data
         $additionalData = [
-            'title'    => 'Doosmeer',
-            'subtitle' => 'Customer',
-            'sidebar'  => $accessMenus,
-            'users'    => $user,
-            'role'     => $role,
-            'customers' => $customers, // Data utama untuk tabel
+            'title'         => 'Doosmeer',
+            'subtitle'      => 'Customer',
+            'sidebar'       => $accessMenus,
+            'users'         => $user,
+            'role'          => $role,
+            'customers'     => $customers, // Data utama untuk tabel
+            
+            // Data Card
+            'totalCustomer' => $totalCustomer,
+            'totalMember'   => $totalMember,
+            'newThisMonth'  => $newThisMonth,
+            'mostLoyal'     => $mostLoyal,
         ];
 
         return view('Konten.Office.Dossmeer.custumer', $additionalData);
@@ -72,21 +95,22 @@ class OfficeController extends Controller
     
     public function showOrderan(Request $request)
     {
-        // Data Wajib Sidebar & User
         $accessMenus = $request->get('accessMenus');
         $id          = $request->session()->get('user_id');
         $user        = User::with('details')->find($id); 
         $role        = Role::where('id', $user->role_id)->first();
 
-        // Data Konten
         $orders    = DoosmeerOrder::with(['service', 'customer', 'operator'])->latest()->get();
         $services  = DoosmeerService::orderBy('name', 'asc')->get();
         $customers = DoosmeerCustomer::orderBy('name', 'asc')->get();
         
-        // Ambil user dengan jabatan operator/staff untuk pilihan Operator
-        $operators = User::whereIn('role_id', [/* masukkan ID role staff/operator di sini */])
-                    ->orWhere('username', '!=', 'admin') // atau sesuaikan filter Anda
-                    ->get();
+        // Asumsi nama kolom di tabel roles adalah 'name' atau 'role_name'
+        // Silakan sesuaikan jika nama kolomnya berbeda
+        $operatorRoleIds = Role::whereIn('name', ['op_dos', 'sup_dos'])->pluck('id');
+        
+        $operators = User::whereIn('role_id', $operatorRoleIds)
+                        ->orderBy('username', 'asc')
+                        ->get();
 
         $data = [
             'title'     => 'Doosmeer',
@@ -105,44 +129,93 @@ class OfficeController extends Controller
 
     public function storeOrderan(Request $request)
     {
+        // 1. Validasi Dinamis
         $request->validate([
-            'service_id'   => 'required|exists:doosmeer_services,id',
-            'operator_id'  => 'required|exists:users,id',
-            'plate_number' => 'required|string',
-            'vehicle_name' => 'required|string',
+            'order_type'     => 'required|in:kendaraan,lainnya',
+            'service_id'     => 'required|exists:doosmeer_services,id',
+            'operator_id'    => 'required|exists:users,id',
+            'plate_number'   => 'required_if:order_type,kendaraan',
+            'vehicle_name'   => 'required|string',
+            'extra_services' => 'nullable|array',
+            'extra_services.*' => 'exists:doosmeer_services,id'
         ]);
 
+        // Mulai Transaksi Database
+        DB::beginTransaction();
+
         try {
-            $service = DoosmeerService::findOrFail($request->service_id);
+            $mainService = DoosmeerService::findOrFail($request->service_id);
             
-            // Bersihkan input nominal tambahan jika ada
-            $extraCharge = $request->extra_charge ? preg_replace('/[^0-9]/', '', $request->extra_charge) : 0;
+            // Hitung total harga layanan tambahan
+            $extraCharge = 0;
+            if ($request->has('extra_services') && !empty($request->extra_services)) {
+                $extraCharge = DoosmeerService::whereIn('id', $request->extra_services)->sum('price');
+            }
             
-            DoosmeerOrder::create([
+            // 2. Buat Data Order
+            $order = DoosmeerOrder::create([
                 'id'               => Str::uuid(),
                 'service_id'       => $request->service_id,
+                'extra_services'   => $request->extra_services, // <-- TAMBAHKAN BARIS INI
                 'operator_id'      => $request->operator_id,
-                'customer_id'      => $request->customer_id, // Boleh null
-                'plate_number'     => strtoupper($request->plate_number),
+                'customer_id'      => $request->customer_id, 
+                'plate_number'     => $request->order_type == 'kendaraan' ? strtoupper($request->plate_number) : null,
                 'vehicle_name'     => $request->vehicle_name,
-                'base_price'       => $service->price,
+                'base_price'       => $mainService->price,
                 'extra_charge'     => $extraCharge,
-                'total_price'      => $service->price + $extraCharge,
+                'total_price'      => $mainService->price + $extraCharge,
                 'status'           => 'waiting',
                 'is_paid'          => false,
                 'order_created_at' => now(),
                 'notes'            => $request->notes,
             ]);
 
+            // 3. Update Data Customer (Jika customer_id dipilih)
+            if ($request->customer_id) {
+                $customer = DoosmeerCustomer::find($request->customer_id);
+                if ($customer) {
+                    $customer->update([
+                        'total_wash_count' => $customer->total_wash_count + 1,
+                        'last_visit_at'    => now(),
+                    ]);
+                }
+            }
+
+            // Commit Transaksi jika semua berhasil
+            DB::commit();
+
             return redirect()->back()->with([
-                'success' => 'Orderan untuk ' . $request->plate_number . ' berhasil dibuat.',
+                'success' => 'Orderan untuk ' . $request->vehicle_name . ' berhasil dibuat.',
                 'title'   => 'Berhasil!'
             ]);
+
         } catch (\Exception $e) {
+            // Batalkan semua perubahan jika ada error
+            DB::rollBack();
+
             return redirect()->back()->withInput()->with([
                 'error' => 'Gagal membuat orderan: ' . $e->getMessage(),
                 'title' => 'System Error'
             ]);
+        }
+    }
+
+    public function updateStatus(Request $request, $id)
+    {
+        $request->validate([
+            'status' => 'required|in:waiting,washing,done,paid'
+        ]);
+
+        try {
+            $order = DoosmeerOrder::findOrFail($id);
+            $order->update(['status' => $request->status]);
+
+            return redirect()->back()->with([
+                'success' => 'Status orderan berhasil diperbarui menjadi ' . strtoupper($request->status),
+                'title' => 'Berhasil'
+            ]);
+        } catch (\Exception $e) {
+            return redirect()->back()->with(['error' => $e->getMessage()]);
         }
     }
 
@@ -346,6 +419,23 @@ class OfficeController extends Controller
             $cleanedInput = preg_replace('/,00$/', '', $cleanedInput);
 
             return $cleanedInput;
+        }
+
+        public function getWaFormatAttribute()
+        {
+            $phone = preg_replace('/[^0-9]/', '', $this->phone); // Bersihkan karakter non-angka
+            
+            if (empty($phone)) return null;
+
+            if (str_starts_with($phone, '0')) {
+                return '62' . substr($phone, 1);
+            } elseif (str_starts_with($phone, '8')) {
+                return '62' . $phone;
+            } elseif (str_starts_with($phone, '62')) {
+                return $phone;
+            }
+            
+            return $phone;
         }
     //Helper
 }

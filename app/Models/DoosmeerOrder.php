@@ -13,6 +13,9 @@ class DoosmeerOrder extends Model
 
     protected $table = 'doosmeer_orders';
 
+    /**
+     * Pastikan extra_services masuk ke fillable agar bisa mass assignment
+     */
     protected $fillable = [
         'service_id',
         'operator_id',
@@ -32,13 +35,18 @@ class DoosmeerOrder extends Model
         'picked_up_by',
         'picked_up_at',
         'notes',
+        'extra_services', // Tambahkan kolom baru ini
     ];
 
+    /**
+     * Gabungkan semua casting ke dalam satu array yang rapi
+     */
     protected $casts = [
-        'base_price'   => 'decimal:2',
-        'extra_charge' => 'decimal:2',
-        'total_price'  => 'decimal:2',
-        'is_paid'      => 'boolean',
+        'extra_services'     => 'array', // Mengubah JSON di DB menjadi Array PHP secara otomatis
+        'base_price'         => 'decimal:2',
+        'extra_charge'       => 'decimal:2',
+        'total_price'        => 'decimal:2',
+        'is_paid'            => 'boolean',
         'order_created_at'   => 'datetime',
         'washing_started_at' => 'datetime',
         'order_completed_at' => 'datetime',

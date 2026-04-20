@@ -68,6 +68,9 @@ use App\Http\Middleware\SidebarMiddleware;
                 
                 Route::post('office/doosmeer/orderan', 'storeOrderan')->name('office.doosmeer.orderan.store');                
                 Route::put('office/doosmeer/orderan/status/{id}', 'updateOrderStatus')->name('office.doosmeer.orderan.status');
+                Route::put('office/doosmeer/orderan/updatestatus/{id}', 'updateStatus')->name('office.doosmeer.orderan.updateStatus');
+                Route::put('office/doosmeer/orderan/print', 'print')->name('office.doosmeer.orderan.print');
+                
             });
 
             Route::controller(MenuController::class)->group(function () {
